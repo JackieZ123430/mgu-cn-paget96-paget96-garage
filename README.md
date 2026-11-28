@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <b>Five apps for the BMW iDrive 7 head unit: live engine data, a full car health check, the exhaust flap under your control, a calm clock and the car's lights.</b><br>
+  <b>Custom BMW iDrive apps: live engine data, a full car health check, the exhaust flap under your control, a calm clock and the car's lights.</b><br>
   One modern look, drawn by the GPU at 60 fps, installed and updated from the MGU Store.
 </p>
 
