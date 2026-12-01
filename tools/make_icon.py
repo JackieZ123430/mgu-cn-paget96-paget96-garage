@@ -3,11 +3,12 @@
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 """Draw a Paget96 Garage app icon on the one shared template.
 
-Every Paget96 Garage icon uses this template and no other style (owner, 2026-11-26 19:28 to 19:33, set "B2"):
-the iDrive 7 rounded square in three tones split on the diagonal (owner, 20:02, set "T1": orange, deep orange
-and graphite towards the bottom right), the glyph in white lines with its details in light cream, a soft shadow
-under the glyph, a faint light from the top like glass and a thin light edge. Every glyph is drawn at the size that gives it the
-same visual size as the others, with the same line weight (owner, 19:29: "sve ikonice moraju da budu
+Every Paget96 Garage icon uses this template and no other style. Since 2026-12-01 it is the look of BMW's
+Operating System X, like the apps themselves (owner, 2026-12-01 14:51: "moras i ikonice u stilu OS X bmw", D31):
+the iDrive 7 rounded square (owner, 2026-11-26 19:27, never round) in the apps' deep blue, lit from the top like
+their pages, the glyph in white lines with its details in the apps' light blue accent and a soft light blue glow
+under them, a faint light from the top and a thin light edge. Every glyph is drawn at the size that gives it the
+same visual size as the others, with the same line weight (owner, 2026-11-26 19:29: "sve ikonice moraju da budu
 srazmerne"). Drawn at 4x and scaled down to 140 x 140 px. The spec is in docs/ICONS.md.
 
 This is a development tool: icons are committed as apps/<id>/icon.png, so it
@@ -32,15 +33,19 @@ SS = 4
 S = SIZE * SS
 MAX_BYTES = 128 * 1024
 
-# the three tones, from the top left to the bottom right: (gradient top, gradient bottom) and where each ends
-# along the diagonal (share of the way from the top left corner to the bottom right one)
-BANDS = [((255, 150, 60), (235, 95, 20), 0.62),    # orange
-         ((200, 70, 10), (150, 45, 5), 0.78),      # deep orange
-         ((48, 52, 62), (22, 24, 30), None)]       # graphite
+# the apps' page (lib/ui.js C.bgTop, C.bgBottom) from the top to the bottom, and the light that falls on it from
+# above (the same lit-from-the-top look as every page, D30)
+BG_TOP = (23, 66, 124)
+BG_BOTTOM = (5, 12, 28)
+TOP_LIGHT = (90, 150, 230)    # the light's colour, centred above the top edge
+TOP_LIGHT_ALPHA = 115
 INK = (250, 250, 252)         # the glyph's lines
-DETAIL = (255, 214, 170)      # its details: the needle, the beat, the flap, the star, the car
+DETAIL = (111, 179, 255)      # its details in the apps' accent (C.accent): the needle, the beat, the flap, the star, the car
+GLOW = (111, 179, 255)        # the soft light under the details, like the glow under a chosen tab
+GLOW_BLUR = 0.03
+GLOW_ALPHA = 0.9
 CORNER = 0.235                # rounded square corner radius, share of the side (the iDrive 7 shape)
-STROKE = 0.06                 # line weight, share of the side, the same in every icon
+STROKE = 0.05                 # line weight, share of the side, the same in every icon
 BOX = 0.58                    # every glyph's box has the area of a square this share of the side ...
 MAX_SIDE = 0.68               # ... and no side longer than this share
 ART = 0.84                    # the icon fills this share of the 140 px tile, so the HMI's focus frame shows round it
@@ -48,7 +53,7 @@ SHADOW_BLUR = 0.02
 SHADOW_ALPHA = 0.45
 SHADOW_DX = 0.008
 SHADOW_DY = 0.02
-GLOSS = 38                    # the light from the top, alpha at the top edge, fading out by the middle
+GLOSS = 20                    # the light from the top, alpha at the top edge, fading out by the middle
 EDGE_ALPHA = 0.25             # the thin light edge
 
 
@@ -188,17 +193,25 @@ def mask_layer(path):
 
 
 def _background():
-    base = Image.new('RGBA', (S, S))
-    lo = -2.0
-    for top, bottom, hi in BANDS:
-        hi = 3.0 if hi is None else hi
-        m = Image.new('L', (S, S), 0)
-        # the band between the lines x + y = lo * 2S and x + y = hi * 2S
-        a, b = lo * 2 * S, hi * 2 * S
-        ImageDraw.Draw(m).polygon([(a - 2 * S, 2 * S), (a + 2 * S, -2 * S), (b + 2 * S, -2 * S), (b - 2 * S, 2 * S)], fill=255)
-        base.paste(_gradient(S, top, bottom), (0, 0), m)
-        lo = hi
-    return base
+    base = _gradient(S, BG_TOP, BG_BOTTOM)
+    # the light from above: an ellipse centred over the top edge, blurred wide
+    light = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(light).ellipse([-S * 0.25, -S * 0.75, S * 1.25, S * 0.45], fill=TOP_LIGHT_ALPHA)
+    light = light.filter(ImageFilter.GaussianBlur(S * 0.12))
+    glow = Image.new('RGBA', (S, S), TOP_LIGHT + (0,))
+    glow.putalpha(light)
+    return Image.alpha_composite(base, glow)
+
+
+def _details_glow(gl):
+    """The soft accent light under the glyph's details (the pixels in the detail colour)."""
+    r, g, b, a = gl.split()
+    # a detail pixel is bluer than it is red; the white lines are not
+    mask = ImageChops.subtract(b, r).point(lambda v: 255 if v > 60 else 0)
+    mask = ImageChops.multiply(mask, a).filter(ImageFilter.GaussianBlur(S * GLOW_BLUR)).point(lambda v: int(v * GLOW_ALPHA))
+    out = Image.new('RGBA', (S, S), GLOW + (0,))
+    out.putalpha(mask)
+    return out
 
 
 def icon(gl):
@@ -217,6 +230,7 @@ def icon(gl):
     si = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     si.putalpha(sh)
     out = Image.alpha_composite(out, ImageChops.offset(si, int(S * SHADOW_DX), int(S * SHADOW_DY)))
+    out = Image.alpha_composite(out, _details_glow(gl))
     out = Image.alpha_composite(out, gl)
     edge = ImageChops.subtract(shape, _squircle(S, r - 3, int(S * 0.008)))
     e = Image.new('RGBA', (S, S), (255, 255, 255, 0))
@@ -240,7 +254,7 @@ def save(im, out):
 def main(argv):
     if len(argv) >= 2 and argv[0] == '--sheet':
         names = argv[2:] or list(GLYPHS)
-        sheet = Image.new('RGBA', (len(names) * 160 + 20, 180), (34, 37, 44, 255))
+        sheet = Image.new('RGBA', (len(names) * 160 + 20, 180), (12, 20, 36, 255))
         for i, g in enumerate(names):
             sheet.alpha_composite(icon(glyph_layer(g)), (20 + i * 160, 20))
         sheet.save(argv[1], optimize=True)

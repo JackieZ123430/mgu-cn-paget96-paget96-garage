@@ -248,7 +248,7 @@ A widget an app needs goes into `lib/ui.js` and this table, never into one app.
 
 The UI accent (the orange of tabs, ring, buttons, title) follows the colour of the car's FRONT
 ambient light (the area around the dashboard), so the screen matches the cabin. Only `C.orange` /
-`C.amber` change at run time. **The icons always stay orange.**
+`C.amber` change at run time. **The icons keep their own colours** (the OS X look of docs/ICONS.md).
 
 Where the colour comes from, in order:
 
