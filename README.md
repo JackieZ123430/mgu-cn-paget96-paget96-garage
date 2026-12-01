@@ -46,6 +46,17 @@
 > simulated until you arm it, and has not been tried on a car yet. Still a preview: report what you see with
 > **Send a report** in each app's Settings, and see what an app did on its **Log** page there.
 
+### BMW Operating System X on your iDrive 7
+
+**Our idea: bring the feel of BMW's newest system to the cars we already drive.** BMW Operating System X (BMW OS X,
+the Neue Klasse interface of the new iX3 and its Panoramic iDrive) only comes in the newest cars. Paget96 Garage
+brings its look to iDrive 7 (MGU) cars, G20, G22, G30, G05 and the rest: the deep blue page with its slowly
+drifting aurora light and fine specks, the cyan selection fading out to the right, the side menu with its back
+arrow at the top, flat tiles, thin lines instead of frames, Light, Dark and Sunrise / sunset themes, the accent
+following your ambient light, and a real 3D G20 you turn with a finger, painted in the theme's colour, its lamps
+lit one by one as the app needs them. Every page of every app, drawn by our own GPU renderer at 60 fps. A design
+of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
+
 **Made by Danijel Markov (Paget96).** Follow the work and talk to us:
 [Instagram](https://www.instagram.com/thedakiness/) ·
 [TikTok](https://www.tiktok.com/@paget96) ·
@@ -553,8 +564,9 @@ and Light control (Simulated or Armed).
 
 Every Paget96 Garage app follows the same rules, so once you know one, you know them all.
 
-- **One look, the car's own.** Every app looks like BMW's newest system (Operating System X, as on the iX3):
-  a deep blue page lit softly from above, values sitting straight on it with thin lines between them instead
+- **One look, the car's own.** Every app looks like BMW's newest system (Operating System X, as on the iX3;
+  bringing it to iDrive 7 was our idea, see [BMW Operating System X on your iDrive 7](#bmw-operating-system-x-on-your-idrive-7)):
+  a deep blue page lit softly from above with a drifting aurora, values sitting straight on it with thin lines between them instead
   of framed cards, a menu on the left with an icon and a name for each page (the one you are on in light blue),
   choices as a dark field with the chosen one underlined and glowing, sliders with ticks and a square plus,
   lists as slightly lighter tiles, a large faint word behind a page, thin type and small corners. The menu
@@ -701,14 +713,17 @@ The same names are in every app's Settings, About.
   contributors (MIT licensed, see [NOTICE](NOTICE)) and is developed further here.
 - Installation and updates: [MGU Store](https://github.com/robertnisipeanu/mgu-store) by
   robertnisipeanu.
+- The 3D car: [BMW G20 330i](https://sketchfab.com/3d-models/bmw-g20-330i-87c972d41e9e4717b2d2db206bf315ae) by
+  Gerda on Sketchfab (Sketchfab Free Standard license), rendered by us in Blender with the roundels made plain
+  circles and the model badge removed; only the rendered pictures ship, never the model.
 
 ## Disclaimer
 
 These apps run on a rooted head unit. Rooting and installing third-party software is at your own
 risk and may affect your warranty. The apps only read data the car already reports, except where
 an app's own section names a write. Do not use them in a way that distracts you while driving.
-Paget96 Garage is not affiliated with, endorsed by or connected to BMW AG. BMW and iDrive are
-trademarks of BMW AG.
+Paget96 Garage is not affiliated with, endorsed by or connected to BMW AG. BMW, iDrive and BMW Operating
+System X are trademarks of BMW AG; our look is our own design after BMW's newest system.
 
 ## License
 
@@ -722,3 +737,10 @@ The code is free software under the [GNU GPL v3](LICENSE) (GPL-3.0-only) with ad
 a changed version must be marked as changed and use its own name and icons, and the names and brand
 are not licensed ([TRADEMARKS.md](TRADEMARKS.md)). The parts of `kit/` taken from idrive7-apps keep
 their MIT license ([kit/LICENSE](kit/LICENSE)).
+
+<sub>Keywords: BMW iDrive 7 apps, BMW MGU apps, MGU Store, iDrive 7 custom apps, BMW Operating System X, BMW OS X look
+on iDrive 7, BMW OS X theme, Neue Klasse interface, Panoramic iDrive style, BMW iX3 interface on older BMWs, BMW
+G20 3 Series, G21, G22, G26, G30 5 Series, G05 X5, G01 X3, BMW live data, BMW datalog, boost gauge, 0 to 100 timer,
+BMW health check, fault codes, BMW exhaust flap control, OPF and GPF load, BMW ambient light colours, light show,
+BMW coding, OBD, B48, B58, S58, open source BMW apps.</sub>
+

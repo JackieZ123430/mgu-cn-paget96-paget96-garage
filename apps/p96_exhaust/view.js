@@ -241,6 +241,7 @@ function ellipse(cx, cy, rx, ry) {
  * the car's rear drawn in lines, AUTO / OPEN / CLOSE as one choice field, and three values flat on the page.
  * Without a flap the exhaust path takes its place.
  */
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 function home(cv, S, V, A, t) {
     const v = S.v || {};
     if (S.engine && S.engine.engine === false) return noExhaust(cv, S, t);
@@ -257,9 +258,16 @@ function home(cv, S, V, A, t) {
     UI.infoTarget(cv, X0, TOP, 520, wy + ws + 12 - TOP, info('flapCard'));
     // the reason line opens the rules
     if (cv.target && f.mode === 'AUTO') cv.target(X0, wy + ws + 14, 480, 28, () => A.tab(1), 'go|rules', 8);
-    // the car's rear, right of the words
-    const k = Math.min(1.25, (X1 - X0 - 560) / 300, (big ? 170 : 110) / 110);
-    if (k > 0.4) rearLines(cv, f, X1 - 150 * k - 10, TOP + (big ? 86 : 58) * Math.min(1, k), k, t);
+    // the car, from behind and a little to the side, right of the words: the same rendered G20 as in every app
+    // (owner 2026-12-01 20:01: "ovo isto model auta"); its tail pipes lit in the flap's colour, green open, amber shut
+    const cw = X1 - X0 - 540;
+    if (cw > 260) {
+        const fs2 = flapShown(S), tip = fs2 === 'OPEN' ? C.green : fs2 === 'CLOSED' ? C.amber : null;
+        const hx = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+        const tipC = tip ? hx(tip).concat([fs2 === 'OPEN' ? 0.6 + 0.25 * Math.sin(t * 3) : 0.45]) : null;
+        car3d().drawCar(cv, { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 }, { yaw: 14 + 10 * Math.sin(t / 5), pitch: 70 },
+            { tips: tipC, mark: tipC ? [['exhaust', tipC.slice(0, 3), 0.5]] : [] });
+    }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
     const fy = wy + ws + (big ? 96 : 66), lit = f.mode === 'OEM' ? 'AUTO' : f.mode;
     UI.optionField(cv, X0, fy, [['AUTO', 'Auto'], ['OPEN', 'Open'], ['CLOSED', 'Close']], lit, (m) => A.flapMode(m),
