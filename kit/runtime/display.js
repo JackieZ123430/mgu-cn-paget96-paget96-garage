@@ -536,7 +536,8 @@ class Display {
         }
         if (this.own() && FULL.bare && HMI.status.h) {
             // no header: the page under the status strip; the strip and the back column stay the HMI's
-            this.gpu.claim([{ x: hx, y: HMI.status.h, w: W - hx, h: pl.h - HMI.status.h }].map(logical));
+            const cx = FULL.bare.column ? 0 : hx;
+            this.gpu.claim([{ x: cx, y: HMI.status.h, w: W - cx, h: pl.h - HMI.status.h }].map(logical));
             return;
         }
         if (this.own()) {
@@ -639,10 +640,11 @@ class Display {
             pl.extra = Math.max(0, Math.floor((eb.h - PAGE_GAP - pl.oy) / s - PAGE.h));
         } else if (B && pl.full && HMI.status.h) {
             // the page fills the area under the status strip: as wide as the screen allows with the rail beside it
-            const top = HMI.status.h, aw = pl.w - HMI.left;
+            // B.column: the back arrow column is the app's too (it draws its own strip there): from the screen's edge
+            const left = B.column ? 0 : HMI.left, top = HMI.status.h, aw = pl.w - left;
             const s = Math.floor(aw / (PAGE.w + (B.rail || 0)) * 1000) / 1000;
             pl.scale = s;
-            pl.ox = HMI.left + Math.round((B.rail || 0) * s);
+            pl.ox = left + Math.round((B.rail || 0) * s);
             pl.oy = Math.round(top + PAGE_GAP - (B.top || 0) * s);
             pl.extra = Math.max(0, Math.floor((pl.h - PAGE_GAP - pl.oy) / s - PAGE.h));
             delete pl.oyTop; delete pl.oyMid;
@@ -944,7 +946,8 @@ class Display {
         }
         if (!pl.embed) {
             c.clip(0, 0, W, HMI.status.h).clear(0).noclip();
-            if (hx > 0) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
+            // the back column shows the HMI's arrow, unless the app draws its own strip there (FULL.bare.column)
+            if (hx > 0 && !FULL.bare.column) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
         }
         r.xf(1, 0, 0).append(c).xf();
     }

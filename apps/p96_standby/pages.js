@@ -103,7 +103,7 @@ function head(cv, st, act) {
         // the menu fades: the page's own background laid over it, more and more (works on both render paths)
         const k = 1 - a;
         cv.fillRect(0, 0, UI.W, T - 6, [].concat(rgb(bgAt(50)), [Math.round(255 * k)]));
-        if (k > 0.7) cv.text('tap for menu', R, 44, 15, M.mixColour(bgAt(44), '#566883', (k - 0.7) / 0.3), { align: 'right', literal: true });
+        if (k > 0.7) cv.text('tap for menu', R, 44, 15, M.mixColour(bgAt(44), C.dim, (k - 0.7) / 0.3), { align: 'right', literal: true });
         // the demo stays plain with the menu gone (D26): the DEMO badge in the pill's place, on top of the fade
         if (st.demo) UI.demoBadge(cv, UI.pillX(cv), UI.HEAD_CY, true, act.demoOff);
     }
@@ -135,7 +135,7 @@ function digit(cv, ch, x, w, col) {
 
 function pageClock(cv, v, st) {
     const now = UI.T.carTime(st.now), p = Math.round((st.nightP || 0) * STEPS) / STEPS;
-    const big = M.mixColour(C.text, M.NIGHT_TEXT, p), small = M.mixColour('#a0a8b4', M.NIGHT_DIM, p), val = M.mixColour(C.text, M.NIGHT_TEXT, p);
+    const big = M.mixColour(C.text, M.NIGHT_TEXT, p), small = M.mixColour(C.dim, M.NIGHT_DIM, p), val = M.mixColour(C.text, M.NIGHT_TEXT, p);
     const tt = M.timeText(now, st.settings.clock);
     const sl = M.digitSlots(tt.text, (ch) => cv.textWidth(ch, CLOCK_SIZE, { font: 'num' }), 4);
     // the centre of what shows: with the side menu gone the clock moves to the middle of the whole screen
@@ -178,7 +178,7 @@ function seatBars(cv, x, y, lvl, name) {
  * orange when on, grey when off, its level under it when the car gives one, else on / off.
  */
 function wheelGlyph(cv, cx, cy, on, lvl) {
-    const c = on ? C.orange : '#566883', r = 15;
+    const c = on ? C.orange : C.dim, r = 15;
     cv.arc(cx, cy, r - 2.5, r + 2.5, 0, 360, c);
     cv.circle(cx, cy, 4.5, c);
     [90, 210, 330].forEach((a) => {
@@ -280,9 +280,9 @@ function pageDrive(cv, v, st) {
         rows.push(['Started', M.shortTime(s.start, st.settings.clock) + (s.live ? ', still going' : '')]);
         rows.forEach((r, i) => {
             const y = T + 76 + i * 52;
-            cv.text(r[0], L + 20, y, 18, '#a0a8b4', lit);
+            cv.text(r[0], L + 20, y, 18, C.dim, lit);
             cv.text(r[1], L + lw - 20, y, 22, C.text, { font: 'bold', align: 'right', literal: true });
-            if (i < rows.length - 1) cv.fillRect(L + 20, y + 22, lw - 40, 1, '#22365a');
+            if (i < rows.length - 1) cv.fillRect(L + 20, y + 22, lw - 40, 1, C.line);
         });
     }
     const rx = L + lw + 14, rw = R - rx;

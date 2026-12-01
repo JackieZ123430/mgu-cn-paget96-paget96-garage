@@ -250,7 +250,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
         const ry = top + i * pitch;
         ltext(cv, r[0], x + 20, ry, 18, C.dim);
         rtext(cv, r[1], x + w - 20, ry, 20, C.text, 'bold');
-        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, '#22365a');
+        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.line);
     });
     if (running) {
         const live = log.live().result, done = M.splitsFor(len).filter((s) => isNum(live[s.key]));
@@ -275,7 +275,7 @@ function runTable(cv, m, x, y, w, runs, opts) {
     shown.forEach((r, i) => {
         const ry = y + 38 + i * 52, fk = M.finalKey(r.length), raw = r.result[fk];
         const isBest = r === best, sel = opts.selected === r.at;
-        if (isBest || sel) cv.roundRect(x + 10, ry - 32, w - 20, 46, 18, sel ? '#262a33' : '#1c2a22');
+        if (isBest || sel) cv.roundRect(x + 10, ry - 32, w - 20, 46, 18, sel ? C.row : [70, 210, 130, 28]);
         ltext(cv, String(first + i + 1), cols[0], ry, 20, C.dim);
         ltext(cv, secs(raw) + ' s', cols[1], ry, 20, C.text);
         if (hasCorr) ltext(cv, isNum(r.cf) ? secs(M.correctTime(raw, r.cf, true)) + ' s' : '--', cols[2], ry, 20, C.text, 'bold');
@@ -295,7 +295,7 @@ function runTable(cv, m, x, y, w, runs, opts) {
             const ui = m.ui;
             [['A', 'cmpA', 'cmpB', C.blue], ['B', 'cmpB', 'cmpA', C.orange]].forEach((q, k) => {
                 const bx = x + w - 92 + k * 46, on = ui[q[1]] === r.at;
-                cv.circle(bx, ry - 9, 18, on ? q[3] : '#2a2d34');
+                cv.circle(bx, ry - 9, 18, on ? q[3] : C.row);
                 if (!on) cv.arc(bx, ry - 9, 16.5, 18, 0, 360, q[3]);
                 cv.text(q[0], bx, ry - 3, 16, on ? C.dark : q[3], { font: 'bold', align: 'center', literal: true });
                 if (cv.target) cv.target(bx - 22, ry - 31, 44, 44, () => { ui[q[1]] = on ? null : r.at; if (!on && ui[q[2]] === r.at) ui[q[2]] = null; }, 'dlab|' + q[0] + '|' + r.at, 22);
@@ -469,7 +469,7 @@ function wastegateCard(cv, m, x, y, w, h) {
     // a run starts at the launch: how it sits at idle comes from the last minute
     if (story.idle === null && sm.from === 'last run') story.idle = M.wastegateStory(m.h1.boost.map((b, i) => [b, m.h1.wastegate[i]])).idle;
     const st = M.wastegateWords(story, (b) => fix(U.press(b), U.pressD) + ' ' + U.pressU);
-    const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : '#c3d0e3';
+    const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : C.soft;
     let size = 15, step = 21, lines = UI.wrap(cv, st.text, size, w - 40, 'label');
     if (lines.length > 2) { size = 13; step = 17; lines = UI.wrap(cv, st.text, size, w - 40, 'label').slice(0, 3); }
     const y0 = lines.length > 2 ? y + 142 : y + 148;
@@ -567,7 +567,7 @@ function pageTyres(cv, m) {
     const note = M.tyreNote(p);
     ltext(cv, note.text, x + 20, ny + 72, 21, note.odd ? C.amber : C.green);
     UI.wrap(cv, 'Target from your Settings: ' + fix(U.press(target), U.pressD) + ' ' + U.pressU + ' hot. The car sends ' + (m.has('tyreTemp') ? 'pressure and temperature' : 'the pressure') + ' from its tyre sensors (TPMS), about once a minute.', 17, w - 40)
-        .forEach((ln, i) => ltext(cv, ln, x + 20, ny + 112 + i * 25, 17, '#a8b0ba'));
+        .forEach((ln, i) => ltext(cv, ln, x + 20, ny + 112 + i * 25, 17, C.dim));
 }
 
 /* ---------- Bottleneck (T36): what holds the car back under hard load ---------- */
@@ -620,9 +620,9 @@ function pageBottleneck(cv, m, t) {
     if (d.first) {
         cv.roundRect(L + 14, by, lw - 28, 62, 18, [255, 75, 60, 40]);
         ltext(cv, 'Upgrade first: ' + d.first.label, L + 30, by + 26, 19, C.text, 'bold');
-        ltext(cv, UI.cutTo(cv, d.first.upgrade, 14, lw - 60), L + 30, by + 49, 14, '#c3d0e3');
+        ltext(cv, UI.cutTo(cv, d.first.upgrade, 14, lw - 60), L + 30, by + 49, 14, C.soft);
     } else {
-        cv.roundRect(L + 14, by, lw - 28, 62, 18, '#22252b');
+        cv.roundRect(L + 14, by, lw - 28, 62, 18, C.row);
         ltext(cv, d.stretches ? 'Nothing holds it back yet' : 'Nothing to judge yet', L + 30, by + 26, 19, d.stretches ? C.green : C.dim, 'bold');
         ltext(cv, d.stretches ? 'Amber rows are close to their limit; more hard pulls make it surer.' : 'Every value below is judged only under hard load, never at a cruise.', L + 30, by + 49, 14, C.dim);
     }
@@ -631,7 +631,7 @@ function pageBottleneck(cv, m, t) {
     const cw = (lw - 40) / 2, ry0 = by + 76, rh = Math.min(42, (T + UI.hh() - 12 - ry0) / 5);
     d.checks.forEach((c, i) => {
         const cx = L + 14 + Math.floor(i / 5) * (cw + 12), ry = ry0 + (i % 5) * rh, sel = c.key === ui.bnSel;
-        if (sel) cv.roundRect(cx, ry, cw, rh - 4, 14, '#262a33');
+        if (sel) cv.roundRect(cx, ry, cw, rh - 4, 14, C.row);
         cv.circle(cx + 18, ry + rh / 2 - 2, 6, BN_COL[c.state]);
         ltext(cv, UI.cutTo(cv, c.label, 16, cw - 40), cx + 34, ry + rh / 2 - 6, 16, c.state === 'nodata' ? C.dim : C.text, c.state === 'limit' ? 'bold' : null);
         ltext(cv, BN_STATE[c.state], cx + 34, ry + rh / 2 + 12, 12, BN_COL[c.state]);
@@ -648,7 +648,7 @@ function pageBottleneck(cv, m, t) {
     y += lines.length * 23;
     if (c.evidence) { ltext(cv, UI.cutTo(cv, c.evidence, 14, w - 48), x + 24, y + 2, 14, C.amber); y += 22; }
     if (c.state !== 'nodata' && c.state !== 'ok') {
-        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).slice(0, 2).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, '#c3d0e3'); });
+        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).slice(0, 2).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, C.soft); });
         y += 48;
     }
     // the judged value, one bar a hard pull (newest right), with the watch and limit lines
@@ -680,7 +680,7 @@ function pageBottleneck(cv, m, t) {
     const lyB = T + UI.hh() - 14, n = Math.max(1, live.length), lwid = (w - 48) / n;
     live.forEach((q, i) => {
         const lx = x + 24 + i * lwid;
-        cv.roundRect(lx, lyB - 44, lwid - 10, 44, 14, '#1d2026');
+        cv.roundRect(lx, lyB - 44, lwid - 10, 44, 14, C.row);
         ltext(cv, q[1], lx + 12, lyB - 27, 12, C.dim);
         ltext(cv, bnValue(U, q[2], v[q[0]]), lx + 12, lyB - 8, 17, C.text, 'bold');
     });
@@ -696,7 +696,7 @@ function pageTemps(cv, m) {
     const pitch = Math.min(56, (UI.hh() - 90) / Math.max(1, rows.length - 1));
     rows.forEach((r, i) => {
         const ry = T + 72 + i * pitch, z = M.ZONES[r[1]], lo = z.cold != null ? z.cold - 50 : 0;
-        ltext(cv, r[0], L + 20, ry, 19, '#c3d0e3');
+        ltext(cv, r[0], L + 20, ry, 19, C.soft);
         if (isNum(r[2])) rtext(cv, Math.round(U.temp(UI.glide('dltemp|' + r[1], r[2]))) + ' ' + U.tempU, L + lw - 20, ry, 22, C.text, 'bold');
         else rtext(cv, '--', L + lw - 20, ry, 22, C.dim, 'bold');
         UI.bar(cv, L + UI.pw(272), ry + 14, lw - 292, 10, isNum(r[2]) ? (r[2] - lo) / (z.max - lo) : 0, M.zone(r[1], r[2]), 'dltb' + r[1]);
@@ -724,7 +724,7 @@ function pageLog(cv, m) {
     ses.slice(off, off + per).forEach((s, k) => {
         const i = off + k, ry = T + 58 + k * 68, sel = i === ui.logSession, len = s.runs[s.runs.length - 1].length;
         const best = M.bestRun(s.runs, len, true), fk = M.finalKey(len);
-        if (sel) cv.roundRect(L + 10, ry, lw - 20, 60, 20, '#262a33');
+        if (sel) cv.roundRect(L + 10, ry, lw - 20, 60, 20, C.row);
         ltext(cv, dayName(s.start, now) + ', ' + clock(s.start), L + 26, ry + 27, 19, C.text, 'bold');
         ltext(cv, s.runs.length + (s.runs.length === 1 ? ' run, ' : ' runs, ') + U.dist(len) + ', air ' + fix(U.temp(s.runs[0].intake), 0) + ' ' + U.tempU + ', ' + fix(U.baro(s.runs[0].kPa), U.baroD) + ' ' + U.baroU, L + 26, ry + 50, 15, C.dim);
         rtext(cv, best ? secs(best.result[fk]) + ' s' : '--', L + lw - 26, ry + 38, 22, sel ? C.green : C.text, 'bold');

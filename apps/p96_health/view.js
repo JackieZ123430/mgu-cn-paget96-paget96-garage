@@ -25,8 +25,9 @@ const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
 const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check'];
-const COL = { ok: C.green, warm: C.amber, bad: C.red, info: C.blue, dim: C.dim, accent: C.orange };
-const col = (c) => COL[c] || c || C.text;
+const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
+// a status by name in the theme's colour now (light has deeper shades)
+const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
 
 /* ---------- info popups: texts.INFO plus the animation ---------- */
 const infos = {};
@@ -41,7 +42,7 @@ function info(key) {
 /* ---------- small parts ---------- */
 
 /** A thin divider inside a card. */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#22365a');
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
 /** Text that never runs past maxW: shortened with "..." (cached per string by the UI's wrap). */
 function fit(cv, s, size, maxW, font) {
     s = String(s);
@@ -61,7 +62,7 @@ function checkBox(cv, x, y, on) {
     if (on) {
         cv.roundRect(x, y, 26, 26, 7, C.orange);
         cv.stroke([[x + 6, y + 13], [x + 11, y + 19], [x + 20, y + 7]], 3.5, C.dark);
-    } else cv.strokeRoundRect(x, y, 26, 26, 7, 2, '#566883');
+    } else cv.strokeRoundRect(x, y, 26, 26, 7, 2, C.dim);
 }
 /** A round-ended chevron, for "more" and the list arrows. */
 function chev(cv, x, y, s, dir, c) {
@@ -216,7 +217,7 @@ function faults(cv, S, V, A, t) {
 function faultRow(cv, S, d, x, y, w, h, A) {
     const state = d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
     const c = state === 'active' ? 'bad' : state === 'info' ? 'info' : 'warm';
-    cv.roundRect(x, y, w, h, 18, [255, 255, 255, 8]);
+    cv.roundRect(x, y, w, h, 18, UI.ink(8));
     cv.strokeRoundRect(x, y, w, h, 18, 1.5, state === 'info' ? [80, 170, 255, 70] : state === 'active' ? [255, 75, 60, 90] : [255, 186, 70, 70]);
     cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
     cv.text(fit(cv, T.faultText(d.code, M.unitName(d.addr)), 22, w - 200, 'bold'), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true });
@@ -235,7 +236,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
 function faultDetail(cv, S, V, A, t, rx, rw) {
     const d = V.detail, x = rx + 20;
     const bw = Math.ceil(cv.textWidth('Back to the list', 18, { font: 'bold' })) + 76;
-    cv.roundRect(x, TOP + 14, bw, 48, 24, '#2a2d34');
+    cv.roundRect(x, TOP + 14, bw, 48, 24, C.row);
     cv.strokeRoundRect(x, TOP + 14, bw, 48, 24, 1.5, C.glassLine);
     chev(cv, x + 26, TOP + 38, 16, 'left', C.accent);
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
@@ -355,7 +356,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     rows.forEach((m, i) => {
         const cx = mx + (i < per ? 0 : colW + 20), yy = TOP + 110 + (i % per) * rh;
         const c = m.complete ? 'ok' : 'warm';
-        cv.roundRect(cx, yy, colW, rh - 8, 14, [255, 255, 255, 8]);
+        cv.roundRect(cx, yy, colW, rh - 8, 14, UI.ink(8));
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
         cv.text(fit(cv, m.name, 18, colW - 190), cx + 38, yy + (r.drive ? 22 : (rh - 8) / 2 + 7), 18, C.text, { font: 'bold', literal: true });
         if (r.drive) cv.text(m.continuous ? 'checked all the time' : { done: 'done this drive', running: 'running this drive', off: 'not run this drive' }[m.drive],
@@ -387,7 +388,7 @@ function clearDialog(units, ticked, h) {
         if (cv.target) cv.target(x + lw - aw, y - 6, aw, 30, h.all, 'clearall', 15);
         units.slice(0, 5).forEach((u, i) => {
             const yy = y + 34 + i * 46, on = ticked.indexOf(u.addr) >= 0, eng = M.isEngine(u.addr);
-            cv.roundRect(x, yy, lw, 40, 14, on ? [255, 128, 40, 30] : '#22252b');
+            cv.roundRect(x, yy, lw, 40, 14, on ? [255, 128, 40, 30] : C.row);
             checkBox(cv, x + 10, yy + 7, on);
             const nf = u.dtcs.filter((q) => q.mem === 'fault').length;
             cv.text(M.unitName(u.addr), x + 48, yy + 27, 18, on ? C.text : C.dim, { font: on ? 'bold' : 'label', literal: true });
@@ -398,7 +399,7 @@ function clearDialog(units, ticked, h) {
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
         UI.wrap(cv, 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
-            .slice(0, 3).forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, '#c3d0e3', { literal: true }));
+            .slice(0, 3).forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }));
         const by = y + 92, bh = hh - 92;
         if (warning) {
             cv.roundRect(rx, by, rw, bh, 16, [255, 186, 70, 22]);
@@ -516,7 +517,7 @@ function addPartBody(S, V, A) {
             cv.text(g.toUpperCase(), gx, y + 12, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
             PARTS[g].forEach((p, i) => {
                 const yy = y + 24 + i * 36, on = (V.dialog.pick || []).indexOf(p) >= 0, had = (S.parts || []).indexOf(p) >= 0;
-                cv.roundRect(gx, yy, cw - 40, 30, 15, on ? [255, 128, 40, 70] : '#2a2d34');
+                cv.roundRect(gx, yy, cw - 40, 30, 15, on ? [255, 128, 40, 70] : C.row);
                 if (on) cv.strokeRoundRect(gx, yy, cw - 40, 30, 15, 1.5, C.orange);
                 cv.text(p + (had ? '  (on the list)' : ''), gx + 16, yy + 21, 16, on ? C.text : had ? C.dim : '#b4bac4', { font: on ? 'bold' : 'label', literal: true });
                 if (cv.target && !had) cv.target(gx, yy, cw - 40, 30, () => A.pick(p), 'pick|' + p, 16);
@@ -665,7 +666,7 @@ function engine(cv, S, V, A, t) {
         const top = by + bh + 46, band = (TOP + UI.hh() - 10 - top) / views.length;
         views.forEach((vw, k) => {
             const kind = vw[0], f = CYL_FMT[kind], vals = cyl[kind] || {}, y = top + k * band;
-            cv.fillRect(X0 + 20, Math.round(y), lw - 40, 1, [255, 255, 255, 24]);
+            cv.fillRect(X0 + 20, Math.round(y), lw - 40, 1, UI.ink(24));
             cv.text(vw[1], X0 + 24, y + band / 2 - 2, 18, C.text, { font: 'bold', literal: true });
             cv.text(f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true });
             if (cv.target) cv.target(X0 + 12, y + 4, 220, band - 8, () => A.cyl(kind), 'cylband|' + kind, 14);
@@ -678,7 +679,7 @@ function engine(cv, S, V, A, t) {
                 const others = all.filter((x, j) => j !== nums.indexOf(c)).sort((a, b) => a - b), mid = others.length ? others[Math.floor(others.length / 2)] : v;
                 const lo = kind === 'ignition' ? -8 : f.lo, hi = kind === 'ignition' ? 8 : f.hi, val = kind === 'ignition' && v != null ? v - mid : v;
                 cv.roundRect(cx - tw / 2, ty, tw, 8, 4, '#30343b');
-                if (lo < 0) cv.fillRect(Math.round(cx) - 1, ty - 3, 2, 14, [255, 255, 255, 60]);
+                if (lo < 0) cv.fillRect(Math.round(cx) - 1, ty - 3, 2, 14, UI.ink(60));
                 if (val != null) {
                     const at = (q) => cx - tw / 2 + tw * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), z = lo < 0 ? 0 : lo;
                     const a0 = Math.min(at(z), at(val)), a1 = Math.max(at(z), at(val));
@@ -725,7 +726,7 @@ function driveCheck(cv, S, V, A, t) {
     DC_GROUPS.forEach((g, i) => {
         const gx = X0 + 24 + i * gw, rows = d.checks.filter((c) => c.group === g[0]);
         const worst = rows.some((c) => c.state === 'out') ? 'out' : rows.some((c) => c.state === 'watch') ? 'watch' : rows.some((c) => c.state === 'ok') ? 'ok' : 'nodata';
-        cv.roundRect(gx, gy, gw - 14, 34, 17, worst === 'out' ? [255, 70, 60, 50] : worst === 'watch' ? [255, 176, 0, 40] : worst === 'ok' ? [70, 210, 130, 32] : '#22252b');
+        cv.roundRect(gx, gy, gw - 14, 34, 17, worst === 'out' ? [255, 70, 60, 50] : worst === 'watch' ? [255, 176, 0, 40] : worst === 'ok' ? [70, 210, 130, 32] : C.row);
         cv.text(g[1], gx + 16, gy + 23, 16, worst === 'nodata' ? C.dim : C.text, { font: 'bold', literal: true });
         cv.circle(gx + gw - 34, gy + 17, 6, DC_COL[worst]);
         rows.forEach((c, k) => {

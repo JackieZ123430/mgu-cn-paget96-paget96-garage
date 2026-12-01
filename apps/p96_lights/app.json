@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked, simulated until you arm it",
-  "version": "0.6.13",
+  "version": "0.6.14",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -15,6 +15,10 @@
     "mgu-inputgate": "1.1.0"
   },
   "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's day or night, for the Sunrise / sunset theme",
+      "statusDayNightChangeOver": "rs"
+    },
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "_optional": "the car's speed: sequences and flashes only while it stands still",
       "statusCarSpeed2": "rs"

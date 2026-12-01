@@ -27,10 +27,10 @@ const E = need('./garage_engine', '../../lib/engine');
 // big enough to read from the seat (owner 2026-11-27 22:20): this app lays out on 1067 px, drawn 1.5 times bigger
 UI.setZoom(1.5);
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
-const TEXT2 = '#c3d0e3';
 
-const COL = { ok: C.green, warm: C.amber, bad: C.red, info: C.blue, dim: C.dim, accent: C.orange };
-const col = (c) => COL[c] || c || C.text;
+const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
+// a status by name in the theme's colour now (light has deeper shades)
+const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
 const ACT_COL = { OPEN: 'ok', CLOSED: 'warm', OEM: 'dim' };
 const has = (S, k) => M.has(S.caps, k);
 const num = (v, d) => (v == null ? '--' : d ? v.toFixed(d) : R.thousands(v));
@@ -56,7 +56,7 @@ function info(key) {
 }
 
 /* ---------- small parts ---------- */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#22365a');
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
 function fit(cv, s, size, maxW, font) {
     s = String(s);
     const o = { font: font || 'label', literal: true };
@@ -80,7 +80,7 @@ function choice(cv, x, y, w, h, label, on, fill, run, key, size) {
     const r = 4;   // D30: small corners
     if (on) cv.roundRect(x, y, w, h, r, fill || C.accent);
     else cv.roundRect(x, y, w, h, r, C.glassFill);
-    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : '#566883'), { font: 'bold', align: 'center', literal: true });
+    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : C.dim), { font: 'bold', align: 'center', literal: true });
     if (run && cv.target) cv.target(x, y, w, h, run, key, h / 2);
 }
 /** Cards side by side over the width: fns are (x, w) => draw; their count decides the width. */
@@ -250,7 +250,7 @@ function home(cv, S, V, A, t) {
     const big = H >= 300, ws = big ? 42 : 34, wy = TOP + (big ? 26 : 16);
     UI.watermark(cv, fs === 'OEM' ? 'Auto' : fs === 'CLOSED' ? 'Closed' : 'Open', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
     cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
-    cv.text(word, X0 - 2, wy + 6 + ws, ws, '#ffffff', { font: 'light', literal: true });
+    cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
     const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
     cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 16, 480), X0, wy + ws + 34, 16, C.dim, { literal: true });
@@ -348,7 +348,7 @@ function ruleBody(S, V, A) {
         // the "and"
         const ay = ty + 50;
         const s = d.and ? 'and ' + R.condText(d.and, true) + '   (remove)' : '+ Add an "and" condition, for example: and in Sport mode.';
-        cv.text(s, x, ay + 16, 15, d.and ? TEXT2 : C.accent, { literal: true });
+        cv.text(s, x, ay + 16, 15, d.and ? C.soft : C.accent, { literal: true });
         if (cv.target) cv.target(x, ay - 6, Math.ceil(cv.textWidth(s, 15, { literal: true })) + 10, 30, d.and ? A.dropAnd : A.addAnd, 'and', 12);
     };
 }
@@ -365,7 +365,7 @@ function ruleDialog(S, V, A, index) {
 function flapLog(cv, S, V, A, t) {
     const lw = UI.pw(620), wk = M.flapWeek(S.flapWeekLog || S.flapLog, S.at);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'This week', { info: info('week') });
-    const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', '#566883', 'Car decides']];
+    const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', C.dim, 'Car decides']];
     let xx = bx;
     if (wk.total > 0) segs.forEach((s) => {
         const ww = UI.glide('ex|wk|' + s[0], bw * wk.ms[s[0]] / wk.total, null, 10);
@@ -494,7 +494,7 @@ function care(cv, S, V, A, t) {
     const px = rx + 70, pw = rw - 330, py = TOP + 60, ph = 196, lo = 0, hi = 60, kmMax = Math.max(1000, S.kmNow || 1000);
     for (let g = 0; g <= 60; g += 15) {
         const yy = py + ph - g / hi * ph;
-        cv.fillRect(px, Math.round(yy), pw, 1, '#22365a');
+        cv.fillRect(px, Math.round(yy), pw, 1, C.line);
         cv.text(g + (g === 60 ? ' g' : ''), px - 10, yy + 5, 13, C.dim, { align: 'right', literal: true });
     }
     const fy = py + ph - M.ASH_FULL / hi * ph;
@@ -570,7 +570,7 @@ function better(cv, S, V, A, t) {
     const lw = UI.pw(960);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'Better sound, no changes to the car', { info: info('tips') });
     tp.list.forEach((x, i) => {
-        const yy = TOP + 72 + i * 64, c = x.ok === true ? C.green : x.ok === false ? C.amber : '#566883';
+        const yy = TOP + 72 + i * 64, c = x.ok === true ? C.green : x.ok === false ? C.amber : C.dim;
         cv.circle(X0 + 32, yy, 13, c);
         cv.text(x.ok === true ? 'v' : x.ok === false ? '!' : '?', X0 + 32, yy + 6, 15, C.dark, { font: 'bold', align: 'center', literal: true });
         cv.text(x.title, X0 + 60, yy + 7, 21, C.text, { font: 'bold', literal: true });
@@ -623,7 +623,7 @@ function setupPage(cv, S, V, A, t) {
     UI.infoTarget(cv, X0, TOP, lw - 20, 40, info('setup'));
     M.SETUP.slice(first, first + per).forEach((p, k) => {
         const cy = TOP + k * rh + rh / 2;
-        UI.drawIcon(cv, SETUP_ICON[p.key] || 'more', X0 + 14, cy, 22, '#dbe5f3');
+        UI.drawIcon(cv, SETUP_ICON[p.key] || 'more', X0 + 14, cy, 22, C.soft);
         cv.text(fit(cv, p.name, 19, lw - 60), X0 + 40, cy + 7, 19, C.text, { literal: true });
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
         const opts = p.choices.map((c) => [c[0], SETUP_SHORT[c[0]] || c[1]]);

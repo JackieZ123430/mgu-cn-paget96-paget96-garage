@@ -96,7 +96,7 @@ function carLamps(cv, cx, cy, k, on, cabin) {
         if (on && on.has(fn)) {
             cv.circle(x, y, 16 * k, [c[0], c[1], c[2], 60]);
             cv.circle(x, y, 7 * k, [c[0], c[1], c[2], 255]);
-        } else cv.circle(x, y, 4 * k, '#3a3f48');
+        } else cv.circle(x, y, 4 * k, C.dotOff);
     }));
 }
 
@@ -174,21 +174,21 @@ function pageAmbient(cv, v, st, t, act) {
     });
     const gy = cy0 + 46;
     if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy - 8, 12, C.dim, { align: 'right', literal: true });
-    const cols = 3, gap = 12, sw = Math.floor((w - 40 - gap * (cols - 1)) / cols), rows = 3;
-    // the tiles give up height when the chips take two rows, so Effect, Brightness and the button keep clear of each other
-    const sh = Math.max(34, Math.min(52, Math.floor((T + UI.hh() - 74 - 74 - 34 - (rows - 1) * gap - gy) / rows)));
+    // the room down to Effect: the colours as round lenses in one row (as the car's own colour choice), or the palette
+    const AH = Math.max(90, T + UI.hh() - 74 - 74 - 34 - gy);
     const cur = ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;
-    if (v.customOpen) palette(cv, x + 20, gy, w - 40, rows * sh + (rows - 1) * gap, cur, act);
+    if (v.customOpen) palette(cv, x + 20, gy, w - 40, AH, cur, act);
     else {
-        const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]);
+        const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]), n = tiles.length, cw = (w - 40) / n;
+        const r = Math.max(18, Math.min(30, cw / 2 - 10, (AH - 34) / 2)), cy = gy + Math.max(r + 6, (AH - 30) / 2);
         tiles.forEach((c, i) => {
-            const cx = x + 20 + (i % cols) * (sw + gap), cy = gy + Math.floor(i / cols) * (sh + gap);
+            const cx = x + 20 + cw * (i + 0.5);
             const sel = !s.own && !!cur && (c[2] ? !COLOURS.some((q) => same(q[1], cur)) : same(cur, c[1]));
-            colourTile(cv, cx, cy, sw, sh, c[0], c[1], sel, !!c[2]);
-            if (cv.target) cv.target(cx, cy, sw, sh, c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 10);
+            colourBall(cv, cx, cy, r, c[0], c[1], sel, !!c[2]);
+            if (cv.target) cv.target(cx - cw / 2, cy - r - 8, cw, 2 * r + 40, c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 12);
         });
     }
-    const ry = gy + rows * sh + (rows - 1) * gap + 34;
+    const ry = gy + AH + 34;
     cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
     cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
@@ -218,7 +218,7 @@ function pageParty(cv, v, st, t, act) {
     } else drawCarView(cv, t, viewBox(), cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, lamps: on }));
     // the beats under the car: the one playing now lit
     const bw = (lw - 40) / PF.BEATS;
-    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? '#4a4f58' : '#2a2d34');
+    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? '#4a4f58' : C.row);
     const g = gateLine(v, 'sequence');
     cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     stopAll(cv, v, L + lw - 20, T + 52, act);
@@ -230,7 +230,7 @@ function pageParty(cv, v, st, t, act) {
     const per = Math.ceil(list.length / 2), cw = (w - 30) / 2, rh = Math.min(48, (UI.hh() - 180) / Math.max(1, per));
     list.forEach((q, i) => {
         const cx = x + 10 + Math.floor(i / per) * (cw + 10), yy = T + 100 + (i % per) * rh, sel = i === (v.preset || 0);
-        if (sel) cv.roundRect(cx, yy, cw, rh - 4, 16, '#262a33');
+        if (sel) cv.roundRect(cx, yy, cw, rh - 4, 16, C.row);
         cv.text(q.name, cx + 16, yy + rh / 2 + 4, 17, sel ? C.text : C.dim, { font: 'bold', literal: true });
         cv.text((v.msOf ? v.msOf(q) : q.beatMs) + ' ms', cx + cw - 16, yy + rh / 2 + 3, 13, C.dim, { align: 'right', literal: true });
         if (cv.target) cv.target(cx, yy, cw, rh - 4, () => act.pick(i), 'lpre|' + (q.id || i), 16);
@@ -260,13 +260,13 @@ function partyEditor(cv, v, p, act) {
     UI.button(cv, bx, cy - 20, 'Done', act.done, { key: 'ldone', filled: true });
     const rows = PR.LIGHTS.concat([['amb', 'Cabin colour']]);
     const top = T + 64, lab = 170, rh = Math.floor((hh - 76) / rows.length), cw = (w - 40 - lab) / PF.BEATS;
-    for (let b = 0; b < PF.BEATS; b++) if (b % 4 === 0) cv.fillRect(Math.round(L + 20 + lab + b * cw), top - 2, 1, rh * rows.length, [255, 255, 255, 30]);
+    for (let b = 0; b < PF.BEATS; b++) if (b % 4 === 0) cv.fillRect(Math.round(L + 20 + lab + b * cw), top - 2, 1, rh * rows.length, UI.ink(30));
     rows.forEach((r, i) => {
         const y = top + i * rh, amb = r[0] === 'amb';
         cv.text(r[1], L + 24, y + rh / 2 + 5, 14, C.dim, { literal: true });
         for (let b = 0; b < PF.BEATS; b++) {
             const cx = L + 20 + lab + b * cw, on = amb ? PF.ambAt(p, b) : p.beats[b].indexOf(r[0]) >= 0;
-            const fill = amb ? (on ? [on[0], on[1], on[2], 230] : '#22252b') : on ? LAMP_COL[r[0]] || C.accent : '#22252b';
+            const fill = amb ? (on ? [on[0], on[1], on[2], 230] : C.row) : on ? LAMP_COL[r[0]] || C.accent : C.row;
             cv.roundRect(cx + 2, y + 2, cw - 4, rh - 4, 6, fill);
             if (b === (v.beat || 0) && v.playing) cv.strokeRoundRect(cx + 1, y + 1, cw - 2, rh - 2, 7, 2, C.text);
             if (cv.target) cv.target(cx, y, cw, rh, () => act.cell(b, r[0]), 'lcell|' + r[0] + '|' + b, 6);
@@ -290,7 +290,7 @@ function pageOutside(cv, v, st, t, act) {
     const rh = Math.min(64, (UI.hh() - 120) / OUTSIDE.length);
     OUTSIDE.forEach((r, i) => {
         const y = T + 56 + i * rh, cur = o[r.key];
-        if (i) cv.fillRect(L + 20, Math.round(y - 4), lw - 40, 1, [255, 255, 255, 24]);
+        if (i) cv.fillRect(L + 20, Math.round(y - 4), lw - 40, 1, UI.ink(24));
         const mid = y - 4 + rh / 2;                                     // the row's middle: the words and the choice centred on it
         cv.text(r.label, L + 24, mid - 3, 19, C.text, { font: 'bold', literal: true });
         cv.text(cur == null ? r.hint : 'the car now: ' + cur, L + 24, mid + 17, 14, cur == null ? C.dim : C.green, lit);
@@ -373,17 +373,18 @@ function pageCoding(cv, v, st, t, act) {
 /* ---------- helpers ---------- */
 
 const CUSTOM_START = [255, 70, 160];
-/** The OS X look of a colour (D30): a glass tile, the colour as a lit lens with its glow, the name in light text. */
-function colourTile(cv, x, y, w, h, name, rgb, sel, custom) {
-    cv.roundRect(x, y, w, h, 10, sel ? [130, 170, 235, 58] : C.glassFill);
-    if (sel) cv.strokeRoundRect(x, y, w, h, 10, 1.5, C.accent);
-    const r = Math.min(13, h / 2 - 7), ox = x + 14 + r, oy = y + h / 2;
-    for (let k = 4; k >= 1; k--) cv.circle(ox, oy, r + k * 2.6, rgb.concat([Math.round(sel ? 34 : 22)]));
-    if (custom) for (let a = 0; a < 360; a += 30) cv.arc(ox, oy, r + 1, r + 3.5, a, a + 30, hsv(a).concat([255]));
-    cv.circle(ox, oy, r, rgb.concat([255]));
-    cv.circle(ox - r * 0.32, oy - r * 0.36, r * 0.34, [255, 255, 255, 90]);
-    cv.text(name, ox + r + 12, oy + 6, 16, sel ? C.text : '#c9d6ea', { font: sel ? 'bold' : 'label', literal: true });
-    if (sel) UI.glowLine(cv, x + w / 2, y + h - 2, Math.min(60, w * 0.4));
+/** The OS X look of a colour (D30, the car's own colour choice): a round lens lit from the top left, its glow, a ring
+ * round the one chosen, the name under it; Custom has the colour wheel as its ring. */
+function colourBall(cv, cx, cy, r, name, rgb, sel, custom) {
+    for (let k = 5; k >= 1; k--) cv.circle(cx, cy, r + k * 2.4, rgb.concat([sel ? 30 : 16]));
+    if (custom) for (let a = 0; a < 360; a += 15) cv.arc(cx, cy, r + 3, r + 6, a, a + 15, hsv(a).concat([255]));
+    else if (sel) cv.arc(cx, cy, r + 4, r + 6.5, 0, 360, C.text);
+    cv.circle(cx, cy, r, rgb.concat([255]));
+    // the light on it: a softer, lighter disc up and left, and a small highlight
+    cv.circle(cx - r * 0.18, cy - r * 0.2, r * 0.72, [255, 255, 255, 34]);
+    cv.circle(cx - r * 0.38, cy - r * 0.42, r * 0.22, [255, 255, 255, 110]);
+    cv.text(name, cx, cy + r + 24, 14, sel ? C.text : C.dim, { font: sel ? 'bold' : 'label', align: 'center', literal: true });
+    if (sel) UI.glowLine(cv, cx, cy + r + 32, Math.min(46, r * 1.6));
 }
 /** The palette behind Custom: 12 hues from light to deep, a row of whites and greys, and Done. */
 function palette(cv, x, y, w, h, cur, act) {
