@@ -533,7 +533,9 @@ function tyres(cv, S, V, A, t) {
         const v2 = v == null ? null : UI.glide('tyre|' + w, v, null, 10);
         const ax = cx + q[1] * 112 * ck, al = q[1] < 0 ? 'right' : 'left';
         cv.text(v2 == null ? '--' : v2.toFixed(2) + ' bar', ax, ty0 - 2, 26, C.text, { font: 'bold', align: al, literal: true });
-        cv.text(w, ax, ty0 + 28, 16, C.dim, { align: al, literal: true });
+        // under it the tyre's temperature from the same sensor, where the car sends it
+        const tt = (S.tyreTemps || {})[w];
+        cv.text((tt == null ? '' : Math.round(tt) + ' °C  ') + w, ax, ty0 + 28, 16, C.dim, { align: al, literal: true });
     });
     // the trend of the wheel that matters (the leaking or low one, else rear left), with the others' mean
     const rx = X0 + lw + 14, rw = X1 - rx, w = ty.leak || ty.low || 'RL';

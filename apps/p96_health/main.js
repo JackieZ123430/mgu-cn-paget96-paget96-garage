@@ -77,7 +77,7 @@ mgu.run({
         };
 
         /* ---------- live values ---------- */
-        const live = { rpm: null, rpmAt: 0, speed: null, speedAt: 0, oil: null, coolant: null, soc: null, pressures: {}, pAt: 0,
+        const live = { rpm: null, rpmAt: 0, speed: null, speedAt: 0, oil: null, coolant: null, soc: null, pressures: {}, pAt: 0, tyreTemps: {}, tAt: 0, psi: false,
             cbs: null, cc: null, ccNames: new Map(), ccOn: new Map(), units: null, oilCl: null, oilKm: null, plugKm: null, volts: null };
         let shown = false, reading = false, version = 0;
         const changed = () => { version++; if (loop) loop.kick(); };
@@ -134,6 +134,7 @@ mgu.run({
                     const bar = (raw) => {
                         if (typeof raw !== 'number' || raw >= 65532) return null;
                         const x = raw * 0.1;
+                        if (x >= 7 && x < 60) live.psi = true;     // a car in psi sends its tyre temperatures in °F
                         return x >= 0.5 && x <= 6 ? x : x >= 7 && x < 60 ? x / 14.5038 : x >= 60 && x <= 600 ? x / 100 : null;
                     };
                     const p = { FL: bar(v && v.actualValuePressureTyreFLH), FR: bar(v && v.actualValuePressureTyreFRH),
@@ -142,6 +143,19 @@ mgu.run({
                     live.pressures = p; live.pAt = Date.now();
                     if (!caps().tpms) found('tpms', true);
                     coldReading(p);
+                },
+                // each tyre's temperature from the same sensors (owner, 2026-12-01 15:35: "zasto u health nema
+                // temperature guma?"): raw - 40 in the car's unit, 65535 none (as Datalog reads it)
+                statusTyreTemperature: (v) => {
+                    const deg = (raw) => {
+                        if (typeof raw !== 'number' || raw >= 65535) return null;
+                        const x = raw - 40, c = live.psi ? (x - 32) * 5 / 9 : x;
+                        return c > -40 && c < 150 ? c : null;
+                    };
+                    const t = { FL: deg(v && v.actualValueTemperatureTyreFLH), FR: deg(v && v.actualValueTemperatureTyreFRH),
+                        RL: deg(v && v.actualValueTemperatureTyreRLH), RR: deg(v && v.actualValueTemperatureTyreRRH) };
+                    if (M.WHEELS.every((w) => t[w] == null)) return;
+                    live.tyreTemps = t; live.tAt = Date.now();
                 },
             }],
             // the Drive check's outside air and gearbox oil (as Datalog reads them)
@@ -566,7 +580,7 @@ mgu.run({
                     used: { oil: live.oilKm, plugs: live.plugKm, air: kmSince('air'), gearbox: kmSince('gearbox'),
                         coolant: done.coolant && done.coolant.t ? (now - done.coolant.t) / (365.25 * DAY) : null },
                     parts: P.parts, partsOff: P.partsOff,
-                    pressures: live.pressures, cold: P.cold, coldNow: P.lastDriveEnd && now - P.lastDriveEnd > REST_AFTER,
+                    pressures: live.pressures, tyreTemps: Date.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: P.lastDriveEnd && now - P.lastDriveEnd > REST_AFTER,
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, now) } : null,
                     scores: P.scores, changes: P.changes, obd: P.obd, eng: eng,

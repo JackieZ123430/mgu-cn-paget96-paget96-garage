@@ -134,6 +134,7 @@ function base(now) {
         parts: ['Oil filter', 'Engine oil', 'Spark plugs', 'Front pads'],
         partsOff: ['Air filter'],
         pressures: { FL: 2.20, FR: 2.21, RL: 2.10, RR: 2.19 },
+        tyreTemps: { FL: 19, FR: 19, RL: 18, RR: 19 },
         cold: {
             FL: days(now, 28, (i) => 2.20 + 0.005 * wob(i, 2.1, 0)),
             FR: days(now, 28, (i) => 2.21 + 0.005 * wob(i, 1.7, 1)),

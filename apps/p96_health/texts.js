@@ -119,7 +119,7 @@ const INFO = {
         text: 'Pick what you want changed at the next service. The list shows here and in the report you share, so nothing is forgotten.\n\nTap a part to tick it off or on; Add a part opens the lists.',
         note: '' },
     pressure: { label: 'Pressure now', title: 'Cold pressures tell the truth', art: 'tyre',
-        text: 'Air expands as a tyre warms up: after a drive every tyre reads 0.2 to 0.3 bar more. Compare cold pressures, before driving.\n\nThe colours compare each wheel with the other three, not with a target, so they work for any car and tyre size.',
+        text: 'Air expands as a tyre warms up: after a drive every tyre reads 0.2 to 0.3 bar more. Compare cold pressures, before driving.\n\nThe colours compare each wheel with the other three, not with a target, so they work for any car and tyre size.\n\nUnder each pressure is that tyre\'s temperature, from the same sensor, where the car sends it: a warm tyre reads higher, so a pressure is only fair beside its temperature.',
         note: 'Fill to the value on the driver\'s door pillar.' },
     trend: { label: 'Last 4 weeks', title: 'A slow leak shows in weeks', art: 'tyre',
         text: 'Every tyre loses a little air, about 0.1 bar a month, all four alike. One that drops faster than the others has a slow leak: a nail, a valve, a bent rim.\n\nHealth keeps one cold reading a day and draws the lowest tyre against the others.',
