@@ -289,7 +289,9 @@ function home(cv, S, V, A, t) {
         const fs2 = flapShown(S), tip = fs2 === 'OPEN' ? C.green : fs2 === 'CLOSED' ? C.amber : null;
         const hx = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
         const tipC = tip ? hx(tip).concat([fs2 === 'OPEN' ? 0.6 + 0.25 * Math.sin(t * 3) : 0.45]) : null;
-        const car = car3d().drawCar(cv, { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 }, { yaw: 14 + 10 * Math.sin(t / 5), pitch: 70 },
+        const box = { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 };
+        carBox.box = box;
+        const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 14, pitch: 70 },
             { tips: tipC });
         exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
@@ -721,4 +723,5 @@ function draw(cv, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, APP_ROWS, appRowsFor, ruleDialog, info, helpTopics, PAGES };
+const carBox = { box: null };
+module.exports = { carBox, draw, APP_ROWS, appRowsFor, ruleDialog, info, helpTopics, PAGES };
