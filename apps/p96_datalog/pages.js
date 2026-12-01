@@ -115,7 +115,7 @@ function traceOver(run, name, end) {
 }
 /** Text in a cell, right aligned. */
 const rtext = (cv, s, x, y, size, c, font) => cv.text(s, x, y, size, c, { align: 'right', font: font || 'label', literal: true });
-const ltext = (cv, s, x, y, size, c, font) => cv.text(s, x, y, size, c, { font: font || 'label', literal: true });
+const ltext = (cv, s, x, y, size, c, font, w) => UI.fitText(cv, s, x, y, size, c, { font: font || 'label', literal: true }, w);
 
 /* ---------- the frame around every page ---------- */
 
@@ -448,8 +448,7 @@ function pageDyno(cv, m) {
     cell(x + 20 + 3 * cw, 'POWER', liveHp != null ? Math.round(liveHp) : null, 'hp', C.accent);
     if (liveHp != null) ltext(cv, Math.round(liveHp * 0.7457) + ' kW', x + 20 + 3 * cw, T + 118, 14, C.dim);
     // how to make a pull, where there is room for it (the full screen on the car has it)
-    if (ch >= 170) UI.wrap(cv, 'How: 2nd or 3rd gear, from about 2 000 rpm, full throttle to the shift point, only on a closed road.', 14, w - 40)
-        .slice(0, 2).forEach((ln, i, all) => ltext(cv, ln, x + 20, T + ch - 16 - (all.length - 1 - i) * 18, 14, C.dim));
+    if (ch >= 170) UI.wrap(cv, 'How: 2nd or 3rd gear, from about 2 000 rpm, full throttle to the shift point, only on a closed road.', 14, w - 40).forEach((ln, i, all) => ltext(cv, ln, x + 20, T + ch - 16 - (all.length - 1 - i) * 18, 14, C.dim));
     const corr = sh && sh.corrected ? 'weather corrected, ' : '';
     UI.stat(cv, x, T + ch + gap, w, ch, { label: 'Peak power', value: sh ? sh.peakPower.v : null, decimals: 0, unit: 'hp',
         sub: sh ? Math.round(sh.peakPower.v * 0.7457) + ' kW at ' + rpmText(sh.peakPower.rpm) + ' rpm, ' + corr + 'at the engine (est.)' : corr + 'at the engine (est.)', color: 'accent', info: INFO.peakPower });
@@ -553,7 +552,7 @@ function wastegateCard(cv, m, x, y, w, h) {
     const st = M.wastegateWords(story, (b) => fix(U.press(b), U.pressD) + ' ' + U.pressU);
     const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : C.soft;
     let size = 15, step = 21, lines = UI.wrap(cv, st.text, size, w - 40, 'label');
-    if (lines.length > 2) { size = 13; step = 17; lines = UI.wrap(cv, st.text, size, w - 40, 'label').slice(0, 3); }
+    if (lines.length > 2) { size = 13; step = 17; lines = UI.wrap(cv, st.text, size, w - 40, 'label'); }
     const y0 = lines.length > 2 ? y + 142 : y + 148;
     lines.forEach((ln, i) => ltext(cv, ln, x + 20, y0 + i * step, size, col));
 }
@@ -702,7 +701,7 @@ function pageBottleneck(cv, m, t) {
     if (d.first) {
         cv.roundRect(L + 14, by, lw - 28, 62, 18, [255, 75, 60, 40]);
         ltext(cv, 'Upgrade first: ' + d.first.label, L + 30, by + 26, 19, C.text, 'bold');
-        ltext(cv, UI.cutTo(cv, d.first.upgrade, 14, lw - 60), L + 30, by + 49, 14, C.soft);
+        ltext(cv, d.first.upgrade, L + 30, by + 49, 14, C.soft, null, lw - 60);
     } else {
         cv.roundRect(L + 14, by, lw - 28, 62, 18, C.row);
         ltext(cv, d.stretches ? 'Nothing holds it back yet' : 'Nothing to judge yet', L + 30, by + 26, 19, d.stretches ? C.green : C.dim, 'bold');
@@ -715,7 +714,7 @@ function pageBottleneck(cv, m, t) {
         const cx = L + 14 + Math.floor(i / 5) * (cw + 12), ry = ry0 + (i % 5) * rh, sel = c.key === ui.bnSel;
         if (sel) cv.roundRect(cx, ry, cw, rh - 4, 14, C.row);
         cv.circle(cx + 18, ry + rh / 2 - 2, 6, BN_COL[c.state]);
-        ltext(cv, UI.cutTo(cv, c.label, 16, cw - 40), cx + 34, ry + rh / 2 - 6, 16, c.state === 'nodata' ? C.dim : C.text, c.state === 'limit' ? 'bold' : null);
+        ltext(cv, c.label, cx + 34, ry + rh / 2 - 6, 16, c.state === 'nodata' ? C.dim : C.text, c.state === 'limit' ? 'bold' : null, cw - 40);
         ltext(cv, BN_STATE[c.state], cx + 34, ry + rh / 2 + 12, 12, BN_COL[c.state]);
         if (cv.target) cv.target(cx, ry, cw, rh - 4, () => { ui.bnSel = c.key; }, 'dlbn|' + c.key, 14);
     });
@@ -725,12 +724,12 @@ function pageBottleneck(cv, m, t) {
     cv.circle(x + 30, T + 57, 6, BN_COL[c.state]);
     ltext(cv, BN_STATE[c.state].charAt(0).toUpperCase() + BN_STATE[c.state].slice(1), x + 44, T + 62, 15, BN_COL[c.state], 'bold');
     let y = T + 92;
-    const lines = UI.wrap(cv, c.words, 17, w - 48, 'bold').slice(0, 3);
+    const lines = UI.wrap(cv, c.words, 17, w - 48, 'bold');
     lines.forEach((ln, j) => { ltext(cv, ln, x + 24, y + j * 23, 17, C.text, j ? null : 'bold'); });
     y += lines.length * 23;
-    if (c.evidence) { ltext(cv, UI.cutTo(cv, c.evidence, 14, w - 48), x + 24, y + 2, 14, C.amber); y += 22; }
+    if (c.evidence) { ltext(cv, c.evidence, x + 24, y + 2, 14, C.amber, null, w - 48); y += 22; }
     if (c.state !== 'nodata' && c.state !== 'ok') {
-        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).slice(0, 2).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, C.soft); });
+        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, C.soft); });
         y += 48;
     }
     // the judged value, one bar a hard pull (newest right), with the watch and limit lines
@@ -826,8 +825,7 @@ function pageLog(cv, m) {
         runTable(cv, m, x, T + 60, w, s.runs, { max: 5, pickAB: true, onPick: (r) => { ui.logRun = r.at; } });
         const pair = m.comparePair(), can = pair[0] && pair[1] && pair[0] !== pair[1];
         const bw = UI.button(cv, x + w - 20 - 230, UI.bottom() - 58, 'Compare A and B', can ? () => { ui.logCompare = true; } : null, { key: 'dlcmp', filled: can, w: 230 });
-        UI.wrap(cv, (s.runs.length > 5 ? 'The newest 5 of ' + s.runs.length + '. ' : '') + 'Tap a run to open it, A and B to compare two' + (ui.cmpA == null && ui.cmpB == null ? ' (else the best and the last)' : '') + '.', 15, w - 40 - 250)
-            .slice(0, 3).forEach((ln, i, a) => ltext(cv, ln, x + 20, UI.bottom() - 30 - (a.length - 1 - i) * 20, 15, C.dim));
+        UI.wrap(cv, (s.runs.length > 5 ? 'The newest 5 of ' + s.runs.length + '. ' : '') + 'Tap a run to open it, A and B to compare two' + (ui.cmpA == null && ui.cmpB == null ? ' (else the best and the last)' : '') + '.', 15, w - 40 - 250).forEach((ln, i, a) => ltext(cv, ln, x + 20, UI.bottom() - 30 - (a.length - 1 - i) * 20, 15, C.dim));
         void bw;
     }
 }

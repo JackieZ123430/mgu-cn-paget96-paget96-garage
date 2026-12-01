@@ -855,7 +855,7 @@ mgu.run({
             cv.text(S0.score.word, x0 + 92, y0 + 74, 18, c, { font: 'bold' });
             cv.roundRect(x0, y0 + 90, x1 - x0, 8, 4, UI.C.track);
             if (S0.score.value != null) cv.roundRect(x0, y0 + 90, Math.max(8, (x1 - x0) * S0.score.value / 100), 8, 4, c);
-            (due.length ? due.slice(0, 2) : ['Nothing due']).forEach((d, i) => cv.text(d.length > 34 ? d.slice(0, 33) + '...' : d, x0, y0 + 126 + i * 24, 16, due.length ? UI.C.amber : UI.C.dim));
+            (due.length ? due.slice(0, 2) : ['Nothing due']).forEach((d, i) => cv.text(d, x0, y0 + 126 + i * 24, 16, due.length ? UI.C.amber : UI.C.dim));
             return cv.canvas;
         }
         if (ctx.widget) ctx.widget.loop(1, renderWidget);

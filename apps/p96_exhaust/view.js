@@ -58,11 +58,8 @@ function info(key) {
 /* ---------- small parts ---------- */
 const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
 function fit(cv, s, size, maxW, font) {
-    s = String(s);
-    const o = { font: font || 'label', literal: true };
-    if (cv.textWidth(s, size, o) <= maxW) return s;
-    while (s.length > 3 && cv.textWidth(s + '...', size, o) > maxW) s = s.slice(0, -1);
-    return s + '...';
+    // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit
+    return String(s);
 }
 function pillRight(cv, right, y, text, color, filled) {
     const w = Math.ceil(cv.textWidth(text, 15, { font: 'bold' })) + 28;
@@ -278,7 +275,7 @@ function home(cv, S, V, A, t) {
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
     const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
-    cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 16, 480), X0, wy + ws + 34, 16, C.dim, { literal: true });
+    UI.fitText(cv, why + (vw && vw.simulated ? ', simulated' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
     UI.infoTarget(cv, X0, TOP, 520, wy + ws + 12 - TOP, info('flapCard'));
     // the reason line opens the rules
     if (cv.target && f.mode === 'AUTO') cv.target(X0, wy + ws + 14, 480, 28, () => A.tab(1), 'go|rules', 8);
@@ -420,7 +417,7 @@ function flapLog(cv, S, V, A, t) {
         const yy = TOP + 298 + i * 24;
         // name, bar, time: the bar takes what the name and the time leave
         const nw = Math.round(bw * 0.38), tw = 90;
-        cv.text(fit(cv, r.name, 15, nw - 10), bx, yy, 15, C.text, { literal: true });
+        UI.fitText(cv, r.name, bx, yy, 15, C.text, { literal: true }, nw - 10);
         UI.bar(cv, bx + nw, yy - 9, bw - nw - tw, 8, r.ms / max * 0.9, C.orange, 'wkr|' + i);
         cv.text(M.hm(r.ms), bx + bw, yy, 15, C.dim, { align: 'right', literal: true });
     });
@@ -432,8 +429,8 @@ function flapLog(cv, S, V, A, t) {
         const yy = TOP + 48 + i * 62;
         cv.text(M.clock(c.t), rx + 20, yy + 30, 17, C.dim, { font: 'bold', literal: true });
         UI.pill(cv, rx + 98, yy + 12, actionWord(c.action), ACT_COL[c.action], false);
-        cv.text(fit(cv, c.rule || c.reason, 19, rw - 260, 'bold'), rx + 218, yy + 24, 19, C.text, { font: 'bold', literal: true });
-        if (c.detail) cv.text(fit(cv, c.detail, 15, rw - 260), rx + 218, yy + 46, 15, C.dim, { literal: true });
+        UI.fitText(cv, c.rule || c.reason, rx + 218, yy + 24, 19, C.text, { font: 'bold', literal: true }, rw - 260);
+        if (c.detail) UI.fitText(cv, c.detail, rx + 218, yy + 46, 15, C.dim, { literal: true }, rw - 260);
         if (i < ch.length - 1) rule(cv, rx + 20, yy + 58, rw - 40);
     });
     if (!ch.length) cv.text('No change yet: every change shows here, with why.', rx + 20, TOP + 90, 17, C.dim, { literal: true });
@@ -463,7 +460,7 @@ function opf(cv, S, V, A, t) {
     if (rn) {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [255, 128, 40, 40]);
         cv.text('REGENERATING NOW', bx + 20, TOP + 88, 22, C.orange, { font: 'bold', literal: true });
-        cv.text(fit(cv, 'filter at ' + Math.round(rn.temp) + ' °C, soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', 15, bw - 40), bx + 20, TOP + 114, 15, C.text, { literal: true });
+        UI.fitText(cv, 'filter at ' + Math.round(rn.temp) + ' °C, soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
     } else {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [70, 210, 130, 30]);
         cv.text('Not regenerating', bx + 20, TOP + 88, 22, C.green, { font: 'bold', literal: true });
@@ -483,7 +480,7 @@ function opf(cv, S, V, A, t) {
     pairs.forEach((p, i) => {
         const yy = TOP + 168 + i * 56;
         cv.text(p[0], bx, yy, 15, C.dim, { literal: true });
-        cv.text(fit(cv, p[1], 18, bw, 'bold'), bx, yy + 24, 18, C.text, { font: 'bold', literal: true });
+        UI.fitText(cv, p[1], bx, yy + 24, 18, C.text, { font: 'bold', literal: true }, bw);
     });
     // the last five
     if (!third) return;
@@ -493,7 +490,7 @@ function opf(cv, S, V, A, t) {
     ['when', 'load', 'time', 'peak'].forEach((h, i) => cv.text(h, cols[i], TOP + 62, 14, C.dim, { font: 'bold', literal: true }));
     (S.regens || []).slice(0, 5).forEach((r, i) => {
         const yy = TOP + 92 + i * 58;
-        cv.text(fit(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + R.thousands(Math.max(0, S.kmNow - r.km)) + ' km ago' : ''), 16, 226), cols[0], yy, 16, C.text, { literal: true });
+        UI.fitText(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + R.thousands(Math.max(0, S.kmNow - r.km)) + ' km ago' : ''), cols[0], yy, 16, C.text, { literal: true }, 226);
         cv.text(Math.round(r.loadBefore) + ' > ' + Math.round(r.loadAfter) + ' %', cols[1], yy, 16, C.text, { literal: true });
         cv.text(r.mins + ' min', cols[2], yy, 16, C.text, { literal: true });
         cv.text(r.peak + ' °C', cols[3], yy, 16, C.text, { literal: true });
@@ -609,7 +606,7 @@ function better(cv, S, V, A, t) {
         cv.circle(X0 + 32, yy, 13, c);
         cv.text(x.ok === true ? 'v' : x.ok === false ? '!' : '?', X0 + 32, yy + 6, 15, C.dark, { font: 'bold', align: 'center', literal: true });
         cv.text(x.title, X0 + 60, yy + 7, 21, C.text, { font: 'bold', literal: true });
-        cv.text(fit(cv, x.text, 16, lw - 100), X0 + 60, yy + 31, 16, C.dim, { literal: true });
+        UI.fitText(cv, x.text, X0 + 60, yy + 31, 16, C.dim, { literal: true }, lw - 100);
     });
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, UI.hh(), 'Sound score now', { info: info('score') });
@@ -632,12 +629,12 @@ function history(cv, S, V, A, t) {
         cv.circle(rx + 26, yy + 8, 6, r.cut ? C.amber : C.green);
         if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, '#33496d');
         cv.text(M.ago(r.start, S.at) + (r.cut ? ', cut short' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
-        cv.text(fit(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + r.peak + ' °C', 19, rw - 70), rx + 48, yy + 40, 19, C.text, { literal: true });
+        UI.fitText(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + r.peak + ' °C', rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
     if (!list.length) cv.text('None seen yet.', rx + 20, TOP + 80, 17, C.dim, { literal: true });
     const gap = M.averageGap(S.regens), af = M.ashFuture(S.ash);
     const sum = (S.regens || []).length + ' regenerations' + (gap ? ', every ' + Math.round(gap.days) + ' days' : '') + (af && af.per1000 ? '. Ash grows about ' + af.per1000.toFixed(1) + ' g per 1 000 km.' : '.');
-    UI.wrap(cv, sum, 14, rw - 40).slice(0, 2).forEach((ln, i, a) => cv.text(ln, rx + 20, TOP + UI.hh() - 18 - (a.length - 1 - i) * 20, 14, C.dim, { literal: true }));
+    UI.wrap(cv, sum, 14, rw - 40).forEach((ln, i, a) => cv.text(ln, rx + 20, TOP + UI.hh() - 18 - (a.length - 1 - i) * 20, 14, C.dim, { literal: true }));
 }
 
 /* ---------- Setup ---------- */
@@ -659,7 +656,7 @@ function setupPage(cv, S, V, A, t) {
     M.SETUP.slice(first, first + per).forEach((p, k) => {
         const cy = TOP + k * rh + rh / 2;
         UI.drawIcon(cv, SETUP_ICON[p.key] || 'more', X0 + 14, cy, 22, C.soft);
-        cv.text(fit(cv, p.name, 19, lw - 60), X0 + 40, cy + 7, 19, C.text, { literal: true });
+        UI.fitText(cv, p.name, X0 + 40, cy + 7, 19, C.text, { literal: true }, lw - 60);
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
         const opts = p.choices.map((c) => [c[0], SETUP_SHORT[c[0]] || c[1]]);
         const r = UI.optionField(cv, X0 + lw, cy, opts, s[p.key], (v) => A.setup(p.key, v), { key: 'setup|' + p.key, upper: true, size: 15, h: 50, minW: 92, pad: 12, gap: 12 });
@@ -671,7 +668,7 @@ function setupPage(cv, S, V, A, t) {
         UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => { V.setupFirst = first - 1; } : null, 'sup');
         UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < M.SETUP.length ? () => { V.setupFirst = first + 1; } : null, 'sdown');
     }
-    cv.text(fit(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', 14, X1 - X0), X0, TOP + H - 10, 14, C.dim, { literal: true });
+    UI.fitText(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', X0, TOP + H - 10, 14, C.dim, { literal: true }, X1 - X0);
 }
 
 /* ---------- How to use, Settings ---------- */

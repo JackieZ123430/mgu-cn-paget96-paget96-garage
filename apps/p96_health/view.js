@@ -45,11 +45,8 @@ function info(key) {
 const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
 /** Text that never runs past maxW: shortened with "..." (cached per string by the UI's wrap). */
 function fit(cv, s, size, maxW, font) {
-    s = String(s);
-    const o = { font: font || 'label', literal: true };
-    if (cv.textWidth(s, size, o) <= maxW) return s;
-    while (s.length > 3 && cv.textWidth(s + '...', size, o) > maxW) s = s.slice(0, -1);
-    return s + '...';
+    // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit
+    return String(s);
 }
 /** A filled pill with dark text, or a tinted one (UI.pill), right aligned at `right`. */
 function pillRight(cv, right, y, text, color, filled) {
@@ -114,7 +111,7 @@ function checkFace(cv, x, y, w, h, c) {
     cv.text(c.value, cx - (vw + uw) / 2, vy, vs, c.value === '--' ? C.dim : C.strong, { font: 'bold', literal: true });
     if (c.unit) cv.text(c.unit, cx - (vw + uw) / 2 + vw + 6, vy, 15, C.soft, { literal: true });
     if (c.frac != null) UI.bar(cv, x + w * 0.2, vy + 14, w * 0.6, 6, c.frac, c.barColor || c.color, 'ov|' + c.info);
-    if (c.sub) cv.text(fit(cv, c.sub, 15, w - 30), cx, y + h - 16, 15, col(c.color), { align: 'center', literal: true });
+    if (c.sub) UI.fitText(cv, c.sub, cx, y + h - 16, 15, col(c.color), { align: 'center', literal: true }, w - 30);
 }
 
 function overview(cv, S, V, A, t) {
@@ -190,7 +187,7 @@ function faults(cv, S, V, A, t) {
     rows.forEach((r, i) => {
         const yy = TOP + 50 + i * 52, sel = V.unit === r.addr;
         if (sel) cv.roundRect(X0 + 8, yy - 4, lw - 16, 48, 14, [255, 128, 40, 34]);
-        cv.text(fit(cv, r.name, 19, 230), X0 + 20, yy + 26, 19, C.text, { literal: true });
+        UI.fitText(cv, r.name, X0 + 20, yy + 26, 19, C.text, { literal: true }, 230);
         cv.text(r.text, X0 + lw - 20, yy + 26, 16, col(r.color), { font: 'bold', align: 'right', literal: true });
         if (i < rows.length - 1) rule(cv, X0 + 20, yy + 46, lw - 40);
         if (cv.target) cv.target(X0 + 8, yy - 4, lw - 16, 48, () => A.unit(r.addr), 'unit|' + r.addr, 14);
@@ -240,7 +237,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
     cv.roundRect(x, y, w, h, 18, UI.ink(8));
     cv.strokeRoundRect(x, y, w, h, 18, 1.5, state === 'info' ? [80, 170, 255, 70] : state === 'active' ? [255, 75, 60, 90] : [255, 186, 70, 70]);
     cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    cv.text(fit(cv, T.faultText(d.code, M.unitName(d.addr)), 22, w - 200, 'bold'), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true });
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.fmtThousands(seen.km) + ' km' : '')
@@ -262,9 +259,9 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
     cv.text(d.code + '   ' + M.unitName(d.addr), x, TOP + 92, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    cv.text(fit(cv, T.faultText(d.code, M.unitName(d.addr)), 24, rw - 60, 'bold'), x, TOP + 124, 24, C.text, { font: 'bold', literal: true });
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
     const fcd = M.faultCost(d), ptsd = Math.round(fcd.cost);
-    cv.text(fit(cv, (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why, 16, rw - 60), x, TOP + 150, 16, ptsd ? C.dim : C.green, { literal: true });
+    UI.fitText(cv, (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why, x, TOP + 150, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
     // status
     cv.text('STATUS', x, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
     M.statusWords(d.status).slice(0, 4).forEach((s, i) => { cv.circle(x + 6, TOP + 202 + i * 28, 5, i ? C.dim : C.amber); cv.text(s, x + 20, TOP + 208 + i * 28, 17, C.text, { literal: true }); });
@@ -306,7 +303,7 @@ function faultHistory(cv, S, V, A, t) {
         const yy = TOP + 76 + i * 64;
         if (i === sel) cv.roundRect(X0 + 12, yy - 4, lw - 24, 54, 14, [255, 128, 40, 30]);
         cv.text(f.code, X0 + 28, yy + 18, 15, C.dim, { font: 'bold', spacing: 1, literal: true });
-        cv.text(fit(cv, T.faultShort(f.code), 17, 230), X0 + 28, yy + 40, 17, C.text, { literal: true });
+        UI.fitText(cv, T.faultShort(f.code), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
         const by = yy + 24;
         // bars: amber while it is there, green from gone or cleared to the next event (or to now, when it is still gone)
         f.events.forEach((e, k) => {
@@ -367,7 +364,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     cv.line(sx + 6, ly - 26, sx + 22, ly - 26, 3, lc);
     cv.text('Engine light ' + (r.mil ? 'ON' : 'off'), sx + 70, ly + 4, 19, r.mil ? C.amber : C.text, { font: 'bold', literal: true });
     cv.text(r.dtcCount ? r.dtcCount + (r.dtcCount === 1 ? ' emission fault' : ' emission faults') + ' stored' : 'no emission fault stored', sx + 70, ly + 30, 15, C.dim, { literal: true });
-    UI.wrap(cv, r.text, 15, sw - 20).slice(0, 3).forEach((ln, i) => cv.text(ln, sx, TOP + 312 + i * 21, 15, C.dim, { literal: true }));
+    UI.wrap(cv, r.text, 15, sw - 20).forEach((ln, i) => cv.text(ln, sx, TOP + 312 + i * 21, 15, C.dim, { literal: true }));
     // right: the monitors in two columns
     const mx = rx + sw + 20, mw = rx + rw - 56 - mx, colW = Math.floor((mw - 20) / 2);
     const rows = r.rows, per = Math.ceil(rows.length / 2), rh = Math.min(56, Math.floor(270 / Math.max(1, per)));
@@ -378,7 +375,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
         const c = m.complete ? 'ok' : 'warm';
         cv.roundRect(cx, yy, colW, rh - 8, 14, UI.ink(8));
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
-        cv.text(fit(cv, m.name, 18, colW - 190), cx + 38, yy + (r.drive ? 22 : (rh - 8) / 2 + 7), 18, C.text, { font: 'bold', literal: true });
+        UI.fitText(cv, m.name, cx + 38, yy + (r.drive ? 22 : (rh - 8) / 2 + 7), 18, C.text, { font: 'bold', literal: true }, colW - 190);
         if (r.drive) cv.text(m.continuous ? 'checked all the time' : { done: 'done this drive', running: 'running this drive', off: 'not run this drive' }[m.drive],
             cx + 38, yy + 42, 14, m.drive === 'done' ? C.green : C.dim, { literal: true });
         pillRight(cv, cx + colW - 12, yy + (rh - 8) / 2 - 16, m.complete ? 'READY' : 'NOT READY', c, false);
@@ -419,13 +416,13 @@ function clearDialog(units, ticked, h) {
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
         UI.wrap(cv, 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
-            .slice(0, 3).forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }));
+            .forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }));
         const by = y + 92, bh = hh - 92;
         if (warning) {
             cv.roundRect(rx, by, rw, bh, 16, [255, 186, 70, 22]);
             cv.strokeRoundRect(rx, by, rw, bh, 16, 1.5, [255, 186, 70, 120]);
             cv.text('ENGINE UNIT TICKED: READINESS GOES BACK TO NOT READY', rx + 18, by + 28, 14, C.amber, { font: 'bold', spacing: 1, literal: true });
-            UI.wrap(cv, warning, 15, rw - 36).slice(0, 7).forEach((ln, i) => cv.text(ln, rx + 18, by + 54 + i * 21, 15, C.text, { literal: true }));
+            UI.wrap(cv, warning, 15, rw - 36).forEach((ln, i) => cv.text(ln, rx + 18, by + 54 + i * 21, 15, C.text, { literal: true }));
         } else if (units.some((u) => M.isEngine(u.addr))) {
             UI.wrap(cv, 'The engine unit is not ticked: its faults, freeze frames and the emission readiness stay as they are.', 15, rw)
                 .forEach((ln, i) => cv.text(ln, rx, by + 24 + i * 21, 15, C.dim, { literal: true }));
@@ -460,7 +457,7 @@ function battery(cv, S, V, A, t) {
     if (volts) cards.push((x, w) => {
         UI.card(cv, x, TOP, w, ch, 'Verdict', { info: info('verdict') });
         cv.text(bv.word, x + 20, TOP + 84, 36, col(bv.color), { font: 'bold', literal: true });
-        UI.wrap(cv, bv.text, 16, w - 40).slice(0, 3).forEach((ln, i) => cv.text(ln, x + 20, TOP + 116 + i * 24, 16, C.dim, { literal: true }));
+        UI.wrap(cv, bv.text, 16, w - 40).forEach((ln, i) => cv.text(ln, x + 20, TOP + 116 + i * 24, 16, C.dim, { literal: true }));
     });
     const gap = 14, cw = Math.floor((X1 - X0 - gap * (cards.length - 1)) / Math.max(1, cards.length));
     const ch = volts ? Math.round(UI.hh() * 0.46) : UI.hh();
@@ -666,8 +663,8 @@ function engine(cv, S, V, A, t) {
         const by = TOP + 50, bh = 58, bw = Math.min(70, cw - 14);
         // the words stop before the first cylinder (on a V8 at the larger size they ran under cylinder 1)
         const room = cxOf(0) - bw / 2 - (X0 + 24) - 12;
-        cv.text(UI.cutTo(cv, banks.length > 1 ? 'The engine, bank 1 and bank 2' : 'The engine', 19, room, 'bold'), X0 + 24, by + 26, 19, C.text, { font: 'bold', literal: true });
-        cv.text(UI.cutTo(cv, 'each cylinder in the colour of its worst value', 14, room), X0 + 24, by + 48, 14, C.dim, { literal: true });
+        UI.fitText(cv, banks.length > 1 ? 'The engine, bank 1 and bank 2' : 'The engine', X0 + 24, by + 26, 19, C.text, { font: 'bold', literal: true }, room);
+        UI.fitText(cv, 'each cylinder in the colour of its worst value', X0 + 24, by + 48, 14, C.dim, { literal: true }, room);
         nums.forEach((c, i) => {
             const cx = cxOf(i), st = worst[c] || 'dim', col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
             const fill = st === 'bad' ? [255, 70, 60, 60] : st === 'warm' ? [255, 176, 0, 55] : st === 'ok' ? [70, 210, 130, 40] : [60, 64, 72, 60];
@@ -682,13 +679,13 @@ function engine(cv, S, V, A, t) {
         const say = !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
-        cv.text(say, X0 + 24, by + bh + 30, 16, odd.length ? C.amber : C.green, { literal: true });
+        UI.fitText(cv, say, X0 + 24, by + bh + 30, 16, odd.length ? C.amber : C.green, { literal: true }, lw - 48);
         const top = by + bh + 46, band = (TOP + UI.hh() - 10 - top) / views.length;
         views.forEach((vw, k) => {
             const kind = vw[0], f = CYL_FMT[kind], vals = cyl[kind] || {}, y = top + k * band;
             cv.fillRect(X0 + 20, Math.round(y), lw - 40, 1, UI.ink(24));
             cv.text(vw[1], X0 + 24, y + band / 2 - 2, 18, C.text, { font: 'bold', literal: true });
-            cv.text(f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true });
+            UI.fitText(cv, f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true }, Math.max(120, x0 - (cxOf(0) - x0 < 70 ? 70 : 0) - X0 - 34));
             if (cv.target) cv.target(X0 + 12, y + 4, 220, band - 8, () => A.cyl(kind), 'cylband|' + kind, 14);
             const all = nums.map((c) => vals[c]).filter((v) => typeof v === 'number');
             nums.forEach((c, i) => {
@@ -752,7 +749,7 @@ function driveCheck(cv, S, V, A, t) {
         rows.forEach((c, k) => {
             const y = gy + 56 + k * 41;
             cv.circle(gx + 8, y - 5, 5, DC_COL[c.state]);
-            UI.wrap(cv, c.label, 14, gw - 40).slice(0, 2).forEach((ln, j) => cv.text(ln, gx + 22, y + j * 17, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
+            UI.wrap(cv, c.label, 14, gw - 40).forEach((ln, j) => cv.text(ln, gx + 22, y + j * 17, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
         });
     });
     // what was found, and the drives before
@@ -764,7 +761,7 @@ function driveCheck(cv, S, V, A, t) {
         y += 40;
     }
     d.findings.slice(0, 3).forEach((f) => {
-        const lines = UI.wrap(cv, f.words, 16, rw - 84).slice(0, 3);   // room for the bold first line
+        const lines = UI.wrap(cv, f.words, 16, rw - 84);   // room for the bold first line
         cv.circle(rx + 26, y + 10, 6, C.red);
         lines.forEach((ln, j) => cv.text(ln, rx + 42, y + 15 + j * 21, 16, C.text, { font: j ? null : 'bold', literal: true }));
         cv.text(f.evidence, rx + 42, y + 17 + lines.length * 21, 13, C.amber, { literal: true });
@@ -795,14 +792,14 @@ function history(cv, S, V, A, t) {
         cv.circle(rx + 26, yy + 8, 6, col(c.kind));
         if (i < ch.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 62, 2, '#33496d');
         cv.text(M.ago(c.t, S.at), rx + 48, yy + 13, 15, C.dim, { literal: true });
-        cv.text(fit(cv, c.text, 19, rw - 70), rx + 48, yy + 40, 19, C.text, { literal: true });
+        UI.fitText(cv, c.text, rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
     if (!ch.length) cv.text('Nothing yet: changes show here as they happen.', rx + 20, TOP + 80, 17, C.dim, { literal: true });
     const first = wk.filter((v) => v != null)[0], last = wk.filter((v) => v != null).pop();
     if (first != null && last != null) {
         const d = Math.round(last - first);
         const why = d < -1 ? 'Slowly down ' + -d + ' points in 12 weeks' + (S.downBecause ? ': ' + S.downBecause : '.') : d > 1 ? 'Up ' + d + ' points in 12 weeks.' : 'Steady over 12 weeks.';
-        UI.wrap(cv, why, 15, rw - 40).slice(0, 2).forEach((ln, i, a) => cv.text(ln, rx + 20, TOP + 378 - (a.length - 1 - i) * 21, 15, C.dim, { literal: true }));
+        UI.wrap(cv, why, 15, rw - 40).forEach((ln, i, a) => cv.text(ln, rx + 20, TOP + 378 - (a.length - 1 - i) * 21, 15, C.dim, { literal: true }));
     }
 }
 
@@ -835,7 +832,7 @@ function share(cv, S, V, A, t) {
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, UI.hh(), 'What the report says', { info: info('qr') });
     const lines = text.split('\n').slice(1);
-    lines.slice(0, 9).forEach((ln, i) => cv.text(fit(cv, ln, 17, rw - 40), rx + 20, TOP + 66 + i * 30, 17, C.text, { literal: true }));
+    lines.forEach((ln, i) => UI.fitText(cv, ln, rx + 20, TOP + 66 + i * 30, 17, C.text, { literal: true }, rw - 40));
     cv.text(S.savedText || 'Plain text: any phone camera reads it, no app needed. Show it to your mechanic.', rx + 20, TOP + 370, 16, C.dim, { literal: true });
 }
 
