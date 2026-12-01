@@ -235,6 +235,30 @@ function ellipse(cx, cy, rx, ry) {
     return pts;
 }
 
+/*
+ * Exhaust smoke at the tail pipes (owner 2026-12-01 22:32): flap shut, the gas leaves by the one pipe without a flap;
+ * open, by both; Auto, by the engine: one pipe at low revs, both once the revs are up (where the flap opens by rule),
+ * more and faster with the revs. Soft puffs that grow, drift out and fade.
+ */
+function exhaustSmoke(cv, car, shown, rpm, t) {
+    if (!car || !car.at) return;
+    const ex = car.at('exhaust'), hl = car.at('RL'), hr = car.at('RR');
+    if (!ex || !hl || !hr) return;
+    const r = Math.max(0, Math.min(1, ((rpm || 900) - 700) / 5000));
+    const both = shown === 'OPEN' || (shown !== 'CLOSED' && (rpm || 0) > 3000);
+    const tips = [[ex.x + (hr.x - ex.x) * 0.62, ex.y + 6]];
+    if (both) tips.push([ex.x + (hl.x - ex.x) * 0.62, ex.y + 6]);
+    const n = 9, speed = 0.35 + r * 0.9, amt = 0.35 + r * 0.65;
+    tips.forEach((tp, j) => {
+        const dir = j ? -1 : 1;
+        for (let i = 0; i < n; i++) {
+            const p = (t * speed + i / n + j * 0.37) % 1, a = Math.sin(Math.PI * p) * 0.22 * amt;
+            if (a < 0.01) continue;
+            const wob = Math.sin(t * 2.1 + i * 1.7) * 4 * p;
+            cv.circle(tp[0] + dir * p * 18 + wob, tp[1] + p * 10 - p * p * 16, 3 + p * 13 * (0.7 + r * 0.5), [224, 232, 240, Math.round(255 * a)]);
+        }
+    });
+}
 /* ---------- Home: the page the app opens on ---------- */
 /**
  * The flap in the car's own way (D30, mockup 1): its state in words with the same word large and faint behind the page,
@@ -265,8 +289,9 @@ function home(cv, S, V, A, t) {
         const fs2 = flapShown(S), tip = fs2 === 'OPEN' ? C.green : fs2 === 'CLOSED' ? C.amber : null;
         const hx = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
         const tipC = tip ? hx(tip).concat([fs2 === 'OPEN' ? 0.6 + 0.25 * Math.sin(t * 3) : 0.45]) : null;
-        car3d().drawCar(cv, { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 }, { yaw: 14 + 10 * Math.sin(t / 5), pitch: 70 },
-            { tips: tipC, mark: tipC ? [['exhaust', tipC.slice(0, 3), 0.5]] : [] });
+        const car = car3d().drawCar(cv, { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 }, { yaw: 14 + 10 * Math.sin(t / 5), pitch: 70 },
+            { tips: tipC });
+        exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
     const fy = wy + ws + (big ? 96 : 66), lit = f.mode === 'OEM' ? 'AUTO' : f.mode;
