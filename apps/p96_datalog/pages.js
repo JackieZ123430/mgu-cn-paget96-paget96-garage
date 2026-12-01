@@ -151,7 +151,7 @@ function pageNow(cv, m, t) {
     const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Date.now();
     const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
     // the ring with room for its scale labels on both sides, so it touches neither the menu nor the cards
-    const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr, right: L + 2 * (RP + rr) };
+    const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr - 22, right: L + 2 * (RP + rr) };   // the ring the same distance from the menu's line as from the cards (owner 2026-12-01 23:20)
     if (!boost && ring) {
         // no boost to show (an electric car, a car without the engine unit's values): the speed ring in its place
         UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, { value: U.speed(v.speed), min: 0, max: U.speed(250), decimals: 0, unit: U.speedU, label: 'Speed', color: 'accent',
