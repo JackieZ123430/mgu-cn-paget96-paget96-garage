@@ -54,8 +54,9 @@ the Neue Klasse interface of the new iX3 and its Panoramic iDrive) only comes in
 brings its look to iDrive 7 (MGU) cars, G20, G22, G30, G05 and the rest: the deep blue page with its slowly
 drifting aurora light and fine specks, the cyan selection fading out to the right, the side menu with its back
 arrow at the top, flat tiles, thin lines instead of frames, Light, Dark and Sunrise / sunset themes, the accent
-following your ambient light, and a real 3D G20 you turn with a finger, painted in the theme's colour, its lamps
-lit one by one as the app needs them. Every page of every app, drawn by our own GPU renderer at 60 fps. A design
+following your ambient light, and a real 3D G20 you turn with a finger, painted in your car's paint code (Settings,
+Display) or the theme's colour, its lamps lit one by one as the app needs them. The apps work on every car with
+iDrive 7 or 8; the 3D car is a G20, and models of other cars are welcome as a pull request. Every page of every app, drawn by our own GPU renderer at 60 fps. A design
 of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 
 **Made by Danijel Markov (Paget96).** Follow the work and talk to us:

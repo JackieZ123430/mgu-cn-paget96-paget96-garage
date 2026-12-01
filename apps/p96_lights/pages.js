@@ -518,7 +518,7 @@ function draw(cv, v, st, t, act) {
         head(cv, st, act);
         pageCoding(cv, v, st, t, act);
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, APP_ROWS, st.settings, act.set, { title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, APP_ROWS, st.settings, act.set, { car: true, title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
