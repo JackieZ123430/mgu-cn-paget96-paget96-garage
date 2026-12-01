@@ -16,14 +16,16 @@ if (process.env.GARAGE_FRAME !== 'off') {
     const UI = require('../lib/ui');
     // the menu's width in the kit's page px: our 180 logical px, drawn ZOOM times bigger (lib/ui.js zoom())
     // the menu's width follows the app's zoom, read when a frame is drawn (an app's view sets it after this loads)
-    const SH = 720, LEFT = 84, STRIP = 76, GAP = 6, TOP = 100;
-    const RAIL = () => Math.round(180 * UI.ZOOM), SWf = () => LEFT + RAIL() + 1600;
+    const SH = 720, LEFT = 0, STRIP = 76, GAP = 6, TOP = 100;
+    // the back arrow column (84 px) is the app's own now (lib/ui.js backColumn): the page starts at the screen's edge
+    const RAIL = () => Math.round((220 + 70) * UI.ZOOM), SWf = () => LEFT + RAIL() + 1600;
     // drawn 1:1 (the software canvas blends scaled layers badly); the car scales the same picture by 1.031
     const S = 1, OY = Math.round(STRIP + GAP - TOP * S);
     let OX = LEFT + RAIL(), SW = SWf();
     const EXTRA = Math.floor((SH - GAP - OY) / S - 520);
     UI.useRail(true);
     if (UI.setBack) UI.setBack(() => {});
+    if (UI.setBare) UI.setBare({ column: true, rail: Math.round((220 + 70) * UI.ZOOM), top: TOP });
     const CF = module.exports = { tabs: null, clock: '22:10' };
     global.CF = CF;
     const BaseRec = REC.Recorder;
@@ -75,10 +77,8 @@ if (process.env.GARAGE_FRAME !== 'off') {
         const o = new BaseRec(SW, SH);
         o.fillRect(0, 0, SW, STRIP, '#000000');
         o.fillRect(0, STRIP - 2, SW, 2, '#2a2d33');
-        o.fillRect(0, 0, LEFT, STRIP - 2, '#15171b');
+        o.fillRect(0, 0, 84, STRIP - 2, '#15171b');
         o.fill([[42, 22], [62, 38], [56, 38], [56, 54], [28, 54], [28, 38], [22, 38]], '#ffffff');
-        o.fillRect(0, STRIP, LEFT, SH - STRIP, '#000000');
-        o.stroke([[50, 342], [34, 360], [50, 378]], 4, '#ffffff');
         o.text(CF.clock, SW - 40, 50, 34, '#ffffff', { align: 'right', literal: true });
         return basePlay(o.words(), cv);
     };

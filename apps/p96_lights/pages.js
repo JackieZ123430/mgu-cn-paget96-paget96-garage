@@ -396,16 +396,19 @@ const CUSTOM_START = [255, 70, 160];
 /** The OS X look of a colour (D30, the car's own colour choice): a round lens lit from the top left, its glow, a ring
  * round the one chosen, the name under it; Custom has the colour wheel as its ring. */
 function colourBall(cv, cx, cy, r, name, rgb, sel, custom) {
-    for (let k = 5; k >= 1; k--) cv.circle(cx, cy, r + k * 2.4, rgb.concat([sel ? 30 : 16]));
-    if (custom) for (let a = 0; a < 360; a += 15) cv.arc(cx, cy, r + 3, r + 6, a, a + 15, hsv(a).concat([255]));
-    else if (sel) cv.arc(cx, cy, r + 4, r + 6.5, 0, 360, C.text);
-    cv.circle(cx, cy, r, rgb.concat([255]));
-    // the light on it: a softer, lighter disc up and left, and a small highlight
-    cv.circle(cx - r * 0.18, cy - r * 0.2, r * 0.72, [255, 255, 255, 34]);
-    cv.circle(cx - r * 0.38, cy - r * 0.42, r * 0.22, [255, 255, 255, 110]);
+    // OS X's colour discs (the owner's photo 20:45): a flat disc of the colour, lit softly from above (no glossy
+    // spot), a faint halo of its own light; the chosen one inside a thin white ring with a gap; Custom a ring of
+    // every hue round the colour picked
+    for (let k = 6; k >= 1; k--) cv.circle(cx, cy, r + k * 2.2, rgb.concat([sel ? 14 : 8]));
+    if (custom) for (let a = 0; a < 360; a += 5) cv.arc(cx, cy, r + 2.5, r + 5.5, a, a + 5.5, hsv(a).concat([255]));
+    else if (sel) cv.arc(cx, cy, r + 4, r + 6, 0, 360, [255, 255, 255, 235]);
+    const lift = (c, f) => c.map((v) => Math.round(v + (255 - v) * f));
+    cv.circle(cx, cy, r, mixRgb(rgb, [0, 0, 0], 0.12).concat([255]));
+    for (let k = 1; k <= 8; k++) cv.circle(cx, cy - k * r * 0.035, r * (1 - k * 0.07), lift(rgb, k * 0.018).concat([255]));
     cv.text(name, cx, cy + r + 24, 14, sel ? C.text : C.dim, { font: sel ? 'bold' : 'label', align: 'center', literal: true });
     if (sel) UI.glowLine(cv, cx, cy + r + 32, Math.min(46, r * 1.6));
 }
+function mixRgb(a, b, f) { return a.map((v, i) => Math.round(v + (b[i] - v) * f)); }
 /** The palette behind Custom: 12 hues from light to deep, a row of whites and greys, and Done. */
 function palette(cv, x, y, w, h, cur, act) {
     const rows = [[0.35, 1], [0.7, 1], [1, 1], [1, 0.62]], n = 12, gap = 6, dw = 92;
