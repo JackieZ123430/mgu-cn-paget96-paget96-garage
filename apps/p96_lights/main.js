@@ -387,7 +387,18 @@ mgu.run({
             const d = SPIN.drag;
             if (!d) return false;
             const dt = Math.max(1, t - d.t), dx = x - d.x, dy = y - d.y;
-            if (phase === 2) {
+            if (phase === 2 && st.tab === 0) {
+                // Ambient: the cabin seen from above turns in its plane, so it follows the finger round its middle (the
+                // angle the finger moved about the centre; a sideways push turned it back the other way past halfway,
+                // owner 2026-12-01 23:38)
+                const b = P.viewBox(), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+                let da = (Math.atan2(y - cy, x - cx) - Math.atan2(d.y - cy, d.x - cx)) * 180 / Math.PI;
+                da = ((da + 540) % 360) - 180;
+                if (Math.hypot(x - cx, y - cy) < 24) da = 0;               // over the middle the angle jumps: hold
+                V.view.yaw = (V.view.yaw + da) % 360;
+                SPIN.vy = SPIN.vy * 0.5 + (da / dt * 1000) * 0.5;
+                SPIN.drag = { x: x, y: y, t: t };
+            } else if (phase === 2) {
                 V.view.yaw = (V.view.yaw + dx * 0.45) % 360;
                 SPIN.pitch = Math.max(0, Math.min(P.MAX_PITCH, SPIN.pitch - dy * 0.3));     // up leans it back
                 V.view.pitch = SPIN.pitch;
