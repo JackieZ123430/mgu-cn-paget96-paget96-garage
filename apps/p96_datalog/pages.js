@@ -254,6 +254,7 @@ function pageCockpit(cv, m, t) {
             right: [alts.length ? Math.round(Math.max.apply(null, alts)) : null, 'max'], caption: 'from the air pressure', key: 'alt' });
     }
     if (m.has('pedal')) tiles.push({ art: UI.TILE_ART.pedal, value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', key: 'pedal' });
+    if (m.has('steer')) tiles.push({ art: UI.TILE_ART.steer, artValue: v.steer, value: isNum(v.steer) ? Math.round(v.steer) : null, unit: '°', caption: 'steering wheel', key: 'steer' });
     if (m.has('boost')) tiles.push({ icon: 'gauge', value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', key: 'boost', go: () => { m.ui.page = 'Boost'; } });
     if (m.has('coolant')) tiles.push({ icon: 'temp', value: U.temp(v.coolant), unit: U.tempU, caption: 'coolant', key: 'cool', go: () => { m.ui.page = 'Temps'; } });
     if (m.has('oil')) tiles.push({ icon: 'temp', value: U.temp(v.oil), unit: U.tempU, caption: 'engine oil', key: 'oil', go: () => { m.ui.page = 'Temps'; } });

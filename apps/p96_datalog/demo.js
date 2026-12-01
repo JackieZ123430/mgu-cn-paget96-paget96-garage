@@ -180,7 +180,7 @@ class Demo {
         }
         const twin = this.twin ? { boost2: M.boost(manifold, ambientBar) - 0.03 + 0.02 * Math.sin(t / 700), wastegate2: clampN(this.wg + 4 * Math.sin(t / 900), 0, 100) } : {};
         const out = Object.assign(twin, {
-            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, pedal: throttle ? 100 : 0,
+            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, pedal: throttle ? 100 : 0, steer: Math.round(kmh > 2 ? 18 * Math.sin(t / 2300) : 0),
             oil: this.oil, coolant: this.coolant, gearbox: this.gearbox, outside: this.air.intake - 2.5 + 0.3 * Math.sin(t / 90000),
             intake: this.intake, charge: this.charge, manifold: manifold, ambient: ambientBar, kPa: ambientBar * 100,
             boost: M.boost(manifold, ambientBar), boostTarget: throttle ? this.boostTo + 0.03 : null, egt: this.egtNow(throttle, dt),

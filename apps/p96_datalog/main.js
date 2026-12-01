@@ -49,6 +49,15 @@ mgu.run({
 
         /* ---------- broadcast signals: only listened to ---------- */
         const extra = {
+            // the steering wheel's angle, as the car's own M Cockpit shows it: signed, 0.04395 ° a step (as Live Data reads it)
+            'de.bmw.chassis.SteeringAngle': {
+                ActualSteeringAngleDriver: (v) => {
+                    const raw = v && v.actualValueSteeringAngleDriver;
+                    if (typeof raw !== 'number' || raw < 0 || raw > 65535) return;
+                    const a = (raw >= 32768 ? raw - 65536 : raw) * 0.04395;
+                    if (a >= -900 && a <= 900) L.steer = a;
+                },
+            },
             'de.bmw.infrastructure.EnvironmentalInformation': {
                 // the mirror sensor: 0.5 °C a step from -40, 255 = no value (as Drag Timer reads it)
                 ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) L.outside = raw * 0.5 - 40; },
@@ -67,11 +76,11 @@ mgu.run({
         };
         const carCtx = Object.create(ctx);
         carCtx.settings = UI.demoSettings(settings);
-        car = new Car(carCtx, ['rpm', 'speed', 'temps', 'torque', 'gear'], extra);
+        car = new Car(carCtx, ['rpm', 'speed', 'accel', 'temps', 'torque', 'gear'], extra);
         const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
         car.onSample((d, t) => {
             if (d.demo) return;
-            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant;
+            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
             m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
