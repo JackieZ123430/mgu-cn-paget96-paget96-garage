@@ -18,6 +18,44 @@ The other standard pieces, drawn the same way:
 | **How to use** | **Settings** |
 | ![How to use](design/ui-demo-help.png) | ![Settings](design/ui-demo-settings.png) |
 
+## OS X look (D30)
+
+Since 2026-12-01 every app follows BMW Operating System X as on the iX3 (the owner's mockup, made from frames of
+the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the rules:
+
+- **Flat on the background.** `background()` is a deep blue gradient lit softly from above, darker at the edges.
+  `card()`, `stat()`, `chart()`, `dualChart()` and `cylinders()` draw no framed tile any more: their label and (i)
+  sit on the page, and a thin line (`C.line`) in the gap parts a card from the one left of it or above it
+  (`edges()`). `setFlat(false)` gives the faint tile back for a page that needs it. `glass()` is a tile a little
+  lighter than the page with small corners and no frame.
+- **The side menu.** Every entry has an icon and a name (`drawIcon()`, the name picks the icon for apps that pass
+  only names); the chosen one is light blue (`C.accent`, `#6fb3ff`) on a faint band that fades to the right
+  (`listBand()`), with a thin line between the menu and the page.
+- **Tabs.** `tabs()` and `textTabs()` draw plain words; the chosen one is light blue with `glowLine()` under it:
+  a short accent line and a soft ellipse of light, which slides to a new tab.
+- **Choices.** `optionField(cv, x, cy, options, value, onChange, o)` is the car's choice: a dark field
+  (`C.field`, corners 3 px) of words, each with a thin line under it, the chosen one white with the glowing line.
+  `segmented()` (Settings rows) draws the same, right aligned.
+- **Sliders.** `slider(cv, x, cy, w, value, o)`: a thin "-", a thin line with ticks, a white knob with a glow, a
+  "+" in a small square with a thin edge, the value in the accent. `stepper()` has the same "-" and square "+".
+- **Lists.** `rowTile(cv, x, y, w, h, o)`: a slightly lighter tile (corners 4 px), an icon square on the left,
+  the title and a grey line under it, a switch and a square button with a chevron on the right; `outline` for
+  an "Add" tile. `squareButton()` is that button alone (also up and down for paging).
+- **Values.** `valueBlock()` and `values()`: the name in grey with an icon, the number large in the thin font, the
+  unit small and grey, thin lines between the values. `thin()` picks the thin font only where its atlas has
+  every letter at that size.
+- **The word behind.** `watermark(cv, word, x, y, size)`: the page's state in large faint capitals behind it.
+- **Type and corners.** Labels in the regular font, numbers thin, corners 3 to 6 px; buttons have a thin edge.
+- **Settings.** A list of sections on the left (`sectionList()`): the app's own rows (one section, or one per
+  `row.group`), Display, Demo, Time and About (the maker, Send a report, the app's log); the chosen section's
+  rows on the right, flat, paged with up and down when they do not fit. `settingsShow(name)` opens a section.
+- **Popups and dialogs** fit what the screen shows (a zoomed app is narrower), in the page's blue with a thin
+  edge and small corners.
+- **Sport.** `setSport(true)` tints the page red and the chrome's accent light red, as the car does in Sport.
+  Data colours never change (D14).
+- **No climate bar.** The bottom of the screen is the app's. The car's status strip at the top stays as it is
+  for now (T41).
+
 ## Layout (1600 x 520)
 
 | Part | Where | Look |
@@ -145,9 +183,9 @@ on the right, with a note in amber and, at the bottom, the credit line "Paget96 
 
 ## Settings
 
-`settingsPage(cv, appRows, values, onChange, { title, appLabel, onBack, onHelp, onReport })` draws the whole page:
-a back pill "Settings", the gear lit, the Display card on the left and the app's own card on the right. With
-`onReport` a "Send a report" button sits in the header where the status pill is on the other pages; it opens
+`settingsPage(cv, appRows, values, onChange, { title, appLabel, appIcon, sections, onBack, onHelp, onReport, onLog })`
+draws the whole page as a list of sections and the chosen section's rows ("OS X look" above). With `onReport` a
+"Send a report" button sits in About; it opens
 `reportPage(cv, flow, t, opts)` (a `lib/report.js` Flow): what will be sent, line by line, then the QR code
 (`lib/qr.js`, dark on white, whole pixels, quiet zone of 4 modules). Every app adds `UI.REPORT_TOPIC` to its
 How to use topics.

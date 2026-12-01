@@ -102,5 +102,5 @@ resting voltage that counts as low, 12.4 V by default), Tyre warning at (how muc
 may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval of each of our items (engine oil,
 spark plugs, air filter, gearbox oil, coolant), which you can also change by tapping the item on the Service page.
 
-**Send a report** sits at the top of the Settings page, and How to use explains it: a QR code that your phone opens as
+**Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).

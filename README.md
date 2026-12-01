@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Custom BMW iDrive apps: live engine data, a full car health check, the exhaust flap under your control, a calm clock and the car's lights.</b><br>
-  One modern look, drawn by the GPU at 60 fps, installed and updated from the MGU Store.
+  One modern look after BMW's own newest system (Operating System X), drawn by the GPU at 60 fps, installed and updated from the MGU Store.
 </p>
 
 <p align="center">
@@ -108,8 +108,8 @@ describes.
 <td width="50%"><img src="docs/media/p96_datalog/tyres.png" alt="Datalog Tyres"><br><b>Datalog</b>: tyre pressures and temperatures on the car from above</td>
 </tr>
 <tr>
-<td><img src="docs/media/p96_exhaust/now.png" alt="Exhaust Now"><br><b>Exhaust</b>: engine to tail pipe, catalyst and filter temperatures, flap</td>
-<td><img src="docs/media/p96_exhaust/flap.png" alt="Exhaust Flap"><br><b>Exhaust</b>: the flap with AUTO rules, OPEN, CLOSE and CAR</td>
+<td><img src="docs/media/p96_exhaust/home.png" alt="Exhaust Home"><br><b>Exhaust</b>: the flap at a glance, AUTO, OPEN or CLOSE, three live values</td>
+<td><img src="docs/media/p96_exhaust/flap.png" alt="Exhaust Flap rules"><br><b>Exhaust</b>: your flap rules, each with a switch</td>
 </tr>
 <tr>
 <td><img src="docs/media/p96_health/overview.png" alt="Health Overview"><br><b>Health</b>: one score for the whole car</td>
@@ -433,7 +433,8 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Page | Screenshot |
 |---|---|
 | Now: engine to tail pipe, live | ![](docs/media/p96_exhaust/now.png) |
-| Flap: AUTO, OPEN, CLOSE, CAR and the rules | ![](docs/media/p96_exhaust/flap.png) |
+| Home: the flap in words, AUTO, OPEN, CLOSE, three live values (the app opens here) | ![](docs/media/p96_exhaust/home.png) |
+| Flap, Rules: a tile per rule with its switch, the top rule that holds wins | ![](docs/media/p96_exhaust/flap.png) |
 | Flap: a car with two flaps | ![](docs/media/p96_exhaust/flap-two.png) |
 | Flap: add a rule | ![](docs/media/p96_exhaust/rule-new.png) |
 | Flap: change a rule, with an "and" | ![](docs/media/p96_exhaust/rule-edit.png) |
@@ -445,7 +446,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Sound: what each part damps | ![](docs/media/p96_exhaust/sound.png) |
 | Better sound: tips checked live | ![](docs/media/p96_exhaust/better-sound.png) |
 | History: 8 weeks of the filter | ![](docs/media/p96_exhaust/history.png) |
-| Setup: what your exhaust has | ![](docs/media/p96_exhaust/setup.png) |
+| Setup: what your exhaust has, a choice per part as in the car's own setup | ![](docs/media/p96_exhaust/setup.png) |
 | Arming the flap control | ![](docs/media/p96_exhaust/arm.png) |
 | Info popup (every card has an (i)) | ![](docs/media/p96_exhaust/popup.png) |
 | How to use | ![](docs/media/p96_exhaust/help.png) |
@@ -549,8 +550,12 @@ and Light control (Simulated or Armed).
 
 Every Paget96 Garage app follows the same rules, so once you know one, you know them all.
 
-- **One look.** Dark glass cards, the app name and a small clock top left, page tabs on top that
-  scroll when there are many, How to use (?) and Settings (gear) top right.
+- **One look, the car's own.** Every app looks like BMW's newest system (Operating System X, as on the iX3):
+  a deep blue page lit softly from above, values sitting straight on it with thin lines between them instead
+  of framed cards, a menu on the left with an icon and a name for each page (the one you are on in light blue),
+  choices as a dark field with the chosen one underlined and glowing, sliders with ticks and a square plus,
+  lists as slightly lighter tiles, a large faint word behind a page, thin type and small corners. The menu
+  also holds How to use and Settings.
 - **One app per topic.** No thirty small apps: each app holds everything about its topic.
 - **Every card explains itself.** Tap a card with an (i) for what it shows, where the value comes from
   and what is normal, with a picture or an animation.
@@ -574,7 +579,9 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
 - **Full screen or not.** Settings, Full screen: on (the default) the app covers the screen with its own header;
   off it sits in the car's own frame, under the car's title and clock, with the car's buttons. Full screen needs
   the GPU renderer, so it is not offered with Software.
-- **Send a report.** Every app has it at the top of its Settings page: see [Send a report](#send-a-report).
+- **Settings like the car's.** A list of sections on the left (the app's own, Display, Demo, Time, About) and
+  the chosen section's settings on the right, so every control has room.
+- **Send a report.** Every app has it in Settings, About: see [Send a report](#send-a-report).
 - **Your popups stay on top.** An app must never cover the car's own popups (work in progress).
 
 ## Send a report
@@ -682,7 +689,7 @@ New apps, videos from the car and early builds show up here first:
 | Web | [paget96projects.com](https://paget96projects.com) |
 | GitHub | [Paget96](https://github.com/Paget96) |
 
-The same names are at the bottom of every app's Settings page.
+The same names are in every app's Settings, About.
 
 ## Credits
 

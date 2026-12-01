@@ -16,9 +16,9 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 
 | Page | Screenshot |
 |---|---|
-| Home: the flap and its four buttons, the numbers that matter (the app opens here) | ![](../../docs/media/p96_exhaust/home.png) |
+| Home: the flap in words, AUTO, OPEN, CLOSE, three live values (the app opens here) | ![](../../docs/media/p96_exhaust/home.png) |
 | More, Exhaust path: engine to tail pipe, live | ![](../../docs/media/p96_exhaust/now.png) |
-| Flap, Rules: the top rule that holds wins | ![](../../docs/media/p96_exhaust/flap.png) |
+| Flap, Rules: a tile per rule with its switch, the top rule that holds wins | ![](../../docs/media/p96_exhaust/flap.png) |
 | Flap: a car with two flaps | ![](../../docs/media/p96_exhaust/flap-two.png) |
 | Flap: add a rule | ![](../../docs/media/p96_exhaust/rule-new.png) |
 | Flap: change a rule, with an "and" | ![](../../docs/media/p96_exhaust/rule-edit.png) |
@@ -30,7 +30,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Sound: what each part damps | ![](../../docs/media/p96_exhaust/sound.png) |
 | Better sound: tips checked live | ![](../../docs/media/p96_exhaust/better-sound.png) |
 | History: 8 weeks of the filter | ![](../../docs/media/p96_exhaust/history.png) |
-| Setup: what your exhaust has | ![](../../docs/media/p96_exhaust/setup.png) |
+| Setup: what your exhaust has, a choice per part as in the car's own setup | ![](../../docs/media/p96_exhaust/setup.png) |
 | Arming the flap control | ![](../../docs/media/p96_exhaust/arm.png) |
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
 | How to use | ![](../../docs/media/p96_exhaust/help.png) |
@@ -98,7 +98,7 @@ Follow ambient lighting, Demo data (Off or On, Off by default; while it is on th
 Hold OPEN and CLOSE (sent again every 15 s), Keep CLOSED up to (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
 
-**Send a report** sits at the top of the Settings page, and How to use explains it: a QR code that your phone opens as
+**Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 
 ## Bigger, and a button for the flap

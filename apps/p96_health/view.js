@@ -634,8 +634,10 @@ function engine(cv, S, V, A, t) {
         });
         // the engine: its bores in a block, numbered, a piston in each at the height of a turning crank
         const by = TOP + 50, bh = 58, bw = Math.min(70, cw - 14);
-        cv.text(banks.length > 1 ? 'The engine, bank 1 and bank 2' : 'The engine', X0 + 24, by + 26, 19, C.text, { font: 'bold', literal: true });
-        cv.text('each cylinder in the colour of its worst value', X0 + 24, by + 48, 14, C.dim, { literal: true });
+        // the words stop before the first cylinder (on a V8 at the larger size they ran under cylinder 1)
+        const room = cxOf(0) - bw / 2 - (X0 + 24) - 12;
+        cv.text(UI.cutTo(cv, banks.length > 1 ? 'The engine, bank 1 and bank 2' : 'The engine', 19, room, 'bold'), X0 + 24, by + 26, 19, C.text, { font: 'bold', literal: true });
+        cv.text(UI.cutTo(cv, 'each cylinder in the colour of its worst value', 14, room), X0 + 24, by + 48, 14, C.dim, { literal: true });
         nums.forEach((c, i) => {
             const cx = cxOf(i), st = worst[c] || 'dim', col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
             const fill = st === 'bad' ? [255, 70, 60, 60] : st === 'warm' ? [255, 176, 0, 55] : st === 'ok' ? [70, 210, 130, 40] : [60, 64, 72, 60];

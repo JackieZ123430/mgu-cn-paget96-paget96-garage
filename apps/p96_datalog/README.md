@@ -107,6 +107,6 @@ Follow ambient lighting, Demo data (Off or On, Off by default; while it is on th
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).
 
-**Send a report** sits at the top of the Settings page, and How to use explains it: a QR code that your phone opens as
+**Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 

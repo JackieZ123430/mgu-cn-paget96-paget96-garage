@@ -60,6 +60,7 @@ const keys = (rec) => rec.targets.map((q) => q.key);
 const need = (rec, list, what) => list.filter((k) => k !== 'p96back').forEach((k) => { if (keys(rec).indexOf(k) < 0) throw new Error(what + ': no target ' + k); });
 
 const APP_ROWS = [{ key: 'units', label: 'Units', hint: 'Pressure and temperature', type: 'choice', default: 'metric', options: [['metric', 'Metric'], ['imperial', 'Imperial']] }];
+UI.settingsShow('About');       // Send a report sits in Settings, About (D30)
 const s = shot('settings', (cv) => UI.settingsPage(cv, APP_ROWS, { units: 'imperial', fps: 30 }, () => {}, {
     title: 'HEALTH', appLabel: 'Health', onBack: () => {}, onHelp: () => {}, onReport: () => flow.open() }));
 need(s, ['p96button|report'], 'settings');

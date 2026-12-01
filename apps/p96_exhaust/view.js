@@ -675,7 +675,7 @@ function draw(cv, S, V, A, t) {
     } else if (V.mode === 'settings' && V.report && V.report.active()) {
         UI.reportPage(cv, V.report, t, { title: 'EXHAUST', onHelp: () => { V.report.close(); A.help(); } });
     } else if (V.mode === 'settings') {
-        UI.settingsPage(cv, appRowsFor(S), V.values || {}, A.setting, { title: 'EXHAUST', appLabel: 'Exhaust', onBack: A.back, onHelp: A.help,
+        UI.settingsPage(cv, appRowsFor(S), V.values || {}, A.setting, { title: 'EXHAUST', appLabel: 'Exhaust', appIcon: 'flap', onBack: A.back, onHelp: A.help,
             onReport: V.report ? () => V.report.open() : null, onLog: V.report ? () => V.report.openLog() : null });
     } else {
         if (M.pagesFor(S.caps, S.engine).indexOf(V.page) < 0) V.page = M.HOME;
