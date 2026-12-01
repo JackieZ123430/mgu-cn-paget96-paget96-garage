@@ -155,7 +155,7 @@ function pageAmbient(cv, v, st, t, act) {
             const c = colourOf({ name: REGION_NAME[rg] });
             if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
         });
-        car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true });
+        car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true, spin: cabinSpin(v.view) });
     } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
@@ -298,6 +298,15 @@ const OUTSIDE = [
     { key: 'drlBright', label: 'Daytime light brightness', hint: 'How bright the DRL ring burns, in %', options: [['low', 'Lower'], ['std', 'Standard'], ['high', 'Higher']] },
 ];
 
+// the cabin turns while a finger turns it (and its let-go speed dies out); left alone it eases back to straight, so
+// the head unit is not turning a picture every frame on its own
+const CAB = { a: 0, t: 0 };
+function cabinSpin(view) {
+    const now = Date.now(), dt = Math.min(0.1, (now - (CAB.t || now)) / 1000); CAB.t = now;
+    if (view && !view.free) CAB.a = view.yaw || 0;
+    else { const d = ((0 - CAB.a) % 360 + 540) % 360 - 180; CAB.a = Math.abs(d) < 1 ? 0 : CAB.a + d * Math.min(1, dt * 2); }
+    return CAB.a;
+}
 function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 /** Where the car turns on the Outside page (main.js takes a finger there). */
 function outBox() { return { x: L, y: T + 40, w: UI.pw(820), h: UI.hh() - 100 }; }
@@ -502,4 +511,4 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };
+module.exports = { cabinAngle: () => CAB.a, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

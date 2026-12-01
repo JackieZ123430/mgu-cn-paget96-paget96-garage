@@ -344,6 +344,7 @@ mgu.run({
             const dt = Math.min(0.1, (t - SPIN.at) / 1000); SPIN.at = t;
             if (SPIN.drag) return;
             const free = t - SPIN.held > REST_MS, s = (t - SPIN.free) / 1000;
+            V.view.free = free;
             if (!free) {
                 // held: a button's pose eased to, or a finger's let-go speed dying out where it was left
                 if (SPIN.goal) {
@@ -378,7 +379,9 @@ mgu.run({
             if (phase === 1) {
                 const b = P.viewBox();
                 if (st.page !== 'main' || st.tab > 1 || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) return false;
-                SPIN.drag = { x: x, y: y, t: t }; SPIN.vy = 0;
+                // on Ambient the cabin picks up from where it stands (it eased back to straight while left alone)
+                if (st.tab === 0 && V.view.free) V.view.yaw = P.cabinAngle ? P.cabinAngle() : 0;
+                SPIN.drag = { x: x, y: y, t: t }; SPIN.vy = 0; V.view.free = false;
                 return true;
             }
             const d = SPIN.drag;
