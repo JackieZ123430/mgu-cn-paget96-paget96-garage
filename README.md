@@ -74,11 +74,14 @@
 
 ### From the MGU Store (recommended)
 
-The Store builds each app on the head unit straight from this repository.
-
 1. Open the MGU Store on the head unit.
-2. Settings, **Add source**, then type `Paget96/Paget96-Garage`.
+2. Settings, **Add source**, then type `Paget96/Paget96-Garage` and pick **Releases**.
 3. Pick an app from the list and install it.
+
+On Releases the Store reads the [`catalog` release](https://github.com/Paget96/Paget96-Garage/releases/tag/catalog):
+ready packages, each checked against the size and sha256 its `catalog.json` lists, so nothing is built in the car.
+A branch of this repository works too; then the Store builds each app on the head unit from source.
+`python tools/publish_catalog.py --mgu-store <checkout of mgu-store> --publish` rebuilds the catalog.
 
 Updates arrive in the Store like any other source's. The Store installs the Garage renderer
 ([Our renderer](#our-renderer)) with the first app.
