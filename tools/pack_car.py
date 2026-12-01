@@ -34,6 +34,13 @@ SIZES_TOP = {'L': 960, 'S': 560}
 
 def load_set(d):
     meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
+    # points worked out without rendering (render.py PTSONLY: the two tail pipes apart) join each frame's own
+    extra = os.path.join(d, 'meta_pts.json')
+    if os.path.isfile(extra):
+        more = {f['name']: f['pts'] for f in json.load(open(extra, encoding='utf-8'))['frames']}
+        for f in meta['frames']:
+            for k, v in more.get(f['name'], {}).items():
+                f['pts'].setdefault(k, v)
     frames = []
     for fr in meta['frames']:
         im = Image.open(os.path.join(d, fr['name'] + '.png')).convert('RGBA')
