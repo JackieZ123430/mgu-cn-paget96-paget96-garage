@@ -335,7 +335,7 @@ function home(cv, S, V, A, t) {
         cv.text(lt, X1 - 26, hy + 18, 17, C.accent, { font: 'label', align: 'right', literal: true });
         cv.stroke([[X1 - 16, hy + 8], [X1 - 9, hy + 13], [X1 - 16, hy + 18]], 2.2, C.accent);
         if (cv.target) cv.target(X1 - lw2 - 40, hy - 6, lw2 + 44, 36, () => { V.logFromHome = true; A.tab(2); }, 'go|flaplog', 8);
-        rulesCard(cv, S, V, A, X0, X1 - X0, hy + 30, TOP + H - (hy + 30));
+        rulesCard(cv, S, V, A, X0, X1 - X0, hy + 40, TOP + H - (hy + 40));
     }
 }
 
@@ -357,7 +357,8 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
     const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
     const onHome = top != null, th = onHome ? 80 : 84, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
     const rowsAll = Math.max(1, Math.floor((H + gy) / (th + gy)));
-    const paged = list.length + 1 > rowsAll * cols, rowsN = paged ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
+    // on Home the pager sits in the heading row above the tiles (owner 2026-12-01 23:34: under them it ran into the tile)
+    const paged = list.length + 1 > rowsAll * cols, rowsN = paged && !onHome ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
     const per = Math.max(1, rowsN * cols - 1), first = Math.max(0, Math.min(V.ruleFirst || 0, Math.max(0, list.length - per)));
     // a new page of rules slides in from the side it comes from and fades in (owner 2026-12-01 23:10: smooth)
     const pk = 'p96rulepage|' + (onHome ? 'h' : 'p');
@@ -375,12 +376,13 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
     UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
     if (cv.alpha) cv.alpha(1);
     if (paged) {
-        const by = TOP + H - 44, bx = x + w - 96;
+        const by = onHome ? TOP - 44 : TOP + H - 44, bx = onHome ? x + w / 2 + 40 : x + w - 96;
         cv.text((first + 1) + ' to ' + Math.min(list.length, first + per) + ' of ' + list.length, bx - 16, by + 27, 15, C.dim, { align: 'right', literal: true });
         UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => A.ruleScroll(-1) : null, 'rup');
         UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < list.length ? () => A.ruleScroll(1) : null, 'rdown');
     }
-    // the page's (i): what the rules are
+    // the page's (i): what the rules are (on All rules; Home has no room under the tiles)
+    if (onHome) return;
     UI.infoTarget(cv, x, TOP + H - 44, Math.min(320, w / 3), 44, info('rules'));
     cv.text('How rules work', x + 30, TOP + H - 16, 15, C.dim, { literal: true });
     UI.drawIcon(cv, 'help', x + 10, TOP + H - 21, 16, C.dim);

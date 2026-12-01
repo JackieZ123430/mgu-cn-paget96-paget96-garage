@@ -31,5 +31,18 @@ test('the room below the page grows the content height', () => {
     frame();
     assert.ok(UI.hh() > 392 && UI.bottom() > 504);
 });
+test('a level down: the rail narrows to a < that goes up, the list is gone', () => {
+    let up = 0;
+    UI.setUp(() => { up++; }, 'All rules');
+    const r = new Recorder(UI.W, UI.H); r.place = { full: true }; r._extra = 190;
+    UI.menu(['Now', 'Runs', 'Dyno'], 1, 'main'); UI.setUp(() => { up++; }, 'All rules'); UI.header(r, {});
+    assert.strictEqual(r.targets.filter((q) => q.key.indexOf('p96rail|') === 0).length, 0);
+    const u = r.targets.find((q) => q.key === 'p96up');
+    assert.ok(u && u.x < 0, 'the < is in the rail');
+    u.run();
+    assert.strictEqual(up, 1);
+    assert.ok(UI.railW() < 120);
+    UI.setUp(null);
+});
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);
