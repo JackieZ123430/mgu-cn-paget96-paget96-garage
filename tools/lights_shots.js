@@ -25,12 +25,12 @@ function shot(name, set, t) {
     Object.assign(st, { page: 'main' }, set);
     if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
     // a new page fades in over 260 ms (lib/ui.js pageFade): draw it once, let the fade and the glides end, draw again
-    P.draw(UI.zoom(new Recorder(UI.RW, UI.RH)), v, st, t || 0, act);
+    P.draw(UI.shotRec(Recorder), v, st, t || 0, act);
     const until = Date.now() + 320;
-    while (Date.now() < until) P.draw(UI.zoom(new Recorder(UI.RW, UI.RH)), v, st, t || 0, act);
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    while (Date.now() < until) P.draw(UI.shotRec(Recorder), v, st, t || 0, act);
+    const rec = UI.shotRec(Recorder);
     P.draw(rec, v, st, t || 0, act);
-    const cv = new Canvas(UI.RW, UI.RH);
+    const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     fs.writeFileSync(path.join(out, name + '.png'), cv.png(9));
 }
@@ -67,9 +67,9 @@ for (let i = 0; i < N; i++) {
     v.beat = Math.floor(v.beatF); v.playing = part > 0;
     Object.assign(st, { page: 'main', tab: part ? 1 : 0 });
     if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    const rec = UI.shotRec(Recorder);
     P.draw(rec, v, st, t, act);
-    const cv = new Canvas(UI.RW, UI.RH);
+    const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     fs.writeFileSync(path.join(fr, ('000' + i).slice(-4) + '.png'), cv.png(1));
 }

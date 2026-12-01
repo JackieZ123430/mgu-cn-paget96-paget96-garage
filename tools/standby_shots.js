@@ -45,10 +45,10 @@ const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {
 
 function frame(t, popup) {
     if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    const rec = UI.shotRec(Recorder);
     P.draw(rec, values(st.now), st, t, act);
     if (popup) UI.infoPopup(rec, popup, t);
-    const cv = new Canvas(UI.RW, UI.RH);
+    const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     return { rec: rec, png: cv.png(9) };
 }

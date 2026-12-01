@@ -62,12 +62,12 @@ const A = new Proxy({}, { get: (o, k) => (k === 'pick' ? (p) => { const d = V.di
 
 let t0 = clock;
 function frame() {
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    const rec = UI.shotRec(Recorder);
     VIEW.draw(rec, state(), V, A, (clock - t0) / 1000);
     return rec;
 }
 function png(rec, file, scale) {
-    const cv = new Canvas(UI.RW, UI.RH);
+    const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     if (!scale) { fs.writeFileSync(file, cv.png(9)); return; }
     fs.writeFileSync(file, cv.png(1));
