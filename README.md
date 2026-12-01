@@ -44,7 +44,8 @@
 > **Status, November 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
 > (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. Lights is new: it runs
 > simulated until you arm it, and has not been tried on a car yet. Still a preview: report what you see with
-> **Send a report** in each app's Settings, and see what an app did on its **Log** page there.
+> **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
+> resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
 
 ### BMW Operating System X on your iDrive 7
 
@@ -686,6 +687,9 @@ How the pieces fit:
 - Icons follow one template ([docs/ICONS.md](docs/ICONS.md)).
 
 ## Contributing
+
+**We work on these apps every day.** Every issue and pull request is picked up and resolved within a few hours,
+24 hours at most. When many come in at once, they are taken in the order they were opened.
 
 Issues and pull requests are welcome here, for the apps and for the kit alike. App ids start with
 `p96_`. Text never uses an em dash or an en dash.
