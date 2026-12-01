@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+  <!-- the floor and the pedal's hinge -->
+  <path d="M8 88 H72" stroke-width="3.2" opacity="0.55"/>
+  <g transform="translate(34 84) rotate(-50) scale(0.86)">
+    <!-- the pedal plate -->
+    <rect x="-4" y="2" width="80" height="10" rx="5" stroke-width="3.2" fill="#fff" fill-opacity="0.22"/>
+    <!-- a sneaker on it: the sole on the plate, the toe at its top -->
+    <path d="M6 0 L62 0 Q72 0 72 -8 Q70 -16 56 -18 L42 -20 Q36 -31 24 -31 L13 -31 Q6 -31 4 -24 L1 -8 Q0 0 6 0 Z" stroke-width="3.2" fill="#fff" fill-opacity="0.16"/>
+    <path d="M30 -24 L34 -18 M38 -24 L42 -18" stroke-width="2.6"/>
+    <path d="M4 -6 L60 -6" stroke-width="2.4" opacity="0.65"/>
+  </g>
+  <circle cx="31" cy="87" r="3.2" fill="#fff" stroke="none"/>
+  <!-- it moves: arcs below the toe -->
+  <path d="M74 52 Q82 58 82 68" stroke-width="3" opacity="0.75"/>
+  <path d="M78 66 L82 70 L86 65" stroke-width="3" opacity="0.75"/>
+</svg>

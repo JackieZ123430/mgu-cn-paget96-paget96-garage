@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+  <!-- a front tyre seen from a little to the side, standing on the road -->
+  <ellipse cx="50" cy="48" rx="20" ry="32" stroke-width="3.4" fill="#fff" fill-opacity="0.14"/>
+  <ellipse cx="44" cy="48" rx="11" ry="20" stroke-width="2.8"/>
+  <ellipse cx="44" cy="48" rx="3.5" ry="6" stroke-width="2.4"/>
+  <path d="M56 22 Q66 48 56 74" stroke-width="2.4" opacity="0.7"/>
+  <path d="M62 28 Q70 48 62 68" stroke-width="2.2" opacity="0.5"/>
+  <!-- the road -->
+  <path d="M12 86 H88" stroke-width="3.2" opacity="0.55"/>
+  <!-- it turns: an arc over it -->
+  <path d="M30 10 Q50 2 70 10" stroke-width="3" opacity="0.8"/>
+  <path d="M64 5 L70 10 L63 13" stroke-width="3" opacity="0.8"/>
+</svg>

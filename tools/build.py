@@ -22,7 +22,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 STAGE = os.path.join(ROOT, '.stage')
-LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js'}
+LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js'}
 
 
 def link(src, dst):
