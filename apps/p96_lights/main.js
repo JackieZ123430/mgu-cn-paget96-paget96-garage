@@ -340,6 +340,7 @@ mgu.run({
         const CRUISE = 14, REST_MS = 10000, OPEN_MS = 3000;
         const SPIN = { vy: 0, pitch: 0, held: now() - REST_MS + OPEN_MS, goal: { yaw: 0, pitch: 0 }, drag: null, at: now(), free: 0 };
         V.view.pitch = 0;
+        const SHOW_YAW = 100;
         function spin(t) {
             const dt = Math.min(0.1, (t - SPIN.at) / 1000); SPIN.at = t;
             if (SPIN.drag) return;
@@ -356,6 +357,15 @@ mgu.run({
                 SPIN.free = t; SPIN.lean = SPIN.pitch;
                 return;
             }
+            // Shows: left alone the car comes to rest side on, a little toward its nose, so a show's front and rear
+            // lamps are both in view and a flow runs along it (owner 2026-12-01 23:46: turning, the show could not be
+            // seen as it is on the car)
+            if (st.tab === 1) {
+                const dy = ((SHOW_YAW - V.view.yaw) % 360 + 540) % 360 - 180;
+                V.view.yaw = (V.view.yaw + dy * Math.min(1, dt * 1.5) + 360) % 360;
+                SPIN.vy = 0; SPIN.goal = null;
+                return;
+            }
             // on its own: slowly round without end, leaning back and up in a long wave from the pose it was left in
             const cruise = CRUISE + 5 * Math.sin(s * 0.11);               // its own speed drifts a little, never backwards
             SPIN.vy += (cruise - SPIN.vy) * Math.min(1, dt * 0.6);
@@ -366,7 +376,7 @@ mgu.run({
             SPIN.goal = null;
         }
         // the car on Outside turns with a finger too (OS X: every model turns), carries on and settles back
-        const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88 });
+        const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88, rest: 15000, tour: 18000 });
         let outDrag = false;
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
             const t = now();

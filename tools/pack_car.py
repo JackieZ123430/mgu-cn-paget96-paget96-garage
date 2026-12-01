@@ -110,6 +110,7 @@ def pack_set(meta, frames, d, size_name, blobs, off):
         # the faint spill (render noise on the body) goes, the rest in steps of 8: a few KB a frame instead of a hundred
         m[m < 10] = 0
         m = (m // 8) * 8
+        gray.last = m
         return subfilter(m)
 
     for fr, s in small:
@@ -118,11 +119,19 @@ def pack_set(meta, frames, d, size_name, blobs, off):
         m = gray(os.path.join(d, fr['name'] + '_paint.png'))
         if m is not None:
             rec['m'] = put(m)
-        ov = {}
+        ov, lamp_pts = {}, {}
         for g in groups:
             o = gray(os.path.join(d, fr['name'] + '_' + g + '.png'))
             if o is not None and max(o) > 8:
                 ov[g] = put(o)
+                # where the lamp's light is brightest on this frame: its bloom goes there (the lamp units' own points
+                # are the middle of a whole mesh and sit beside the lamp)
+                m = gray.last.astype(np.float32)
+                if m.max() >= 64:
+                    w = np.where(m >= m.max() * 0.6, m, 0)
+                    ys, xs = np.nonzero(w)
+                    ww = w[ys, xs]
+                    lamp_pts[g] = [round(float((xs * ww).sum() / ww.sum()), 1), round(float((ys * ww).sum() / ww.sum()), 1), 1]
         if ov:
             rec['o'] = ov
         pts = {n: [round(p[0] * k - x0, 1), round(p[1] * k - y0, 1), 1 if p[2] else 0] for n, p in fr['pts'].items()}
@@ -132,6 +141,8 @@ def pack_set(meta, frames, d, size_name, blobs, off):
             gx = sum(h[0] for h in hubs) / len(hubs)
             gy = sum(h[1] for h in hubs) / len(hubs) + 0.33 * math.cos(math.radians(fr['elev'])) * pxm
             pts['ground'] = [round(gx, 1), round(gy, 1), 1]
+        for g, q in lamp_pts.items():
+            pts['L:' + g] = q
         rec['p'] = pts
         out['frames'].append(rec)
     return out, off
