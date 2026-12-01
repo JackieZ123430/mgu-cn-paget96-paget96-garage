@@ -48,6 +48,30 @@ function msg(type, payload) {
 }
 function words(u32) { return Buffer.from(u32.buffer, u32.byteOffset, u32.byteLength); }
 
+/* Op 18 (IMAGE) in mgu-render/1's own layout, `x y w h r id`, for a native connection: the recorder writes
+ * upstream's `id ver x y w h`. Words without an image go out as they are (the same array). Op sizes as play()
+ * in record.js reads them; an op it does not know leaves the rest untouched. */
+const OPLEN = { 1: 1, 2: 5, 4: 6, 5: 7, 7: 8, 8: 11, 9: 6, 12: 3, 13: 4, 14: 0, 15: 9, 16: 1, 17: 3, 18: 6 };
+function nativeOps(w) {
+    let out = null, i = 0;
+    const n = w.length;
+    while (i < n) {
+        const op = w[i++];
+        if (op === 18) {
+            if (!out) out = new Uint32Array(w);
+            const id = w[i];
+            out[i] = w[i + 2]; out[i + 1] = w[i + 3]; out[i + 2] = w[i + 4]; out[i + 3] = w[i + 5]; out[i + 4] = 0; out[i + 5] = id;
+            i += 6;
+        } else if (op === 3) i += 5 + w[i + 4] * 2;
+        else if (op === 6) i += 6 + w[i + 5] * 2;
+        else if (op === 10) i += 1 + w[i] * 9;
+        else if (op === 11) i += 3 + w[i + 2] * 8;
+        else if (OPLEN[op] !== undefined) i += OPLEN[op];
+        else break;
+    }
+    return out || w;
+}
+
 class RenderClient extends EventEmitter {
     constructor(appId, log, opts) {
         super();
@@ -367,7 +391,7 @@ class RenderClient extends EventEmitter {
         this._ensureRes(L);
         const head = Buffer.alloc(12);
         head.writeUInt32LE(id, 0); head.writeFloatLE(L.w, 4); head.writeFloatLE(L.h, 8);
-        this._write(msg(M.LAYER, Buffer.concat([head, words(L.words)])));
+        this._write(msg(M.LAYER, Buffer.concat([head, words(this.native ? nativeOps(L.words) : L.words)])));
         this.sent.layer.add(id);
     }
     dropLayer(id) {
@@ -379,8 +403,8 @@ class RenderClient extends EventEmitter {
         if (!this.ready || !this.placement) return false;
         this._ensureRes(r);
         this.waiting = true;
-        return this._write(msg(M.FRAME, words(r.words())));
+        return this._write(msg(M.FRAME, words(this.native ? nativeOps(r.words()) : r.words())));
     }
 }
 
-module.exports = { RenderClient, SOCKET, SOCKETS };
+module.exports = { RenderClient, SOCKET, SOCKETS, nativeOps };
