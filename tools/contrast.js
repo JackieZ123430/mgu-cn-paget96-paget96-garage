@@ -67,7 +67,7 @@ REC.play = (words, cv) => {
 const all = [];
 const baseWrite = fs.writeFileSync;
 fs.writeFileSync = function (f, d) {
-    if (typeof f === 'string' && f.endsWith('.png') && !/^\d+\.png$/.test(path.basename(f))) {    // (a GIF's frames are judged as the pages they show)
+    if (typeof f === 'string' && f.endsWith('.png') && !/^\d+\.png$/.test(path.basename(f)) && !/[\\/]popups[\\/]/.test(f)) {    // (a GIF's frames are judged as the pages they show)
         const seen = new Set();
         pending.forEach((p) => {
             const k = p.s + '|' + p.size; if (seen.has(k)) return; seen.add(k);
