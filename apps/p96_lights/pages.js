@@ -220,12 +220,16 @@ function pageParty(cv, v, st, t, act) {
     Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });
     const amb = now.amb, ambB = Math.round(100 * now.ambLevel);
     const cabinLights = v.ambient && v.ambient.lights && v.ambient.lights.length ? v.ambient.lights : LIN.sample();
-    if (p.kind === 'flow') {
-        // the wave between beats too, so it glides: the lamps and the cabin in the ambient's own colour
+    // the same rendered G20 as every page (owner 2026-12-01 21:57), turning slowly so its front and its back both
+    // come by, each lamp of this beat lit from the render (a flow lights the lamps the wave is on)
+    const vb = viewBox(), C3 = car3d();
+    if (C3 && C3.hasSet && C3.hasSet('side')) {
+        C3.drawCar(cv, vb, { yaw: (v.view && v.view.yaw) || 0, pitch: 72 }, { lamps: on, fit: true });
+    } else if (p.kind === 'flow') {
         const w = PF.flowW(v.beatF != null ? v.beatF : v.beat || 0), rgb = (v.ambient && v.ambient.scene && v.ambient.scene.upper && v.ambient.scene.upper.rgb) || [120, 200, 255];
-        drawCarView(cv, t, viewBox(), cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
+        drawCarView(cv, t, vb, cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
             Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, flow: w, lampCol: LAMP_COL }));
-    } else drawCarView(cv, t, viewBox(), cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, lamps: on }));
+    } else drawCarView(cv, t, vb, cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, lamps: on }));
     // the beats under the car: the one playing now lit
     const bw = (lw - 40) / PF.BEATS;
     for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? '#4a4f58' : C.row);
