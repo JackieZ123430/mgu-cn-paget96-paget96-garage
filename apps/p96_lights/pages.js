@@ -232,7 +232,7 @@ function pageParty(cv, v, st, t, act) {
     } else drawCarView(cv, t, vb, cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, lamps: on }));
     // the beats under the car: the one playing now lit
     const bw = (lw - 40) / PF.BEATS;
-    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? '#4a4f58' : C.row);
+    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
     const g = gateLine(v, 'sequence');
     cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     stopAll(cv, v, L + lw - 20, T + 52, act);
