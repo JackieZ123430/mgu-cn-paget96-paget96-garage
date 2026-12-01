@@ -76,9 +76,11 @@ function chev(cv, x, y, s, dir, c) {
 /** A pill button: filled in `fill` when on (dark text), glass when off. Returns its rect and adds a target. */
 function choice(cv, x, y, w, h, label, on, fill, run, key, size) {
     size = size || 17;
-    if (on) cv.roundRect(x, y, w, h, h / 2, fill || C.accent);
-    else { cv.roundRect(x, y, w, h, h / 2, '#2a2d34'); cv.strokeRoundRect(x, y, w, h, h / 2, 1.5, C.glassLine); }
-    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.dark : (run ? C.text : '#5a606a'), { font: 'bold', align: 'center', literal: true });
+    // the car's newest system: tiles with small round corners, the chosen one in the accent with white
+    const r = Math.min(14, h / 2);
+    if (on) cv.roundRect(x, y, w, h, r, fill || C.accent);
+    else cv.roundRect(x, y, w, h, r, C.glassFill);
+    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : '#5a606a'), { font: 'bold', align: 'center', literal: true });
     if (run && cv.target) cv.target(x, y, w, h, run, key, h / 2);
 }
 /** Cards side by side over the width: fns are (x, w) => draw; their count decides the width. */
