@@ -27,6 +27,7 @@ const APP = path.join(__dirname, '..', 'apps', 'p96_health');
 const UI = require('../lib/ui');
 // GARAGE_LAYOUT=standard: the pages as the Standard layout draws them (the car's own title and clock above them)
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
+if (process.env.GARAGE_THEME) UI.setTheme(process.env.GARAGE_THEME);
 const VIEW = require(path.join(APP, 'view'));
 const DEMO = require(path.join(APP, 'demo'));
 const M = require(path.join(APP, 'model'));

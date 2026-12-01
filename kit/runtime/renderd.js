@@ -35,7 +35,7 @@ const E = { READY: 101, TICK: 102, ERROR: 103, STATS: 104, CCU: 105 };
 // touch (mgu-render, IterioDev's mgu-renderd): message 9 is CLAIM there; 105 and 106 come back as TOUCH and CLOSED
 const CLAIM = 9, TOUCH = 105, CLOSED = 106;
 // mgu-render/1 (mgu-store native/mgu-render/PROTOCOL.md)
-const X = { MODE: 0x4d520001, GRAB: 0x4d520002, READY: 0x4d520101, STATE: 0x4d520102, CCU: 0x4d520103 };
+const X = { MODE: 0x4d520001, GRAB: 0x4d520002, PIXMAP: 0x4d520003, PIXELS: 0x4d520004, READY: 0x4d520101, STATE: 0x4d520102, CCU: 0x4d520103 };
 const X_MODE_LAYER = 1, X_MODE_EMBED = 2;
 
 function msg(type, payload) {
@@ -328,14 +328,35 @@ class RenderClient extends EventEmitter {
     }
     /** upload a pixel image when this connection hasn't got its current version */
     _ensureImage(id) {
-        if (this.native) { if (!this.imgWarned) { this.imgWarned = true; this.log.warn('renderd: pixel images need the upstream dialect'); } return; }
         const im = rec.imageById.get(id);
         if (!im || !im.data) return;
         if (this.sent.image.get(id) === im.ver) return;
+        if (this.native) { this._nativeImage(id, im); return; }
         const n = im.w * im.h * 4, b = this._imageBuf(8 + 12 + n);
         b.writeUInt32LE(M.IMAGE, 0); b.writeUInt32LE(12 + n, 4);
         b.writeUInt32LE(id, 8); b.writeUInt32LE(im.w, 12); b.writeUInt32LE(im.h, 16);
         Buffer.from(im.data.buffer, im.data.byteOffset, n).copy(b, 20);
+        this._write(b);
+        this.sent.image.set(id, im.ver);
+    }
+    /* mgu-render/1 (our renderer on the car, the emulator): an image is an X_PIXMAP (premultiplied RGBA, drawn
+     * smoothed, at most 2048 a side) filled by one X_PIXELS rect; the pixmap is made again only when its size
+     * changes. Without this a native connection drew no picture at all (the page's background, the 3D car). */
+    _nativeImage(id, im) {
+        if (im.w > 2048 || im.h > 2048) {
+            if (!this.imgWarned) { this.imgWarned = true; this.log.warn('renderd: image ' + id + ' is ' + im.w + 'x' + im.h + ', over 2048 a side'); }
+            return;
+        }
+        const sizes = this.pixSize || (this.pixSize = new Map()), key = im.w + 'x' + im.h;
+        if (sizes.get(id) !== key || !this.sent.image.has(id)) {
+            this._write(this._u32msg(X.PIXMAP, [id, im.w, im.h, 1, 1]));
+            sizes.set(id, key);
+        }
+        const n = im.w * im.h * 4, b = this._imageBuf(8 + 24 + n);
+        b.writeUInt32LE(X.PIXELS, 0); b.writeUInt32LE(24 + n, 4);
+        b.writeUInt32LE(id, 8); b.writeUInt32LE(1, 12);
+        b.writeUInt32LE(0, 16); b.writeUInt32LE(0, 20); b.writeUInt32LE(im.w, 24); b.writeUInt32LE(im.h, 28);
+        Buffer.from(im.data.buffer, im.data.byteOffset, n).copy(b, 32);
         this._write(b);
         this.sent.image.set(id, im.ver);
     }
