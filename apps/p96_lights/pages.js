@@ -469,6 +469,8 @@ const PAGES = [pageAmbient, pageParty, pageOutside];
 
 function head(cv, st, act) {
     UI.background(cv);
+    // reading the coding is a level below Outside: the menu steps aside and the < closes it
+    if (st.page === 'coding' && UI.setUp) UI.setUp(act.codingClose, 'Coding');
     UI.tabs(cv, TABS, st.tab, { onSelect: act.tab });
     UI.title(cv, TITLE, null, null, { clock: false });
     UI.header(cv, { status: st.status, statusColor: st.statusColor, demo: !!st.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
