@@ -47,7 +47,7 @@ const REGIONS = [
     ['seats', 'Seat backs', /seat back/], ['roof', 'Roof', /Sunroof|Roof/], ['pillars', 'B-pillars', /B-pillar/], ['blades', 'Light blades', /Light blade/],
 ];
 // a name of each region's lights, so colourOf finds the region's own colour for the rendered cabin
-const REGION_NAME = { dash: 'Dash', frontDoors: 'front door line', rearDoors: 'rear door line', pockets: 'pocket', handles: 'handle', console: 'Console', seats: 'seat back', pillars: 'B-pillar' };
+const REGION_NAME = { dash: 'Dash', frontDoors: 'front door line', rearDoors: 'rear door line', pockets: 'pocket', handles: 'handle', console: 'Console', seats: 'seat back', pillars: 'B-pillar', roof: 'Roof' };
 function regionOf(light) { const n = (light && light.name) || ''; const r = REGIONS.filter((q) => q[2].test(n))[0]; return r ? r[0] : 'other'; }
 /** The regions this car has: [[key, label]], All first. lights: the body controller's list (none yet: All only). */
 function regionsOf(lights) {
@@ -150,7 +150,7 @@ function pageAmbient(cv, v, st, t, act) {
     const view = v.view || { pitch: 0, roll: 0 };
     if (car3d().hasSet && car3d().hasSet('cabin')) {
         // the rendered cabin from above (the same G20 as everywhere), each region's light in its colour (OS X b-29)
-        const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars' };
+        const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars', roof: 'roof' };
         Object.keys(groupOf).forEach((rg) => {
             const c = colourOf({ name: REGION_NAME[rg] });
             if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
