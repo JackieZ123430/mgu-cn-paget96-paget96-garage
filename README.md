@@ -702,8 +702,9 @@ Issues and pull requests are welcome here, for the apps and for the kit alike. A
    Garage does (see [BMW Operating System X on your iDrive 7](#bmw-operating-system-x-on-your-idrive-7) and
    [How every app works](#how-every-app-works)): the same menu, tiles, colours, glow and motion, the shared parts of
    `lib/` reused, never a look of its own.
-3. **Show screenshots.** Every change you can see comes with screenshots of each changed screen, before and after,
-   in both the dark and the light theme; a change to motion comes with a short recording.
+3. **Show what changed, as a picture, a GIF or a video.** Every change you can see comes with it, whichever shows the
+   change best: a screenshot for a still screen (each changed screen, before and after, in the dark and the light
+   theme), a GIF or a short video for anything that moves, animates or reacts to touch.
 
 A pull request without these is not merged.
 
