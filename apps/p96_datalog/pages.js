@@ -227,11 +227,11 @@ function pageCockpit(cv, m, t) {
         const en = UI.enter(X(0), Y(0)), x = X(0), y = Y(0) + en.dy, th = H, ty = v.tyres || { p: {}, t: {} };
         if (en.a < 1) cv.alpha(en.a);
         UI.tileFace(cv, x, y, w, th);
-        const box = { x: x + w * 0.3, y: y + 30, w: w * 0.4, h: th - 60 };
-        const drawn = car3d().drawCar(cv, box, { yaw: 0, pitch: 0 }, { up: true, floor: false });
+        const box = { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: th - 48 };
+        const drawn = car3d().drawCar(cv, box, { yaw: 0, pitch: 0 }, { up: true, floor: false, fit: true });
         const cx = x + w / 2, cy = y + th / 2, dy = th * 0.27;
         [['FL', -1, -1], ['FR', 1, -1], ['RL', -1, 1], ['RR', 1, 1]].forEach((q) => {
-            const k = q[0], sx = q[1], wy = cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
+            const hub = drawn.at && drawn.at(q[0]), k = q[0], sx = q[1], wy = hub ? hub.y : cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
             const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
             const s = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
             const sw = cv.textWidth(s, 30, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, 16, { font: 'bold', literal: true });
@@ -240,7 +240,7 @@ function pageCockpit(cv, m, t) {
             cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, 16, C.strong, { font: 'bold', literal: true });
             if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, 16, C.soft, { font: 'bold', align: al, literal: true });
             // the line from the value in to the tyre
-            const lx0 = sx < 0 ? x + 18 : cx + w * 0.08, lx1 = sx < 0 ? cx - w * 0.08 : x + w - 18;
+            const lx0 = sx < 0 ? x + 18 : (hub ? hub.x + 8 : cx + w * 0.08), lx1 = sx < 0 ? (hub ? hub.x - 8 : cx - w * 0.08) : x + w - 18;
             cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, [235, 245, 255, 210]);
         });
         void drawn;

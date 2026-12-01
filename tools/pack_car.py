@@ -25,9 +25,11 @@ import numpy as np
 
 from PIL import Image, ImageChops
 
-SIZES = {'L': 960, 'S': 480}       # frame width before the cut, in screen pixels
+SIZES = {'L': 840, 'S': 420}       # frame width before the cut, in screen pixels
 # the tall pictures (nose up: the car from above, its cabin) are narrower
 SIZES_TALL = {'L': 420, 'S': 240}
+# from above across (the cabin, the car's state): one frame each, so bigger
+SIZES_TOP = {'L': 960, 'S': 560}
 
 
 def load_set(d):
@@ -39,12 +41,21 @@ def load_set(d):
     return meta, frames
 
 
-def subfilter(a, clip=False):
+def subfilter(a, clip=False, hard=False):
     """Each byte less the one left of it in its row (PNG's Sub filter): the frames deflate about a quarter smaller.
     clip: the faintest of the floor's shadow (alpha under 24) goes, it only spreads the picture wide."""
     a = a.copy()
     if clip:
-        a[a[..., 3] < 24] = 0
+        # the faintest of the floor's shadow fades out to nothing by alpha 16 (a hard cut showed as a ragged edge)
+        al = a[..., 3].astype(np.float32)
+        k = np.clip((al - 16) / 40, 0, 1)
+        k = np.where(al >= 56, 1, k)
+        if hard:
+            # from above the floor's shadow is a wide dark field that the picture's edge cuts: none at all there
+            k = np.where(al >= 200, 1, 0)
+        a = (a.astype(np.float32) * k[..., None]).astype(np.uint8)
+        # colours in steps of 4 (64 levels): the frames deflate to two thirds, and nobody sees the steps on a car
+        a[..., :3] = (a[..., :3] // 4) * 4
     if a.ndim == 2:
         a = a[..., None]
     d = a.astype(np.int16)
@@ -53,7 +64,7 @@ def subfilter(a, clip=False):
 
 
 def pack_set(meta, frames, d, size_name, blobs, off):
-    W = (SIZES_TALL if meta['h'] > meta['w'] else SIZES)[size_name]
+    W = (SIZES_TALL if meta['h'] > meta['w'] else SIZES_TOP if frames[0][0]['elev'] >= 80 else SIZES)[size_name]
     k = W / meta['w']
     H = round(meta['h'] * k)
     groups = meta.get('groups', [])
@@ -61,7 +72,7 @@ def pack_set(meta, frames, d, size_name, blobs, off):
     box = None
     for fr, im in frames:
         s = im.convert('RGBa').resize((W, H), Image.LANCZOS)      # premultiplied while it is scaled
-        a = s.getchannel('a').point(lambda v: 255 if v >= 24 else 0)
+        a = s.getchannel('a').point((lambda v: 255 if v >= 200 else 0) if fr['elev'] >= 80 else (lambda v: 255 if v >= 17 else 0))
         b = a.getbbox()
         if b:
             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
@@ -85,12 +96,15 @@ def pack_set(meta, frames, d, size_name, blobs, off):
             return None
         g = Image.open(path).convert('RGB').resize((W, H), Image.LANCZOS)
         r, gg, b = g.split()
-        m = ImageChops.lighter(ImageChops.lighter(r, gg), b).crop((x0, y0, x1, y1))
-        return subfilter(np.asarray(m))
+        m = np.asarray(ImageChops.lighter(ImageChops.lighter(r, gg), b).crop((x0, y0, x1, y1))).copy()
+        # the faint spill (render noise on the body) goes, the rest in steps of 8: a few KB a frame instead of a hundred
+        m[m < 10] = 0
+        m = (m // 8) * 8
+        return subfilter(m)
 
     for fr, s in small:
         rec = {'yaw': fr['yaw']}
-        rec['b'] = put(subfilter(np.asarray(s.crop((x0, y0, x1, y1))), clip=True))   # RGBa: premultiplied bytes
+        rec['b'] = put(subfilter(np.asarray(s.crop((x0, y0, x1, y1))), clip=True, hard=fr['elev'] >= 80))   # RGBa: premultiplied bytes
         m = gray(os.path.join(d, fr['name'] + '_paint.png'))
         if m is not None:
             rec['m'] = put(m)
@@ -122,7 +136,7 @@ def main(argv):
     blobs, off = [], 0
     for name, elev in (('side', 14), ('top', 90), ('topv', 90), ('cabin', 90)):
         d = os.path.join(src, name)
-        if not os.path.isdir(d):
+        if not os.path.isfile(os.path.join(d, 'meta.json')):
             continue
         meta, frames = load_set(d)
         index['sets'][name] = {'elev': elev, 'step': (frames[1][0]['yaw'] - frames[0][0]['yaw']) if len(frames) > 1 else 360}

@@ -46,6 +46,8 @@ const REGIONS = [
     ['pockets', 'Door pockets', /pocket/], ['handles', 'Door handles', /handle/], ['console', 'Console', /Console|Centre stack|Gear selector|Cupholder/],
     ['seats', 'Seat backs', /seat back/], ['roof', 'Roof', /Sunroof|Roof/], ['pillars', 'B-pillars', /B-pillar/], ['blades', 'Light blades', /Light blade/],
 ];
+// a name of each region's lights, so colourOf finds the region's own colour for the rendered cabin
+const REGION_NAME = { dash: 'Dash', frontDoors: 'front door line', rearDoors: 'rear door line', pockets: 'pocket', handles: 'handle', console: 'Console', seats: 'seat back', pillars: 'B-pillar' };
 function regionOf(light) { const n = (light && light.name) || ''; const r = REGIONS.filter((q) => q[2].test(n))[0]; return r ? r[0] : 'other'; }
 /** The regions this car has: [[key, label]], All first. lights: the body controller's list (none yet: All only). */
 function regionsOf(lights) {
@@ -146,7 +148,15 @@ function pageAmbient(cv, v, st, t, act) {
         return { rgb: rgb, bright: Math.round(up.bright * glow) };
     };
     const view = v.view || { pitch: 0, roll: 0 };
-    drawCarView(cv, t, viewBox(), shown, colourOf, view);
+    if (car3d().hasSet && car3d().hasSet('cabin')) {
+        // the rendered cabin from above (the same G20 as everywhere), each region's light in its colour (OS X b-29)
+        const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars' };
+        Object.keys(groupOf).forEach((rg) => {
+            const c = colourOf({ name: REGION_NAME[rg] });
+            if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
+        });
+        car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true });
+    } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
     cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
