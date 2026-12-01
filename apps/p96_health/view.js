@@ -110,8 +110,9 @@ function overview(cv, S, V, A, t) {
     S.cards.forEach((c, i) => {
         const cx = x + (i % 3) * (cw + gx), cy = TOP + Math.floor(i / 3) * (ch + 16), to = CARD_PAGE[c.cap];
         // a tap on a card opens its page, so nobody looks for it in the menu (owner, 2026-12-01 19:01)
-        if (to != null && A.tab && cv.target) cv.target(cx, cy, cw, ch, () => A.tab(to), 'ovgo|' + c.cap, 18);
         checkCard(cv, cx, cy, cw, ch, c);
+        // after the card, so its (i) is found first and still opens the info
+        if (to != null && A.tab && cv.target) cv.target(cx, cy, cw, ch, () => A.tab(to), 'ovgo|' + c.cap, 18);
     });
 }
 /** Which page each Overview card opens (TABS index). */

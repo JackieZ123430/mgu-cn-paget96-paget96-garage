@@ -254,7 +254,7 @@ function home(cv, S, V, A, t) {
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
     const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
     cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 16, 480), X0, wy + ws + 34, 16, C.dim, { literal: true });
-    UI.infoTarget(cv, X0, TOP, 520, wy + ws + 40 - TOP, info('flapCard'));
+    UI.infoTarget(cv, X0, TOP, 520, wy + ws + 12 - TOP, info('flapCard'));
     // the reason line opens the rules
     if (cv.target && f.mode === 'AUTO') cv.target(X0, wy + ws + 14, 480, 28, () => A.tab(1), 'go|rules', 8);
     // the car's rear, right of the words

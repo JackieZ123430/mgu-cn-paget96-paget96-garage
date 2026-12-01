@@ -284,37 +284,57 @@ const OUTSIDE = [
     { key: 'drlBright', label: 'Daytime light brightness', hint: 'How bright the DRL ring burns, in %', options: [['low', 'Lower'], ['std', 'Standard'], ['high', 'Higher']] },
 ];
 
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
+/** Where the car turns on the Outside page (main.js takes a finger there). */
+function outBox() { return { x: L, y: T + 40, w: UI.pw(820), h: UI.hh() - 100 }; }
+/**
+ * Outside, as the car's own exterior lighting page (OS X reference b-27, b-31): the car in 3D on its lit floor, turned
+ * by a finger, showing what the chosen settings do (the daytime lights, the tail with them, the rear fogs, the tap
+ * indicator flashing); the settings beside it as rows with their choice; Lamps now and the coding read under it.
+ */
 function pageOutside(cv, v, st, t, act) {
-    const lw = UI.pw(1000), o = v.outside || {};
-    UI.card(cv, L, T, lw, UI.hh(), 'Outside lights: the car\'s own settings', { info: INFO.outside });
-    const rh = Math.min(64, (UI.hh() - 120) / OUTSIDE.length);
-    OUTSIDE.forEach((r, i) => {
-        const y = T + 56 + i * rh, cur = o[r.key];
-        if (i) cv.fillRect(L + 20, Math.round(y - 4), lw - 40, 1, UI.ink(24));
-        const mid = y - 4 + rh / 2;                                     // the row's middle: the words and the choice centred on it
-        cv.text(r.label, L + 24, mid - 3, 19, C.text, { font: 'bold', literal: true });
-        cv.text(cur == null ? r.hint : 'the car now: ' + cur, L + 24, mid + 17, 14, cur == null ? C.dim : C.green, lit);
-        // a choice is kept, not sent: writing waits for the read of this car's coding (T34 step 3)
-        UI.segmented(cv, L + lw - 24, mid, r.options, (v.outsideWant || {})[r.key] || null, (val) => act.outside(r.key, val), 'lout|' + r.key);
-    });
-    UI.wrap(cv, 'A choice is kept here and not sent yet: writing needs this car\'s coding read first, then every change gets a full backup, a read back and a one-tap undo.', 15, lw - 40)
-        .forEach((ln, i) => cv.text(ln, L + 20, T + UI.hh() - 34 + i * 20, 15, C.amber, lit));
-    // right: the lamp outputs as the car drives them now, read live, so a change made with the car's own switch
-    // shows which output and how bright (owner, 2026-11-27 00:37)
-    const x = L + lw + 14, w = R - x, live = v.live || {};
-    UI.card(cv, x, T, w, UI.hh(), 'Lamps now', { info: INFO.live });
-    const rows = (live.rows || []).slice(0, 9);
-    if (!live.on) cv.text('Read the lamp outputs live', x + 20, T + 96, 17, C.dim, lit);
-    else if (!rows.length) cv.text(live.note || 'Reading...', x + 20, T + 96, 17, C.dim, lit);
-    rows.forEach((r, i) => {
-        const y = T + 70 + i * 30;
-        cv.text(r[0], x + 20, y, 15, C.dim, lit);
-        cv.text(r[1], x + w - 20, y, 16, r[2] ? C.green : C.text, { font: 'bold', align: 'right', literal: true });
-    });
-    UI.button(cv, x + 20, T + UI.hh() - 64, live.on ? 'Stop reading' : 'Read live', act.live, { key: 'llive', filled: !live.on });
-    // the coding read (coding.js): what the five settings above are in this car, and the backup every change starts from
+    const box = outBox(), o = v.outside || {}, want = v.outsideWant || {};
+    const pick = (k, d) => (want[k] != null ? want[k] : o[k] != null ? o[k] : d);
+    const drl = pick('drlBright', 'std') === 'low' ? 0.6 : pick('drlBright', 'std') === 'high' ? 1 : 0.8;
+    const lamps = { parkL: [235, 242, 255, drl], parkR: [235, 242, 255, drl] };
+    if (pick('drlRear', 'off') === 'on') { lamps.brake = [255, 40, 40, 0.55]; }
+    lamps.rearFog = [255, 40, 30, 0.9];
+    // the tap indicator: N flashes, then a pause (a tap on the stalk)
+    const n = Number(pick('tipBlink', '3')) || 3, ph = (t * 1.5) % (n + 2);
+    if (ph < n && ph % 1 < 0.5) lamps.indL = [255, 170, 30, 1];
+    car3d().drawCar(cv, box, v.outView || { yaw: 35, pitch: 72 }, { lamps: lamps, oneRearFog: pick('rearFog', 'one') !== 'both' });
+    cv.text('Turn it with a finger', L + 20, T + UI.hh() - 46, 14, C.dim, lit);
+    const g = gateLine(v, 'outside');
+    cv.text(g[0], L + 20, T + UI.hh() - 20, 14, g[1], lit);
+    // right: the settings as the car's popup rows (title, what the car has now in mint, the choice), then the buttons
+    const x = L + UI.pw(820) + 14, w = R - x;
+    UI.textTabs(cv, x, T, w, ['Settings', 'Lamps now'], v.outTab || 0, act.outTab, 'louttab');
+    if (!v.outTab) {
+        const rh = Math.min(72, (UI.hh() - 150) / OUTSIDE.length);
+        OUTSIDE.forEach((r, i) => {
+            const y = T + 56 + i * rh, cur = o[r.key], mid = y + rh / 2;
+            if (i) cv.fillRect(x, Math.round(y), w, 1, C.line);
+            cv.text(r.label, x + 4, mid - 4, 18, C.text, { font: 'label', literal: true });
+            cv.text(cur == null ? r.hint : 'In the car now: ' + cur, x + 4, mid + 18, 14, C.sub, lit);
+            UI.segmented(cv, x + w, mid, r.options, want[r.key] || null, (val) => act.outside(r.key, val), 'lout|' + r.key);
+        });
+        UI.wrap(cv, 'Kept, not sent yet: writing needs this car\'s coding read first, then each change gets a backup, a read back and an undo.', 14, w)
+            .forEach((ln, i) => cv.text(ln, x, T + UI.hh() - 82 + i * 18, 14, C.amber, lit));
+    } else {
+        const live = v.live || {}, rows = (live.rows || []).slice(0, 8);
+        if (!live.on) cv.text('Read the lamp outputs live, then switch the lights with the car\'s own switch', x + 4, T + 90, 16, C.sub, lit);
+        else if (!rows.length) cv.text(live.note || 'Reading...', x + 4, T + 90, 16, C.sub, lit);
+        rows.forEach((r, i) => {
+            const y = T + 80 + i * 34;
+            if (i) cv.fillRect(x, y - 24, w, 1, C.line);
+            cv.text(r[0], x + 4, y, 16, C.text, lit);
+            cv.text(r[1], x + w - 4, y, 17, r[2] ? C.green : C.sub, { font: 'bold', align: 'right', literal: true });
+        });
+    }
+    const by = T + UI.hh() - 50;
+    UI.button(cv, x, by, v.live && v.live.on ? 'Stop reading' : 'Read live', () => { act.live(); act.outTab(1); }, { key: 'llive', filled: !(v.live && v.live.on) });
     const cw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
-    UI.button(cv, x + w - 20 - cw, T + UI.hh() - 64, 'Read coding', act.coding, { key: 'lcoding' });
+    UI.button(cv, x + w - cw, by, 'Read coding', act.coding, { key: 'lcoding' });
 }
 
 /* ---------- Reading the coding (coding.js): reads only, every read kept ---------- */
@@ -465,4 +485,4 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { QR_ROOM, viewBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };
+module.exports = { QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

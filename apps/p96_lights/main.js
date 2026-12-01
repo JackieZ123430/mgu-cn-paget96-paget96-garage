@@ -17,6 +17,7 @@ const mgu = require('./kit/mgu');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
+const C3 = (function () { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } })();
 const PR = require('./presets');
 const PF = require('./profiles');
 const CV = require('./carview');
@@ -213,6 +214,7 @@ mgu.run({
                 SPIN.goal = { yaw: dir ? Math.round((g.yaw + dir * 45) / 45) * 45 : g.yaw, pitch: dp < 0 ? 0 : dp ? Math.min(P.MAX_PITCH, Math.max(g.pitch, 0) + 15) : g.pitch };
                 SPIN.held = now(); SPIN.vy = 0;
             },
+            outTab: (i) => { V.outTab = i; },
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
             coding: () => { st.page = 'coding'; CV.list = CODING.listDumps(ctx.dataDir); },
             codingRead: () => { if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
@@ -321,7 +323,7 @@ mgu.run({
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed() },
-                carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live,
+                carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, note: CV.note, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
                 lamps: lamps ? { kind: lamps.kind, running: lamps.running, note: lamps.note } : { running: V.playAt != null && !armed() ? null : null },
             };
@@ -361,8 +363,17 @@ mgu.run({
             V.view.pitch = Math.max(0, Math.min(P.MAX_PITCH, SPIN.pitch));
             SPIN.goal = null;
         }
+        // the car on Outside turns with a finger too (OS X: every model turns), carries on and settles back
+        const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88 });
+        let outDrag = false;
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
             const t = now();
+            if (phase === 1 && st.page === 'main' && st.tab === 2) {
+                const ob = P.outBox();
+                if (x < ob.x || x >= ob.x + ob.w || y < ob.y || y >= ob.y + ob.h) return false;
+                OUT.down(x, y, t); outDrag = true; return true;
+            }
+            if (outDrag) { if (phase === 2) OUT.move(x, y, t); else { OUT.up(t); outDrag = false; } return true; }
             if (phase === 1) {
                 const b = P.viewBox();
                 if (st.page !== 'main' || st.tab > 1 || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) return false;

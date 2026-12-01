@@ -56,6 +56,40 @@ the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the
 - **No climate bar.** The bottom of the screen is the app's. The car's status strip at the top stays as it is
   for now (T41).
 
+## OS X, identical (owner, 2026-12-01 19:51: "sve identicno, boje, glow, animacije, koncept ceo")
+
+From 52 photos of the car's own screens (kept privately in Paget96/Company, projects/garage/design/osx-reference,
+with a table of what each shows). Where this section and the one above differ, this one wins.
+
+- **Page.** A saturated blue: lighter top left (about #0c5596), deep at the bottom (#052244), a soft light band
+  from the top right, and a fine perforated texture (a dot grid at low alpha) over all of it.
+- **Text.** Titles and values white; every second line, explanation and value word in mint cyan (`C.sub`,
+  about #4fd8d0), never grey. The chosen item (list row, tab, segment, tile) is light cyan (`C.accent`).
+- **Tiles.** Bright translucent blue (`C.row`), corners 4 px, no frame, a little lighter at the top. Icon plain
+  white on the left, title white, second line mint, and on the right a plain `>` (opens a page), an outward
+  arrow (opens elsewhere) or an `i`. A tile that is on (a toggle tile, the active function) is lighter with cyan
+  text. Two columns of wide tiles, section headings in mint above groups.
+- **Side list.** Icon + name rows parted by thin lines; the chosen row cyan with a short cyan bar at its left;
+  a thin scroll line at the list's right edge. The app's `<` and name above it.
+- **Tabs.** Words across the top; the chosen one cyan with a glowing underline that slides.
+- **Segment rows.** Joined boxes on one dark strip (ECO / COMFORT / SPORT; OFF / AUTO / lamp), each word with a
+  thin line under it, the chosen one white with the glowing line. Icon segments the same.
+- **Controls.** Pill toggles (cyan track and white knob when on, an outline when off); radio circles (a filled
+  dot when chosen); sliders as a thin line with a white knob between boxed `-` and `+`, the value right in mint;
+  dropdown rows (title white, value mint below, a small triangle right).
+- **Popups.** The page behind blurred and dimmed; a flat lighter blue panel (`C.panel`), title top left, rows
+  parted by thin lines, the close `x` outside the panel at its top left, a book icon for help at the top right.
+  A smaller dialog (time picker, confirm) sits over a popup; its main button filled cyan, the other plain.
+- **Buttons.** Main action filled light cyan with white text; others a tile blue box with white text.
+- **Big words.** A page state in huge white bold (READY) with a mint line under it; a mode word as a huge faint
+  watermark behind the page (COMFORT).
+- **3D models.** Real shaded models, never line drawings: the car (front, rear, side, top view, cabin), seats,
+  the cockpit. They stand on a glowing floor ellipse, lit cyan from below, and every one turns with a finger.
+- **Status.** Good states in green icons (Check-Control OK), warnings amber, the lamp icons in the left strip
+  green when on.
+- **Motion.** Selections slide (bands, underlines), popups grow from 96 % with a fade, the car slides in over
+  half the page with a slanted edge for a warning, values count to their new number.
+
 ## Layout (1600 x 520)
 
 | Part | Where | Look |
