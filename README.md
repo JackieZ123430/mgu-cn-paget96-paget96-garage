@@ -690,6 +690,19 @@ How the pieces fit:
 Issues and pull requests are welcome here, for the apps and for the kit alike. App ids start with
 `p96_`. Text never uses an em dash or an en dash.
 
+**Every pull request must:**
+
+1. **Be tested before it is opened.** Run the tests (`node tests/<name>.test.js`) and the shots, and try the change
+   on a car or in the emulator. Say in the pull request how it was tested and on which car (iDrive version, model).
+2. **Follow the concept.** Everything looks like BMW's newest system, Operating System X, as the rest of Paget96
+   Garage does (see [BMW Operating System X on your iDrive 7](#bmw-operating-system-x-on-your-idrive-7) and
+   [How every app works](#how-every-app-works)): the same menu, tiles, colours, glow and motion, the shared parts of
+   `lib/` reused, never a look of its own.
+3. **Show screenshots.** Every change you can see comes with screenshots of each changed screen, before and after,
+   in both the dark and the light theme; a change to motion comes with a short recording.
+
+A pull request without these is not merged.
+
 ## Follow
 
 New apps, videos from the car and early builds show up here first:
