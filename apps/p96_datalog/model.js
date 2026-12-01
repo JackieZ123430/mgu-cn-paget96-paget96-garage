@@ -100,8 +100,25 @@ class Model {
 
     setting(k) {
         const v = this.settings && this.settings.get(k);
-        if ((v === undefined || v === null) && k === 'boostTarget' && this.isDemo()) { const c = E.demoCar(this.setting('demoCar')); if (c.boost && c.id !== 'b48') return Math.round((c.boost - 0.05) * 20) / 20; }
         return v === undefined || v === null ? DEFAULTS[k] : v;
+    }
+    /**
+     * The boost target the pages mark (F65): the setting when it is set (above 0), else the highest target the car's
+     * engine unit asked for so far (DID 4AB0), else the engine's own figure (a demo car's, 1.45 bar for a B48).
+     */
+    boostTarget() {
+        const set = Number(this.setting('boostTarget'));
+        if (set > 0) return set;
+        const now = this.v && this.v.boostTarget;
+        if (typeof now === 'number' && isFinite(now) && now > 0.2 && now < 4) this.targetSeen = Math.max(this.targetSeen || 0, now);
+        if (this.targetSeen) return Math.round(this.targetSeen * 100) / 100;
+        const c = this.isDemo() ? E.demoCar(this.setting('demoCar')) : this.car && this.car();
+        return c && c.boost && c.id !== 'b48' ? Math.round((c.boost - 0.05) * 20) / 20 : 1.45;
+    }
+    /** The boost ring's top: the Boost scale setting, else the engine's, grown to hold the target and the boost seen. */
+    boostTop() {
+        if (this.v && typeof this.v.boost === 'number') this.boostSeen = Math.max(this.boostSeen || 0, this.v.boost);
+        return E.limits(this.car(), (k) => this.setting(k), { boostTarget: this.boostTarget(), boost: this.boostSeen }).boostMax;
     }
     /** Demo data on (the setting, D26): never by itself. */
     isDemo() { return !!(this.o.demo && this.o.demo()); }
@@ -218,11 +235,15 @@ class Model {
 }
 const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
 
+/** Boost target steps: Auto (0), then 0.30 to 3.00 bar by 0.05. */
+const TARGET_STEPS = [0];
+for (let i = 6; i <= 60; i++) TARGET_STEPS.push(i / 20);
 /** The app's own settings (after the Display block), in the shape of app.json "settings". */
 const APP_ROWS = [
     { key: 'runLength', label: 'Run length', hint: 'The distance a run is timed over', type: 'choice', default: 402, options: [[201, '201 m'], [402, '402 m'], [804, '1/2 mile']] },
     E.LIMIT_ROWS.boostMax,
-    { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring', type: 'number', default: 1.45, min: 0.3, max: 3, step: 0.05, decimals: 2, unit: 'bar' },
+    // Auto (0): the car's own target, read from the engine unit (F65); a number set here wins
+    { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring; Auto: the car\'s own target', type: 'number', default: 0, steps: TARGET_STEPS, decimals: 2, unit: 'bar', zero: 'Auto' },
     { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar' },
     { key: 'units', label: 'Units', hint: 'Speed, pressure and temperature', type: 'choice', default: 'metric', options: [['metric', 'Metric'], ['imperial', 'Imperial']] },
 ];

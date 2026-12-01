@@ -60,7 +60,7 @@ const THRESH = {
     dp: [200, 300],             // mbar across the filter at full load
     coolant: [105, 110],
     oil: [125, 135],
-    gearbox: [105, 115],
+    gearbox: [110, 125],        // lib/engine.js TEMPS (F67: one gearbox limit in every app)
     torqueLoss: [0.04, 0.07],   // share lost pull to pull at the same revs
 };
 

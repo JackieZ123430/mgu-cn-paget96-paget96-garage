@@ -148,7 +148,7 @@ function trend(a, k) {
 }
 function pageNow(cv, m, t) {
     const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Date.now();
-    const target = m.setting('boostTarget'), boost = m.has('boost'), ring = boost || m.has('speed');
+    const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
     // the ring with room for its scale labels on both sides, so it touches neither the menu nor the cards
     const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr, right: L + 2 * (RP + rr) };
     if (!boost && ring) {
@@ -158,7 +158,7 @@ function pageNow(cv, m, t) {
     }
     if (boost) {
         UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, {
-            value: U.press(v.boost), min: U.press(-1) < 0 ? U.press(-1) : -1, max: U.press(E.limits(m.car(), (k) => m.setting(k)).boostMax), decimals: U.pressD,
+            value: U.press(v.boost), min: U.press(-1) < 0 ? U.press(-1) : -1, max: U.press(m.boostTop()), decimals: U.pressD,
             unit: U.pressU + ', target ' + fix(U.press(target), U.pressD), label: 'Boost', color: 'accent',
             scale: U.imp ? { step: 10, decimals: 0 } : { step: 0.5, decimals: 1 }, target: U.press(target), info: INFO.boost,
         });
@@ -438,9 +438,9 @@ function wastegateSamples(m) {
     const wg = column(last, 'wastegate');
     if (wg.some(isNum)) {
         const b = column(last, 'boost');
-        return { pairs: b.map((x, i) => [x, wg[i]]), from: 'last run', target: isNum(last.boostTarget) ? last.boostTarget : m.setting('boostTarget') };
+        return { pairs: b.map((x, i) => [x, wg[i]]), from: 'last run', target: isNum(last.boostTarget) ? last.boostTarget : m.boostTarget() };
     }
-    return { pairs: h.boost.map((x, i) => [x, h.wastegate[i]]), from: 'last minute', target: isNum(m.v.boostTarget) ? m.v.boostTarget : m.setting('boostTarget') };
+    return { pairs: h.boost.map((x, i) => [x, h.wastegate[i]]), from: 'last minute', target: isNum(m.v.boostTarget) ? m.v.boostTarget : m.boostTarget() };
 }
 
 /** The Wastegate card: the position now, closed / open in words, and when it opens and closes from the live data. */
@@ -474,7 +474,7 @@ function wastegateCard(cv, m, x, y, w, h) {
 function pageBoost(cv, m) {
     const v = m.v, U = units(m), h = m.h1, wg = m.has('wastegate'), n = wg ? 5 : 4;
     const ch = Math.round(UI.hh() * 0.46), last = m.log().last, gap = 16, cw = Math.floor((CW - (n - 1) * gap) / n);
-    const target = m.setting('boostTarget');
+    const target = m.boostTarget();
     const cards = [
         { label: m.has('boost2') ? 'Boost, bank 1' : 'Boost', value: U.press(v.boost), decimals: U.pressD, unit: U.pressU,
             sub: m.has('boost2') ? 'bank 2 ' + (isNum(v.boost2) ? fix(U.press(v.boost2), U.pressD) + ' ' + U.pressU : '--') : m.car().turbos === 2 ? 'two turbos, one manifold' : 'manifold minus outside', color: 'accent', history: h.boost.map(U.press), minSpan: U.pressSpan, info: INFO.boost },

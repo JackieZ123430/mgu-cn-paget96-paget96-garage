@@ -519,6 +519,11 @@ function care(cv, S, V, A, t) {
 }
 
 /* ---------- Cold start ---------- */
+/** The warm-up chart's top: 500 °C, or higher to hold the hottest value (a catalyst runs 620 to 800 °C, F68). */
+function warmTop(vals) {
+    const hi = (vals || []).reduce((m, v) => (typeof v === 'number' && v > m ? v : m), 0);
+    return Math.max(500, Math.ceil(hi / 100) * 100 + (hi % 100 > 60 ? 100 : 0));
+}
 function cold(cv, S, V, A, t) {
     const lw = UI.pw(1000), warm = S.warm || [], lo = M.lightOff(warm.map((p) => [p[0], p[1]]));
     const egtS = warm.map((p) => p[1]), clS = warm.map((p) => p[2]);
@@ -527,7 +532,7 @@ function cold(cv, S, V, A, t) {
     if (has(S, 'coolant')) series.push({ name: 'coolant', color: 'info', values: clS.length > 1 ? clS : [null, null] });
     const mins = warm.length ? Math.round(warm[warm.length - 1][0] / 60) : 5;
     const xl = ['start']; for (let k = 1; k <= mins; k++) xl.push(k + ' min');
-    UI.chart(cv, X0, TOP, lw, UI.hh(), series, { label: (S.warmWhen || 'Last cold start') + ': catalyst warm-up', info: info('warmup'), min: 0, max: 500, yTicks: 5, yUnit: '°C',
+    UI.chart(cv, X0, TOP, lw, UI.hh(), series, { label: (S.warmWhen || 'Last cold start') + ': catalyst warm-up', info: info('warmup'), min: 0, max: warmTop(egtS), yTicks: 5, yUnit: '°C',
         xLabels: xl, fill: false, legend: 'right',
         note: lo != null ? 'Catalyst working after ' + Math.floor(lo / 60) + ' min ' + (lo % 60) + ' s (about ' + M.LIGHT_OFF + ' °C). Until then the engine runs a bit richer and louder.' : 'Waiting for a cold start.' });
     const rx = X0 + lw + 14, rw = X1 - rx, offs = (S.lightOffs || []).map((s) => s / 60);

@@ -105,7 +105,7 @@ test('knock, misfires, exhaust, cooling, gearbox each found on their own', () =>
     const bn = new Bottleneck();
     let t = 0;
     for (let i = 0; i < 2; i++) {
-        t = pull(bn, t, 6, (s, k) => { s.knock = 5; s.misfires = Math.round(3 * k); s.egt = 980; s.dp = 320; s.coolant = 112; s.oil = 138; s.gearbox = 118; }) + 20000;
+        t = pull(bn, t, 6, (s, k) => { s.knock = 5; s.misfires = Math.round(3 * k); s.egt = 980; s.dp = 320; s.coolant = 112; s.oil = 138; s.gearbox = 128; }) + 20000;   // gearbox over 125 °C, the one limit (lib/engine.js TEMPS, F67)
     }
     const v = bn.verdict();
     ['knock', 'spark', 'exhaust', 'cooling', 'gearbox'].forEach((k) => assert.strictEqual(get(v, k).state, 'limit', k));

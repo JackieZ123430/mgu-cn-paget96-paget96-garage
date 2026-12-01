@@ -20,7 +20,8 @@
 
 /** The conditions, their units, the stepper (min, max, step) and the hysteresis each number gets. */
 const KINDS = {
-    rpm: { label: 'Engine speed', unit: 'rpm', min: 1000, max: 7000, step: 250, hyst: 500, def: 3000 },
+    rpm: { label: 'Engine speed', unit: 'rpm', min: 1000, max: 8000,   // up to an S58's and S63's 7 200 (F68)
+        step: 250, hyst: 500, def: 3000 },
     speed: { label: 'Speed', unit: 'km/h', min: 5, max: 250, step: 5, hyst: 10, def: 40 },
     load: { label: 'Load', unit: '%', min: 10, max: 100, step: 5, hyst: 10, def: 80 },
     gear: { label: 'Gear', unit: '', min: 1, max: 8, step: 1, hyst: 0, def: 3 },

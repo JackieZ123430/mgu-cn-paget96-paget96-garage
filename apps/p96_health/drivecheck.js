@@ -219,7 +219,8 @@ class DriveCheck {
     _mechanics(s, cond) {
         if (s.gearbox != null) {
             this.seen.gearbox = (this.seen.gearbox || 0) + 1;
-            if (this._held('gb', s.gearbox > 125, 2)) this._event('gearbox', 'gearbox', 0, 'the gearbox oil runs too hot (' + Math.round(s.gearbox) + ' °C): towing, the track, or its cooler', s.t, s.gearbox - 120, cond, '°C');
+            if (this._held('gb', s.gearbox > 125, 2))   // 125 °C: lib/engine.js TEMPS.gearbox.limit, the same in every app (F67)
+                this._event('gearbox', 'gearbox', 0, 'the gearbox oil runs too hot (' + Math.round(s.gearbox) + ' °C): towing, the track, or its cooler', s.t, s.gearbox - 120, cond, '°C');
         }
         const ty = nums(s.tyres);
         if (ty.length === 4) {

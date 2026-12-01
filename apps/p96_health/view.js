@@ -603,7 +603,7 @@ function engine(cv, S, V, A, t) {
     if (M.has(cp, 'vanos')) right.push({ label: 'VANOS', value: ev.vanosIn, decimals: 1, unit: '° crank', sub: ev.vanosEx == null ? 'intake camshaft' : 'intake; exhaust ' + ev.vanosEx.toFixed(1) + ' °', color: 'ok', info: 'vanos' });
     if (M.has(cp, 'lambda')) right.push({ label: 'Lambda', value: ev.lambda, decimals: 3, unit: 'ratio', sub: ev.lambda == null ? 'not read yet' : p.diesel ? 'lean, as a diesel runs' : Math.abs(ev.lambda - 1) < 0.03 ? 'right at 1: clean burn' : ev.lambda < 1 ? 'rich: more fuel (full load, cooling)' : 'lean', color: 'ok', info: 'lambda' });
     const railOnly = M.has(cp, 'rail') && right.length === 0;
-    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', value: ev.rail, decimals: 0, unit: 'bar', sub: 'normal ' + p.rail[0] + ' to ' + p.rail[1] + ' bar', color: 'ok', info: 'rail' });
+    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', value: ev.rail, decimals: 0, unit: 'bar', sub: 'normal ' + E.railRange(p, ev.rail)[0] + ' to ' + E.railRange(p, ev.rail)[1] + ' bar', color: 'ok', info: 'rail' });
     const hasRight = right.length || railOnly;
     if (!views.length && !hasRight) {
         // the engine unit has not answered yet: say so, never a blank page (owner 2026-11-27 12:01: it did nothing on tap)
@@ -679,10 +679,10 @@ function engine(cv, S, V, A, t) {
     }
     if (railOnly) {
         UI.card(cv, rx, TOP, rw, UI.hh(), 'Fuel rail pressure', { info: info('rail') });
-        const railTop = E.limits(p, (k) => S.values && S.values[k]).rail;
+        const railTop = E.limits(p, (k) => S.values && S.values[k], { rail: ev.rail }).rail, diesel = p.diesel || E.railRange(p, ev.rail) === E.RAIL.diesel;
         UI.ring(cv, rx + rw / 2, TOP + 210, 110, { value: ev.rail, min: 0, max: railTop, decimals: 0, unit: 'bar', color: 'ok',
             scale: { step: p.diesel ? 500 : 50 } });
-        cv.text(p.diesel ? 'common rail: scale to ' + railTop + ' bar' : 'direct injection: scale to ' + railTop + ' bar', rx + rw / 2, TOP + 378, 15, C.dim, { align: 'center', literal: true });
+        cv.text(diesel ? 'common rail: scale to ' + railTop + ' bar' : 'direct injection: scale to ' + railTop + ' bar', rx + rw / 2, TOP + 378, 15, C.dim, { align: 'center', literal: true });
         return;
     }
     if (!right.length) return;

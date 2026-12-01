@@ -80,7 +80,8 @@ function hm(min) {
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
 function iceColour(t) { const r = M.iceRisk(t); return !r ? 'dim' : r.level === 'none' ? 'ok' : 'info'; }
-function voltColour(v) { return !isNum(v) ? 'dim' : v >= 12.4 ? 'ok' : v >= 12.2 ? 'warm' : 'bad'; }
+/** The 12 V battery's colour by lib/engine.js batteryLevel, the same levels as Health (F69). */
+function voltColour(v) { return E.batteryLevel(v) || 'dim'; }
 
 /* ---------- head: the menu that fades on the Clock page ---------- */
 
@@ -198,7 +199,7 @@ function glanceCards(v) {
     }
     if (v.has('volts')) {
         out.push({ kind: 'stat', g: { label: '12 V battery', value: v.volts, decimals: 1, unit: 'V', color: voltColour(v.volts),
-            sub: (v.volts >= 12.4 ? 'healthy' : v.volts >= 12.2 ? 'getting low' : 'low, charge it') + (v.has('charge') ? ', charge ' + f(v.charge) + ' %' : ''),
+            sub: ({ ok: 'healthy', warm: 'getting low', bad: 'low, charge it' }[E.batteryLevel(v.volts)] || '') + (v.has('charge') ? ', charge ' + f(v.charge) + ' %' : ''),
             history: v.voltsHist, minSpan: 2, spanLabel: '-10 min', seq: v.histSeq, slots: 60, every: 10000, info: INFO.battery } });
     } else if (v.has('charge')) {
         out.push({ kind: 'stat', g: { label: '12 V battery', value: v.charge, unit: '%', sub: 'the car\'s own charge figure', color: v.charge >= 70 ? 'ok' : 'warm', info: INFO.battery } });

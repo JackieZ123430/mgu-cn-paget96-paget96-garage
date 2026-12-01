@@ -71,8 +71,13 @@ const REGEN_GAP = 2 * MIN;
  * sootAfter, peak, km, cut }.
  */
 class Regen {
-    constructor(history) {
+    /**
+     * figures: lib/engine.js filterFigures of this car's filter ({ hot, cool }), or a function giving them (the engine
+     * is known only after the car answered); a DPF's regeneration ends lower than an OPF's (F68).
+     */
+    constructor(history, figures) {
         this.history = history || [];
+        this.figures = figures || null;
         this.cur = null;            // the regeneration under way
         this.recent = [];           // [t, soot] of the last 5 minutes
         this.last = 0;
@@ -83,11 +88,13 @@ class Regen {
         this.last = t;
         if (v.load != null) this.loadNow = v.load;
         if (v.soot == null || v.pfTemp == null) return this.cur;
+        const fg = (typeof this.figures === 'function' ? this.figures() : this.figures) || {};
+        this.hot = fg.hot || REGEN_HOT; this.cool = fg.cool || REGEN_COOL;
         this.recent.push([t, v.soot, v.load]);
         while (this.recent.length && t - this.recent[0][0] > 5 * MIN) this.recent.shift();
         const hi = this.recent.reduce((m, s) => (s[1] >= m[1] ? s : m), this.recent[0]);     // the latest time at the high
         if (!this.cur) {
-            if (v.pfTemp >= REGEN_HOT && hi[1] - v.soot >= REGEN_DROP) {
+            if (v.pfTemp >= this.hot && hi[1] - v.soot >= REGEN_DROP) {
                 this.cur = { start: hi[0], sootBefore: hi[1], loadBefore: hi[2] != null ? hi[2] : v.load, peak: v.pfTemp, km: v.km, low: v.soot, lowAt: t };
             }
             return this.cur;
@@ -96,7 +103,7 @@ class Regen {
         c.peak = Math.max(c.peak, v.pfTemp);
         c.now = v.soot; c.load = v.load; c.temp = v.pfTemp;
         if (v.soot < c.low - 0.02) { c.low = v.soot; c.lowAt = t; }
-        if (v.pfTemp < REGEN_COOL || t - c.lowAt > 3 * MIN) this._end(t, false);
+        if (v.pfTemp < this.cool || t - c.lowAt > 3 * MIN) this._end(t, false);
         return this.cur;
     }
     _end(t, gap) {

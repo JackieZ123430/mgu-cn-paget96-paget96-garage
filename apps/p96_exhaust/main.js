@@ -181,7 +181,8 @@ mgu.run({
         }
         const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad'], SLOW = ['ash', 'exVanos', 'catO2'];
         let slowAt = 0;
-        const regen = new M.Regen(P.regens);
+        let engineNow = null;            // the engine of the last frame: the regeneration's temperatures follow its filter
+        const regen = new M.Regen(P.regens, () => E.filterFigures(engineNow));
         async function readLoop() {
             if (reading) return;
             reading = true;
@@ -375,6 +376,7 @@ mgu.run({
                     flapLog: P.flapLog, flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }
             if (!S.engine) S.engine = M.engineFor(engineFacts(), S.caps, S.setup);
+            engineNow = S.engine;
             S.fig = E.filterFigures(S.engine);
             S.until = M.untilNext(S.v.load, S.loadsKm, S.fig.mark);
             S.mark = S.fig.mark;

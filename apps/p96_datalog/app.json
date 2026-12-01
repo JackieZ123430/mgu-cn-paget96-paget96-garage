@@ -407,8 +407,9 @@
       "label": "Boost target",
       "type": "number",
       "unit": "bar",
-      "default": 1.45,
+      "default": 0,
       "steps": [
+        0,
         0.3,
         0.35,
         0.4,
@@ -464,7 +465,8 @@
         2.9,
         2.95,
         3.0
-      ]
+      ],
+      "zero": "Auto"
     },
     {
       "key": "tyreTarget",
