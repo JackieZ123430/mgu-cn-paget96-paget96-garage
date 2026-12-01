@@ -397,7 +397,7 @@ function groupsFor(caps, p) {
     // every page straight in the menu, no group and no More (owner 2026-12-01 22:44: "sve ide na menu")
     const one = (q) => g(q[1], [q], q[2]);
     return [
-        [HOME, 'Home', 'home'], [1, 'Rules', 'rules'], [2, 'Log', 'log'], [3, filter, 'filter'], [4, 'Care', 'wrench'], [5, 'Cold start', 'snow'],
+        [HOME, 'Home', 'home'], [3, filter, 'filter'], [4, 'Care', 'wrench'], [5, 'Cold start', 'snow'],
         [6, 'Sound', 'sound'], [7, 'Better sound', 'tune'], [0, 'Exhaust path', 'pipe'], [8, 'History', 'chart'], [9, 'Setup', 'settings'],
     ].map(one).filter((x) => x.pages.length);
 }

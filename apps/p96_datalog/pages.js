@@ -253,7 +253,7 @@ function pageCockpit(cv, m, t) {
         tiles.push({ art: UI.TILE_ART.altitude, value: now, unit: ' m', left: [alts.length ? Math.round(Math.min.apply(null, alts)) : null, 'min'],
             right: [alts.length ? Math.round(Math.max.apply(null, alts)) : null, 'max'], caption: 'from the air pressure', key: 'alt' });
     }
-    if (m.has('pedal')) tiles.push({ art: UI.TILE_ART.pedal, value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', key: 'pedal' });
+    if (m.has('pedal')) tiles.push({ art: UI.TILE_ART.pedal, artValue: v.pedal, value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', key: 'pedal' });
     if (m.has('steer')) tiles.push({ art: UI.TILE_ART.steer, artValue: v.steer, value: isNum(v.steer) ? Math.round(v.steer) : null, unit: '°', caption: 'steering wheel', key: 'steer' });
     if (m.has('boost')) tiles.push({ icon: 'gauge', value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', key: 'boost', go: () => { m.ui.page = 'Boost'; } });
     if (m.has('coolant')) tiles.push({ icon: 'temp', value: U.temp(v.coolant), unit: U.tempU, caption: 'coolant', key: 'cool', go: () => { m.ui.page = 'Temps'; } });

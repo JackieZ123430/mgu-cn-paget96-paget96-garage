@@ -236,24 +236,44 @@ function ellipse(cx, cy, rx, ry) {
  * open, by both; Auto, by the engine: one pipe at low revs, both once the revs are up (where the flap opens by rule),
  * more and faster with the revs. Soft puffs that grow, drift out and fade.
  */
+const SMOKE = { flap: 0, other: 0, t: null };
 function exhaustSmoke(cv, car, shown, rpm, t) {
     if (!car || !car.at) return;
-    const ex = car.at('exhaust'), hl = car.at('RL'), hr = car.at('RR');
-    if (!ex || !hl || !hr) return;
+    // the pipes from the render (tipL, tipR); an older pack: from the wheels, roughly
+    let pf = car.at('tipL'), po = car.at('tipR');
+    if (!pf || !po) {
+        const ex = car.at('exhaust'), hl = car.at('RL'), hr = car.at('RR');
+        if (!ex || !hl || !hr) return;
+        pf = { x: ex.x + (hl.x - ex.x) * 0.62, y: ex.y + 6 }; po = { x: ex.x + (hr.x - ex.x) * 0.62, y: ex.y + 6 };
+    }
     const r = Math.max(0, Math.min(1, ((rpm || 900) - 700) / 5000));
-    const both = shown === 'OPEN' || (shown !== 'CLOSED' && (rpm || 0) > 3000);
-    const tips = [[ex.x + (hr.x - ex.x) * 0.62, ex.y + 6]];
-    if (both) tips.push([ex.x + (hl.x - ex.x) * 0.62, ex.y + 6]);
-    const n = 9, speed = 0.35 + r * 0.9, amt = 0.35 + r * 0.65;
-    tips.forEach((tp, j) => {
-        const dir = j ? -1 : 1;
+    // the flap's pipe carries gas when the flap is open (by hand, or by a rule, or the car's own above 3 000 rpm);
+    // the other pipe always. A flap that moves fades its smoke in or out over about a second, as a real one swings
+    const open = shown === 'OPEN' || (shown !== 'CLOSED' && (rpm || 0) > 3000);
+    const dt = SMOKE.t == null ? 0 : Math.max(0, Math.min(0.2, t - SMOKE.t));
+    SMOKE.t = t;
+    SMOKE.flap += ((open ? 1 : 0) - SMOKE.flap) * Math.min(1, dt * 2.2);
+    SMOKE.other += (1 - SMOKE.other) * Math.min(1, dt * 2.2);
+    const speed = 0.3 + r * 0.8, amt = 0.55 + r * 0.45, n = 14;
+    const puffs = (tp, level, dir, seed) => {
+        if (level < 0.02) return;
         for (let i = 0; i < n; i++) {
-            const p = (t * speed + i / n + j * 0.37) % 1, a = Math.sin(Math.PI * p) * 0.22 * amt;
+            const p = (t * speed + i / n + seed) % 1, life = Math.sin(Math.PI * Math.min(1, p * 1.15));
+            const a = life * (1 - p * 0.6) * 0.55 * amt * level;
             if (a < 0.01) continue;
-            const wob = Math.sin(t * 2.1 + i * 1.7) * 4 * p;
-            cv.circle(tp[0] + dir * p * 18 + wob, tp[1] + p * 10 - p * p * 16, 3 + p * 13 * (0.7 + r * 0.5), [224, 232, 240, Math.round(255 * a)]);
+            const wob = Math.sin(t * 1.7 + i * 2.3 + seed * 9) * 6 * p;
+            const x = tp.x + dir * p * 34 + wob, y = tp.y + 2 + p * 16 - p * p * 34, rad = 5 + p * 26 * (0.75 + r * 0.5);
+            cv.circle(x, y, rad * 1.35, [205, 214, 224, Math.round(255 * a * 0.35)]);
+            cv.circle(x, y, rad, [228, 234, 242, Math.round(255 * a * 0.6)]);
+            cv.circle(x - rad * 0.2, y - rad * 0.2, rad * 0.55, [245, 248, 252, Math.round(255 * a * 0.5)]);
         }
-    });
+    };
+    puffs(po, SMOKE.other, po.x >= pf.x ? 1 : -1, 0);
+    puffs(pf, SMOKE.flap, pf.x > po.x ? 1 : -1, 0.37);
+    // the flap's pipe ringed in its state's colour (open green, shut amber); the other pipe is a plain pipe
+    const col = SMOKE.flap > 0.5 ? C.green : C.amber, hx = (c) => { const v = parseInt(String(c).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const cc = hx(col);
+    [[9, 0.18], [5.5, 0.35]].forEach((q) => cv.circle(pf.x, pf.y, q[0], cc.concat([Math.round(255 * q[1])])));
 }
 /* ---------- Home: the page the app opens on ---------- */
 /**
@@ -277,18 +297,15 @@ function home(cv, S, V, A, t) {
     UI.fitText(cv, why + (vw && vw.simulated ? ', simulated' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
     UI.infoTarget(cv, X0, TOP, 520, wy + ws + 12 - TOP, info('flapCard'));
     // the reason line opens the rules
-    if (cv.target && f.mode === 'AUTO') cv.target(X0, wy + ws + 14, 480, 28, () => A.tab(1), 'go|rules', 8);
     // the car, from behind and a little to the side, right of the words: the same rendered G20 as in every app
     // (owner 2026-12-01 20:01: "ovo isto model auta"); its tail pipes lit in the flap's colour, green open, amber shut
     const cw = X1 - X0 - 540;
     if (cw > 260) {
-        const fs2 = flapShown(S), tip = fs2 === 'OPEN' ? C.green : fs2 === 'CLOSED' ? C.amber : null;
-        const hx = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-        const tipC = tip ? hx(tip).concat([fs2 === 'OPEN' ? 0.6 + 0.25 * Math.sin(t * 3) : 0.45]) : null;
+        const fs2 = flapShown(S);
         const box = { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 };
         carBox.box = box;
         const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 14, pitch: 70 },
-            { tips: tipC });
+            {});
         exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
@@ -301,8 +318,20 @@ function home(cv, S, V, A, t) {
     if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad'), go: () => A.tab(3) });
     else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad'), go: () => A.tab(3) });
     if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
-    const vy = fy + (big ? 56 : 36), vh = TOP + H - vy;
+    // the values, then the rules under them (owner 2026-12-01 22:53: the rules on Home, not a page of the menu)
+    const vy = fy + (big ? 56 : 36), hasRules = has(S, 'flap'), vh = hasRules ? Math.min(TOP + H - vy, 118) : TOP + H - vy;
     if (vh > 40) UI.values(cv, X0, vy, X1 - X0, vh, tiles);
+    if (hasRules && TOP + H - (vy + vh + 14) >= 100) {
+        // a heading for each, so a driver sees both are here: the rules (left) and the flap's log (right, with its
+        // newest change; tapped, the log opens a level down and the < comes back to Home)
+        const hy = vy + vh + 12, last = (S.flapLog || [])[0];
+        cv.text('Rules', X0, hy + 18, 18, C.sub, { font: 'label', literal: true });
+        const lt = 'Flap log' + (last ? ': ' + M.clock(last.t) + ' ' + actionWord(last.action).toLowerCase() + (last.rule || last.reason ? ', ' + (last.rule || last.reason) : '') : ''), lw2 = cv.textWidth(lt, 17, { font: 'label' });
+        cv.text(lt, X1 - 26, hy + 18, 17, C.accent, { font: 'label', align: 'right', literal: true });
+        cv.stroke([[X1 - 16, hy + 8], [X1 - 9, hy + 13], [X1 - 16, hy + 18]], 2.2, C.accent);
+        if (cv.target) cv.target(X1 - lw2 - 40, hy - 6, lw2 + 44, 36, () => { V.logFromHome = true; A.tab(2); }, 'go|flaplog', 8);
+        rulesCard(cv, S, V, A, X0, X1 - X0, hy + 30, TOP + H - (hy + 30));
+    }
 }
 
 /* ---------- Flap ---------- */
@@ -317,9 +346,9 @@ const KIND_ICON = { rpm: 'gauge', speed: 'gauge', load: 'gauge', gear: 'engine',
  * it does, a switch, and a square button that opens it; the rule holding now lit. "Add a rule" last, as an outlined
  * tile. More rules than fit page with an up and a down button.
  */
-function rulesCard(cv, S, V, A, x, w) {
-    const H = UI.hh(), list = S.rules || [], active = S.active || {};
-    const th = 70, gy = 12, gx = 18, cols = w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
+function rulesCard(cv, S, V, A, x, w, top, hgt) {
+    const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
+    const onHome = top != null, th = onHome ? 62 : 70, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
     const rowsAll = Math.max(1, Math.floor((H + gy) / (th + gy)));
     const paged = list.length + 1 > rowsAll * cols, rowsN = paged ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
     const per = Math.max(1, rowsN * cols - 1), first = Math.max(0, Math.min(V.ruleFirst || 0, Math.max(0, list.length - per)));
@@ -394,6 +423,8 @@ function ruleDialog(S, V, A, index) {
 
 /* ---------- Flap log ---------- */
 function flapLog(cv, S, V, A, t) {
+    // opened from Home (it is not in the menu): a level down, the < goes back to Home
+    if (UI.setUp) UI.setUp(() => { V.logFromHome = false; A.tab(M.HOME); }, 'Flap log');
     const lw = UI.pw(620), wk = M.flapWeek(S.flapWeekLog || S.flapLog, S.at);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'This week', { info: info('week') });
     const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', C.dim, 'Car decides']];
