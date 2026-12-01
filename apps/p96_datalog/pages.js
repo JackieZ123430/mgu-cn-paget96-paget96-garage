@@ -41,6 +41,7 @@ function tabsFor(m) {
         Tyres: () => m.has('tyres'), Boost: () => m.has('boost'),
         Temps: () => ['oil', 'coolant', 'gearbox', 'intake', 'charge', 'egt'].some((k) => m.has(k)),
         Bottleneck: () => m.has('torque') || m.has('boost'),
+        Cockpit: () => ['tyres', 'kPa', 'pedal', 'boost'].some((k) => m.has(k)),
     };
     return TABS.filter((n) => !need[n] || need[n]());
 }
