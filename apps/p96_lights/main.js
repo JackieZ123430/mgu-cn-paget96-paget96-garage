@@ -90,7 +90,7 @@ mgu.run({
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
         const listOf = (g) => PF.inGroup(g, store);
         let presets = listOf('Party');
-        const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: false, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
+        const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: true, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
             flash: { pattern: 'both', rate: 'normal' }, playAt: null };
 
         const sendScene = () => { if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(V.scene); } }); };
@@ -226,7 +226,8 @@ mgu.run({
             },
             codingPage: (d) => { if (CV.codes) CV.page = Math.max(0, Math.min(CV.codes.length - 1, CV.page + d)); },
             codingClose: () => { if (CV.codes) CV.codes = null; else { st.page = 'main'; } },
-            live: () => { V.live.on = !V.live.on; V.live.rows = []; V.live.note = null; if (V.live.on) readLive().catch(() => {}); },
+            // the lamps are read live whenever the Outside page is open, never a choice (owner 2026-12-01 22:16: "uvek pravo stanje")
+            live: () => { V.live.on = true; readLive().catch(() => {}); },
             pause: () => {
                 const p = presets[V.preset];
                 V.paused = V.playAt != null ? Math.floor((now() - V.playAt) / PF.msOf(p, store)) % PF.BEATS : 0;

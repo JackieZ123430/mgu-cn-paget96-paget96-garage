@@ -72,7 +72,7 @@ const INFO = {
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
         text: 'The car\'s own high beam, each flash under 150 ms and switched off by the car itself. For a show on private ground, never on a public road. Stops after 30 s, when the car moves, or with Stop all.' },
     live: { label: 'Lamps now', title: 'Which output is lit, and how bright', draw: null,
-        text: 'Read live from the headlight units and the body controller every second or so, reads only: each LED channel of the headlights with its brightness in % (PWM), and the body controller\'s lamp outputs that are on.\n\nSwitch the lights with the car\'s own switch and watch which one changes.' },
+        text: 'Always read live from the headlight units and the body controller while this page is open, every second or so, reads only: each LED channel of the headlights with its brightness in % (PWM), and the body controller\'s lamp outputs that are on.\n\nSwitch the lights with the car\'s own switch and watch which one changes.' },
     outside: { label: 'Outside lights', title: 'The car\'s own light settings', draw: null,
         text: 'These are settings in the body controller\'s coding, not something the app switches for a moment: both rear fog lights (one is the European rule), how often the indicator flashes on a tap, the lights fully off, and the rear lights with the daytime lights.\n\nLights reads them from your car first. Writing them comes after that, each with a full backup of the coding, a read back and a one-tap undo.' },
 };
@@ -332,8 +332,7 @@ function pageOutside(cv, v, st, t, act) {
             .forEach((ln, i) => cv.text(ln, x, T + UI.hh() - 82 + i * 18, 14, C.amber, lit));
     } else {
         const live = v.live || {}, rows = (live.rows || []).slice(0, 8);
-        if (!live.on) cv.text('Read the lamp outputs live, then switch the lights with the car\'s own switch', x + 4, T + 90, 16, C.sub, lit);
-        else if (!rows.length) cv.text(live.note || 'Reading...', x + 4, T + 90, 16, C.sub, lit);
+        if (!rows.length) cv.text(live.note || 'Reading...', x + 4, T + 90, 16, C.sub, lit);
         rows.forEach((r, i) => {
             const y = T + 80 + i * 34;
             if (i) cv.fillRect(x, y - 24, w, 1, C.line);
@@ -342,7 +341,6 @@ function pageOutside(cv, v, st, t, act) {
         });
     }
     const by = T + UI.hh() - 50;
-    UI.button(cv, x, by, v.live && v.live.on ? 'Stop reading' : 'Read live', () => { act.live(); act.outTab(1); }, { key: 'llive', filled: !(v.live && v.live.on) });
     const cw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
     UI.button(cv, x + w - cw, by, 'Read coding', act.coding, { key: 'lcoding' });
 }

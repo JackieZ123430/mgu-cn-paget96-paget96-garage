@@ -211,9 +211,9 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
     };
     const base = { seats: { DR: 3, PS: 0 }, drives: new M.Drives() };
     const off = drawn(Object.assign({ wheel: false, has: (k) => k === 'seats' || k === 'wheel' }, base));
-    assert.ok(off.some((d) => d[0] === 'wheel' && d[1] !== '#ff8028'), 'grey wheel when off');
+    assert.ok(off.some((d) => d[0] === 'wheel' && d[1] !== require('../lib/ui').C.orange), 'grey wheel when off');
     const on = drawn(Object.assign({ wheel: true, has: (k) => k === 'seats' || k === 'wheel' }, base));
-    assert.ok(on.some((d) => d[0] === 'wheel' && d[1] === '#ff8028'), 'orange wheel when on');
+    assert.ok(on.some((d) => d[0] === 'wheel' && d[1] === require('../lib/ui').C.orange), 'orange wheel when on');
     const lvl = drawn(Object.assign({ wheel: true, wheelLevel: 2, has: (k) => k === 'seats' || k === 'wheel' || k === 'wheelLevel' }, base));
     assert.ok(lvl.some((d) => d[0] === 'wheel 2'), 'its level');
     const none = drawn(Object.assign({ has: (k) => k === 'seats' }, base));
