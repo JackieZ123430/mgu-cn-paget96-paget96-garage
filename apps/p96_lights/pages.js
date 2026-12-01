@@ -125,19 +125,10 @@ function gateLine(v, what) {
 
 /* ---------- Ambient ---------- */
 
-/** The controller's way to turn the car: round either way, leaning back, straight above (each held 10 s). */
-function turnButtons(cv, act) {
-    [['<', -1, 0], ['>', 1, 0], ['tilt', 0, 1], ['top', 0, -1]].forEach((b, i) => {
-        const bx = L + 24 + i * 58, by = T + UI.hh() - 104, w = b[0].length > 1 ? 52 : 44;
-        cv.roundRect(bx, by, w, 40, 20, '#2a2d34');
-        cv.text(b[0], bx + w / 2, by + 26, b[0].length > 1 ? 13 : 20, C.accent, { font: 'bold', align: 'center', literal: true });
-        if (cv.target) cv.target(bx - 4, by - 6, w + 8, 52, () => act.turn(b[1], b[2]), 'lturn|' + i, 20);
-    });
-    cv.text('Drag with a finger to turn it', L + UI.pw(640) - 24, T + UI.hh() - 78, 13, C.dim, { align: 'right', literal: true });
-}
-
 /** Where the turnable car is drawn on the Ambient page (main.js takes a finger there). */
-function viewBox() { return { x: L + 70, y: T + 66, w: 640 - 140, h: UI.hh() - 176 }; }
+// centred in the card as wide as it is drawn (UI.pw), not in a fixed 640: the car stood right of the middle
+// (owner, 2026-12-01 19:15); the turn buttons are gone, a finger turns it, so it takes their height too
+function viewBox() { const lw = UI.pw(640); return { x: L + 40, y: T + 70, w: lw - 80, h: UI.hh() - 130 }; }
 
 function pageAmbient(cv, v, st, t, act) {
     const lw = UI.pw(640), s = (v.ambient && v.ambient.scene) || {}, up = s.upper || { rgb: COLOURS[4][1], bright: 70 };
@@ -156,7 +147,6 @@ function pageAmbient(cv, v, st, t, act) {
     };
     const view = v.view || { pitch: 0, roll: 0 };
     drawCarView(cv, t, viewBox(), shown, colourOf, view);
-    turnButtons(cv, act);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
     cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
@@ -226,7 +216,6 @@ function pageParty(cv, v, st, t, act) {
         drawCarView(cv, t, viewBox(), cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
             Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, flow: w, lampCol: LAMP_COL }));
     } else drawCarView(cv, t, viewBox(), cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { exterior: true, lamps: on }));
-    turnButtons(cv, act);
     // the beats under the car: the one playing now lit
     const bw = (lw - 40) / PF.BEATS;
     for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? '#4a4f58' : '#2a2d34');
