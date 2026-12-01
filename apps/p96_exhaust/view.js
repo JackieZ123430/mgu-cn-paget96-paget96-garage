@@ -24,8 +24,7 @@ const F = require('./flap');
 const T = require('./texts');
 const ART = require('./art');
 const E = need('./garage_engine', '../../lib/engine');
-// big enough to read from the seat (owner 2026-11-27 22:20): this app lays out on 1067 px, drawn 1.5 times bigger
-UI.setZoom(1.5);
+// the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
