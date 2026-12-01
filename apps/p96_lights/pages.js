@@ -161,7 +161,7 @@ function pageAmbient(cv, v, st, t, act) {
     const g = gateLine(v, 'ambient');
     cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     // what the car's own menu says now, and which lights the body controller has (read from the car)
-    const carSet = v.carAmbient != null ? 'In the car now: colour ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
+    const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
     if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;

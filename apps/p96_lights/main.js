@@ -44,7 +44,15 @@ mgu.run({
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)
         let carAmbient = null;
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
-            statusAmbientLightInteriorColour: (v) => { carAmbient = typeof v === 'number' ? v : v && typeof v === 'object' ? (v.colour != null ? v.colour : JSON.stringify(v).slice(0, 24)) : v; },
+            // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
+            // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
+            statusAmbientLightInteriorColour: (v) => {
+                const num = (x) => (typeof x === 'number' && x >= 0 && x < 4095 ? x : null);
+                if (typeof v === 'number') { carAmbient = num(v) == null ? null : 'hue ' + v; return; }
+                if (!v || typeof v !== 'object') { carAmbient = null; return; }
+                const h = num(v.statusHueInteriorLight) != null ? v.statusHueInteriorLight : num(v.colour);
+                carAmbient = h == null ? null : 'hue ' + h;
+            },
         }, log).catch(() => {});
 
         /* ---------- the body controller, only once armed ---------- */

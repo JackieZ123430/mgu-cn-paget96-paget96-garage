@@ -283,10 +283,12 @@ ART.rail = function (cv, x, y, w, h, t) {
 /** Drive check: a value and its target over a drive; they move together, three times the value leaves it (red), the
  *  third time makes it a finding. */
 ART.driveCheck = function (cv, x, y, w, h, t) {
-    const px = x + 40, pw = w - 80, top = y + 30, ph = h - 110, n = 90, sh = (t * 0.25) % 1;
-    const out = (f) => [0.22, 0.52, 0.8].some((c) => Math.abs(f - c) < 0.04);
+    const px = x + 40, pw = w - 80, top = y + 30, ph = h - 110, n = 120, sh = (t * 0.25) % 1;
+    // each time out of step is a smooth dip, never a step: the car's renderer drew the steps as a jagged double line
+    // with hatching (owner photo, 2026-12-01 15:44: "grafikon je sjeban")
+    const out = (f) => [0.22, 0.52, 0.8].reduce((a, c) => a + 0.22 * Math.exp(-Math.pow((f - c) / 0.035, 2)), 0);
     const want = (f) => 0.5 + 0.3 * Math.sin(f * 9 + sh * 6.283), tgt = [], act = [];
-    for (let i = 0; i <= n; i++) { const f = i / n; tgt.push([px + f * pw, top + ph * (1 - want(f))]); act.push([px + f * pw, top + ph * (1 - want(f) + (out(f) ? 0.22 : 0.02 * Math.sin(f * 40)))]); }
+    for (let i = 0; i <= n; i++) { const f = i / n; tgt.push([px + f * pw, top + ph * (1 - want(f))]); act.push([px + f * pw, top + ph * (1 - want(f) + out(f) + 0.012 * Math.sin(f * 40))]); }
     UI.curve(cv, tgt, 2, [150, 158, 170, 200]);
     UI.curve(cv, act, 3, C.green);
     [0.22, 0.52, 0.8].forEach((c, k) => { const xx = px + c * pw; cv.circle(xx, top + ph * (1 - want(c) + 0.22), 9, [255, 70, 60, 120]); cv.text(String(k + 1), xx, top + ph * (1 - want(c) + 0.22) - 14, 14, C.red, { font: 'bold', align: 'center', literal: true }); });
