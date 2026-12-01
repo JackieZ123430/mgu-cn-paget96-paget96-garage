@@ -37,7 +37,7 @@ check('component.json: a needed, removable tool for iDrive 7 (owner 2026-11-26 2
     assert.ok(/^\d+\.\d+\.\d+$/.test(comp.version));
     assert.strictEqual(comp.optional, false);
     assert.strictEqual(comp.uninstallable, true);
-    assert.deepStrictEqual(comp.mguHmi, ['ID7']);
+    assert.deepStrictEqual(comp.mguHmi, ['ID7', 'ID8']);
     comp.files.forEach((f) => assert.ok(fs.existsSync(path.join(PRE, f.path)), f.path));
     comp.units.forEach((u) => assert.ok(fs.existsSync(path.join(PRE, u.name)), u.name));
     assert.strictEqual((fs.statSync(path.join(PRE, 'p96-renderd')).mode & 0o111) !== 0, true, 'binary executable in git');

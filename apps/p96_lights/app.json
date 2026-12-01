@@ -6,9 +6,7 @@
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
-  "mguHmi": [
-    "ID7"
-  ],
+  "mguHmi": ["ID7", "ID8"],
   "requires": {
     "p96-renderd": "0.2.0",
     "idrive7-renderd": "2.1.18",

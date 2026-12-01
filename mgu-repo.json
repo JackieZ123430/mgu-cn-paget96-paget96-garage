@@ -4,9 +4,7 @@
     "path": "apps/*",
     "manifest": "app.json",
     "icon": "icon.png",
-    "mguHmi": [
-      "ID7"
-    ],
+    "mguHmi": ["ID7", "ID8"],
     "build": {
       "python": "tools/build.py",
       "args": [
@@ -38,9 +36,7 @@
       "description": "The GPU renderer of Paget96 Garage. Needed for every Garage app to work well: full screen, touch on every button, smooth 60 fps. Installed with any Garage app.",
       "optional": false,
       "uninstallable": true,
-      "mguHmi": [
-        "ID7"
-      ]
+      "mguHmi": ["ID7", "ID8"]
     }
   ]
 }
