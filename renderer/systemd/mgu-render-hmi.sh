@@ -27,7 +27,6 @@ if [ "${1:-}" = --build ]; then BUILD=1; shift; fi
 DIR=${1:-$(dirname "$0")}
 OUT=${2:-$(dirname "$DIR")/hmi}
 STATUS=$(dirname "$OUT")/status.json
-LOCAL_CONF=${MGU_RENDER_LOCAL_CONF:-$(dirname "$OUT")/mgu-render.local.conf}
 HMI=${MGU_RENDER_HMI:-/usr/bin/HmiMain3D}
 WIDGETS=${MGU_RENDER_WIDGETS:-/mnt/dataro/data/hmi/bmw/widget}
 RUN=${MGU_RENDER_RUN:-/run/mgu-render/hmi-widget}
@@ -35,12 +34,6 @@ MARKER=${MGU_RENDER_MARKER:-/run/mgu-render/hmi-template}
 NODE=${MGU_RENDER_NODE:-node}
 LIMIT=${MGU_RENDER_LIMIT:-120}
 
-# conf KEY PATTERN: KEY's value in mgu-render.conf, then in this unit's local file (the later wins), matching PATTERN;
-# blank when neither sets it. Whitespace is dropped. (mgu-store PR 412)
-conf() {
-	{ cat "$DIR/mgu-render.conf"; echo; cat "$LOCAL_CONF"; } 2>/dev/null |
-		sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\($2\).*/\1/p" | tail -n 1 | tr -d '[:space:]'
-}
 # A JSON string's contents: control characters dropped, \ and " escaped, at most 200 characters.
 json() { printf '%s' "$1" | tr -d '\000-\037' | cut -c1-200 | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 # status STATE REASON RETRY
@@ -62,13 +55,10 @@ if [ ! -e "$HMI" ]; then
 	[ -z "$BUILD" ] || rm -f "$STATUS"
 	exit 0
 fi
-id=$(conf embed_surface_id '[0-9A-Fa-fx]*')
+id=$(sed -n 's/^[[:space:]]*embed_surface_id[[:space:]]*=[[:space:]]*\([0-9A-Fa-fx]*\).*/\1/p' \
+	"$DIR/mgu-render.conf" 2>/dev/null | tail -n 1)
 id=${id:-0x500}
-area=$(conf embed_area '[0-9,[:space:]-]*')
-page=$(conf embed_page '[A-Za-z]*')
 stamp="$(stat -L -c '%s %Y' "$HMI") $(md5sum < "$DIR/hmi_template.js" | cut -d' ' -f1) $id"
-[ -z "$area" ] || stamp="$stamp area=$area"
-[ -z "$page" ] || stamp="$stamp page=$page"
 
 if [ -n "$BUILD" ]; then
 	if built; then
@@ -85,10 +75,7 @@ if [ -n "$BUILD" ]; then
 	NEW=$OUT.new
 	rm -rf "$NEW"
 	mkdir -p "$NEW"
-	set -- --hmi "$HMI" --surface-id "$id" --out "$NEW"
-	[ -z "$area" ] || set -- "$@" --area "$area"
-	[ -z "$page" ] || set -- "$@" --page "$page"
-	"$NODE" "$DIR/hmi_template.js" "$@" >/dev/null 2>"$NEW/log" &
+	"$NODE" "$DIR/hmi_template.js" --hmi "$HMI" --surface-id "$id" --out "$NEW" >/dev/null 2>"$NEW/log" &
 	gen=$!
 	# the unit's shell has renice, not nice
 	renice -n 19 -p $gen >/dev/null 2>&1 || :
@@ -119,8 +106,7 @@ if [ -n "$BUILD" ]; then
 	else
 		reason=$(grep -v '^[[:space:]]*$' "$NEW/log" | tail -n 1)
 		reason=${reason:-the page template generator exited $rc}
-		# 1: HmiMain3D lacks what the template needs; 2: a configured value is not one it takes
-		retry=true; [ $rc -eq 1 ] || [ $rc -eq 2 ] && retry=false
+		retry=true; [ $rc -eq 1 ] && retry=false
 	fi
 	rm -rf "$NEW"
 	status failed "$reason" $retry

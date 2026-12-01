@@ -29,9 +29,7 @@ void cfg_defaults(struct cfg *c)
     c->embed_finish = 0;
     snprintf(c->hmi_display, sizeof c->hmi_display, "wayland-1");
     c->embed_surface_id = 0x500;
-    /* the whole width under the HMI's title bar, on its full-screen page (mgu-store PR 412; Paget96 Garage's default) */
-    c->embed_area[0] = 0; c->embed_area[1] = 76; c->embed_area[2] = 1920; c->embed_area[3] = 644;
-    snprintf(c->embed_page, sizeof c->embed_page, "fullscreen");
+    c->embed_area[0] = 104; c->embed_area[1] = 88; c->embed_area[2] = 1796; c->embed_area[3] = 632;
     snprintf(c->embed_marker, sizeof c->embed_marker, "/run/mgu-render/hmi-template");
     snprintf(c->hmi_process, sizeof c->hmi_process, "HmiMain3D");
     c->gate_legacy = 1;
@@ -106,7 +104,6 @@ int cfg_set(struct cfg *c, const char *key, const char *value)
     STR("bridge_path", bridge_path);
     STR("wayland_display", wayland_display);
     STR("hmi_display", hmi_display);
-    STR("embed_page", embed_page);
     STR("embed_marker", embed_marker);
     STR("hmi_process", hmi_process);
     STR("foreground_gate", foreground_gate);
