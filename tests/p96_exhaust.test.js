@@ -334,8 +334,8 @@ test('each demo car: the pages that show and the ones that hide', () => {
     assert.deepStrictEqual(pages('ev'), [10], 'an electric car: only the page that says there is no exhaust');
     // the side menu: five groups at most, Flap only with a flap
     const groups = (id) => M.groupsFor(M.capsForCar(E.demoCar(id)), E.demoCar(id)).map((g) => g.name);
-    assert.deepStrictEqual(groups('b48'), ['Home', 'Flap', 'OPF', 'Sound', 'More']);
-    assert.deepStrictEqual(groups('b57'), ['Home', 'DPF', 'Sound', 'More']);
+    assert.deepStrictEqual(groups('b48'), ['Home', 'Rules', 'Log', 'OPF', 'Care', 'Cold start', 'Sound', 'Better sound', 'Exhaust path', 'History', 'Setup']);
+    assert.deepStrictEqual(groups('b57'), ['Home', 'DPF', 'Care', 'Cold start', 'Sound', 'Better sound', 'Exhaust path', 'History', 'Setup']);
     assert.deepStrictEqual(groups('ev'), ['Home']);
     assert.strictEqual(M.tabsFor(E.demoCar('b57'))[3], 'DPF');
     assert.strictEqual(M.tabsFor(E.demoCar('b48'))[3], 'OPF');

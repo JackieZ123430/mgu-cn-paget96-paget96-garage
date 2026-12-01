@@ -394,14 +394,12 @@ function groupsFor(caps, p) {
     const pages = pagesFor(caps, p), on = (i) => pages.indexOf(i) >= 0, names = tabsFor(p);
     const g = (name, list, icon) => ({ name: name, icon: icon, pages: list.filter((q) => on(q[0])) });
     const filter = names[3];
+    // every page straight in the menu, no group and no More (owner 2026-12-01 22:44: "sve ide na menu")
+    const one = (q) => g(q[1], [q], q[2]);
     return [
-        // [page, label, its own icon in the group's list]
-        g('Home', [[HOME, 'Home', 'home']], 'home'),
-        g('Flap', [[1, 'Rules', 'rules'], [2, 'Log', 'log']], 'flap'),
-        g(filter, [[3, filter, 'filter'], [4, 'Care', 'wrench'], [5, 'Cold start', 'snow']], 'filter'),
-        g('Sound', [[6, 'Sound', 'sound'], [7, 'Better sound', 'tune']], 'sound'),
-        g('More', [[0, 'Exhaust path', 'pipe'], [8, 'History', 'chart'], [9, 'Setup', 'settings']], 'more'),
-    ].filter((x) => x.pages.length);
+        [HOME, 'Home', 'home'], [1, 'Rules', 'rules'], [2, 'Log', 'log'], [3, filter, 'filter'], [4, 'Care', 'wrench'], [5, 'Cold start', 'snow'],
+        [6, 'Sound', 'sound'], [7, 'Better sound', 'tune'], [0, 'Exhaust path', 'pipe'], [8, 'History', 'chart'], [9, 'Setup', 'settings'],
+    ].map(one).filter((x) => x.pages.length);
 }
 /**
  * A demo car's caps (lib/engine.js DEMO_CARS): what such a car reports. An electric car reports no engine values;
