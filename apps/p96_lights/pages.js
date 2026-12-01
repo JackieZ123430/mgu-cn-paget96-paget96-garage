@@ -157,7 +157,7 @@ function pageAmbient(cv, v, st, t, act) {
         });
         // with the slanted cabin renders: from above at the rear left, turning round and up and down by finger
         // (owner 2026-12-01 23:20); without them the picture from straight above, turned in its plane
-        if (car3d().hasSet('cab55')) car3d().drawCar(cv, viewBox(), cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true });
+        if (car3d().hasSet('cab45')) car3d().drawCar(cv, viewBox(), cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true });
         else car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true, spin: cabinSpin(v.view) });
     } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
@@ -311,7 +311,7 @@ function cabinSpin(view) {
     return CAB.a;
 }
 // the slanted cabin: where a finger left it, then easing back to its rest, from above at the rear left
-const CAB_REST = { yaw: 35, elev: 55 }, CAB3 = { yaw: 35, elev: 55, t: 0 };
+const CAB_REST = { yaw: 35, elev: 45 }, CAB3 = { yaw: 35, elev: 45, t: 0 };
 function cabinView(view) {
     const now = Date.now(), dt = Math.min(0.1, (now - (CAB3.t || now)) / 1000); CAB3.t = now;
     if (view && !view.free) { CAB3.yaw = view.yaw != null ? view.yaw : CAB3.yaw; CAB3.elev = view.elev != null ? view.elev : CAB3.elev; }
@@ -526,4 +526,4 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab55')), QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };
+module.exports = { cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')), QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

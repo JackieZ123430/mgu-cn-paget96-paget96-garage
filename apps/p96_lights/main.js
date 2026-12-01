@@ -391,9 +391,9 @@ mgu.run({
             if (!d) return false;
             const dt = Math.max(1, t - d.t), dx = x - d.x, dy = y - d.y;
             if (phase === 2 && st.tab === 0 && P.cabinSlant && P.cabinSlant()) {
-                // the slanted cabin: sideways turns it round, up and down looks from higher or lower (40 to 70 degrees)
+                // the slanted cabin: sideways turns it round, up and down looks from higher or lower (30 to 75 degrees, at rest 45, owner 2026-12-01 23:44)
                 V.view.yaw = (V.view.yaw + dx * 0.45) % 360;
-                V.view.elev = Math.max(40, Math.min(70, (V.view.elev != null ? V.view.elev : 55) + dy * 0.2));
+                V.view.elev = Math.max(30, Math.min(75, (V.view.elev != null ? V.view.elev : 45) + dy * 0.2));
                 SPIN.vy = SPIN.vy * 0.5 + (dx * 0.45 / dt * 1000) * 0.5;
                 SPIN.drag = { x: x, y: y, t: t };
             } else if (phase === 2 && st.tab === 0) {
