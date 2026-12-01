@@ -24,5 +24,16 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 | Shows | ![](../../docs/media/p96_lights/party.png) |
 | Edit a show | ![](../../docs/media/p96_lights/party-edit.png) |
 | Outside | ![](../../docs/media/p96_lights/outside.png) |
+| Read coding: reads only, every read kept in the app as a backup | ![](../../docs/media/p96_lights/coding.png) |
+| The read as QR codes, to photograph and send | ![](../../docs/media/p96_lights/coding-qr.png) |
 | How to use | ![](../../docs/media/p96_lights/help.png) |
 | Settings | ![](../../docs/media/p96_lights/settings.png) |
+
+## Reading the coding
+
+Outside, **Read coding** reads the coding of the body controller and both headlight units with UDS
+ReadDataByIdentifier only (their SVK, F101, and every record from 3000 to 3FFF that answers): nothing in the car
+changes. Every read is kept in the app's folder (`coding/<time>.json`) and never overwritten or deleted: it is the
+backup a change to the coding starts from, and an undo goes back to it. **Show as QR codes** puts the newest read on
+the screen as codes to photograph; `python tools/coding_decode.py <photos> --out read.txt` joins them again.
+

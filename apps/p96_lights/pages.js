@@ -314,6 +314,62 @@ function pageOutside(cv, v, st, t, act) {
         cv.text(r[1], x + w - 20, y, 16, r[2] ? C.green : C.text, { font: 'bold', align: 'right', literal: true });
     });
     UI.button(cv, x + 20, T + UI.hh() - 64, live.on ? 'Stop reading' : 'Read live', act.live, { key: 'llive', filled: !live.on });
+    // the coding read (coding.js): what the five settings above are in this car, and the backup every change starts from
+    const cw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
+    UI.button(cv, x + w - 20 - cw, T + UI.hh() - 64, 'Read coding', act.coding, { key: 'lcoding' });
+}
+
+/* ---------- Reading the coding (coding.js): reads only, every read kept ---------- */
+
+function qrLib() { try { return require('./garage_qr'); } catch (e) { return require('../../lib/qr'); } }
+const QR_ROOM = 700;           // bytes a code carries: version 20 or so, big enough modules for a photo of the car's screen (1200 was too dense to read back)
+
+function pageCoding(cv, v, st, t, act) {
+    const c = v.coding || {}, s = c.state, lw = UI.pw(900), x = L + lw + 14, w = R - x, hh = UI.hh();
+    if (c.codes) {
+        // a code as big as the page allows, dark on white with its quiet zone, then how to send them
+        const code = c.codes[c.page], q = qrLib().encode(code, { ecl: 'L', maxVersion: 30 });
+        const n = q.size + 8, px = Math.max(2, Math.floor(hh / n)), side = n * px, qx = L + Math.round((lw - side) / 2), qy = T + Math.round((hh - side) / 2);
+        cv.roundRect(qx, qy, side, side, Math.min(18, 3 * px), '#ffffff');
+        qrLib().draw(cv, q, qx, qy, px, { light: null });
+        UI.card(cv, x, T, w, hh, 'Code ' + (c.page + 1) + ' of ' + c.codes.length);
+        UI.wrap(cv, 'Take a photo of each code, in any order, and send the photos. Together they hold the whole read; nothing leaves the car any other way.', 17, w - 40)
+            .forEach((ln, i) => cv.text(ln, x + 20, T + 70 + i * 24, 17, C.text, lit));
+        const by = T + hh - 64;
+        UI.button(cv, x + 20, by, 'Previous', () => act.codingPage(-1), { key: 'lcprev' });
+        UI.button(cv, x + 160, by, 'Next', () => act.codingPage(1), { key: 'lcnext', filled: true });
+        const dw = Math.ceil(cv.textWidth('Done', 17, { font: 'bold' })) + 44;
+        UI.button(cv, x + w - 20 - dw, by, 'Done', act.codingClose, { key: 'lcdone' });
+        return;
+
+    }
+    UI.card(cv, L, T, lw, hh, 'Read the coding');
+    UI.wrap(cv, 'Reads the coding of the body controller and both headlight units, reads only: nothing in the car changes. It takes a few minutes; stay parked with the ignition on.', 17, lw - 40)
+        .forEach((ln, i) => cv.text(ln, L + 20, T + 70 + i * 24, 17, C.text, lit));
+    UI.wrap(cv, 'Every read is kept in the app as a backup: a change to the coding, when it comes, starts from it and can always go back to it.', 16, lw - 40)
+        .forEach((ln, i) => cv.text(ln, L + 20, T + 160 + i * 22, 16, C.dim, lit));
+    if (s && s.running) {
+        const f = s.total ? s.done / s.total : 0, bw = lw - 40;
+        cv.text((s.unit || '') + ': ' + Math.round(f * 100) + ' %, ' + s.found + ' records found', L + 20, T + 250, 17, C.text, lit);
+        cv.roundRect(L + 20, T + 266, bw, 8, 4, C.track);
+        cv.roundRect(L + 20, T + 266, Math.max(8, bw * f), 8, 4, C.accent);
+    } else if (s && s.dump) cv.text('Done: ' + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, C.green, lit);
+    if (c.note) cv.text(c.note, L + 20, T + 290, 16, C.amber, lit);
+    const by = T + hh - 64;
+    if (s && s.running) UI.button(cv, L + 20, by, 'Stop', act.codingStop, { key: 'lcstop' });
+    else UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });
+    const cw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
+    UI.button(cv, L + lw - 20 - cw, by, 'Back', act.codingClose, { key: 'lcback' });
+    // right: the reads kept, newest first, and the codes to send the newest
+    UI.card(cv, x, T, w, hh, 'Kept in the app');
+    const list = (c.list || []).slice(0, 7);
+    if (!list.length) cv.text('No read yet', x + 20, T + 96, 17, C.dim, lit);
+    list.forEach((d, i) => {
+        const y = T + 80 + i * 34;
+        cv.text(String(d.at || '').replace('T', ' ').slice(0, 16), x + 20, y, 16, C.text, lit);
+        cv.text(d.found == null ? '' : d.found + ' records', x + w - 20, y, 16, C.dim, { align: 'right', literal: true });
+    });
+    if (list.length && !(s && s.running)) UI.button(cv, x + 20, by, 'Show as QR codes', act.codingShow, { key: 'lcshow' });
 }
 
 /* ---------- helpers ---------- */
@@ -353,6 +409,9 @@ function draw(cv, v, st, t, act) {
         UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
+    } else if (st.page === 'coding') {
+        head(cv, st, act);
+        pageCoding(cv, v, st, t, act);
     } else if (st.page === 'settings') {
         UI.settingsPage(cv, APP_ROWS, st.settings, act.set, { title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
@@ -366,4 +425,4 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { viewBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };
+module.exports = { QR_ROOM, viewBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

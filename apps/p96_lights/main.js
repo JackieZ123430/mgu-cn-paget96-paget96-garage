@@ -174,6 +174,23 @@ mgu.run({
             } finally { readBusy = false; }
         }
         setInterval(() => { readLive().catch(() => {}); }, 1500);
+
+        /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
+        const CODING = require('./coding');
+        const CV = { read: null, codes: null, page: 0, saved: null, list: CODING.listDumps(ctx.dataDir) };
+        async function codingRead() {
+            if (usingDemo()) { CV.note = 'Demo values are on: turn Demo off in Settings to read the car'; return; }
+            if (moving()) { CV.note = 'Read it standing still, with the ignition on'; return; }
+            let d;
+            try { d = await reader(); } catch (e) { readDiag = null; CV.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
+            CV.note = null; CV.codes = null; CV.page = 0;
+            CV.read = CODING.reader(d, log);
+            const dump = await CV.read.run();
+            CV.saved = CODING.saveDump(ctx.dataDir, dump);
+            if (!CV.saved) CV.note = 'Read, but the copy could not be saved in the app\'s folder';
+            CV.list = CODING.listDumps(ctx.dataDir);
+            CV.dump = dump;
+        }
         const act = {
             tab: (i) => go(i),
             help: () => { st.page = 'help'; },
@@ -191,6 +208,16 @@ mgu.run({
                 SPIN.held = now(); SPIN.vy = 0;
             },
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
+            coding: () => { st.page = 'coding'; CV.list = CODING.listDumps(ctx.dataDir); },
+            codingRead: () => { if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
+            codingStop: () => { if (CV.read) CV.read.stop(); },
+            codingShow: () => {
+                const dump = CV.dump || (CV.list[0] ? JSON.parse(require('fs').readFileSync(CV.list[0].file, 'utf8')) : null);
+                if (!dump) return;
+                CV.codes = CODING.codesOf(dump, P.QR_ROOM); CV.page = 0;
+            },
+            codingPage: (d) => { if (CV.codes) CV.page = Math.max(0, Math.min(CV.codes.length - 1, CV.page + d)); },
+            codingClose: () => { if (CV.codes) CV.codes = null; else { st.page = 'main'; } },
             live: () => { V.live.on = !V.live.on; V.live.rows = []; V.live.note = null; if (V.live.on) readLive().catch(() => {}); },
             pause: () => {
                 const p = presets[V.preset];
@@ -285,6 +312,7 @@ mgu.run({
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed() },
                 carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live,
+                coding: { state: CV.read ? CV.read.state : null, note: CV.note, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
                 lamps: lamps ? { kind: lamps.kind, running: lamps.running, note: lamps.note } : { running: V.playAt != null && !armed() ? null : null },
             };
         }

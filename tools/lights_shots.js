@@ -42,6 +42,12 @@ v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [2
     shot('party-edit', { tab: 1 }, 0.25); Object.assign(v, { presets: PF.inGroup('Party', { mine: [] }), preset: 0, group: 'Party', edit: false, playing: false, beat: 13 }); void m; }
 v.live = { on: true, rows: [['Left headlight, channel 1', '75 %', true], ['Left headlight, channel 9', '41 %', true], ['Right headlight, channel 1', '75 %', true], ['Body controller outputs on', '6', false]] };
 shot('outside', { tab: 2 });
+// the coding read (coding.js): reading, then the codes to photograph
+v.coding = { state: { running: true, unit: 'Body controller', done: 1700, total: 12291, found: 38 }, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }] };
+shot('coding', { page: 'coding', tab: 2 });
+v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], codes: require('../apps/p96_lights/coding').codesOf({ at: '2026-12-01T16:40:12Z', complete: true, units: { 40: { svk: '0102', records: Object.assign({}, ...Array.from({ length: 200 }, (_, i) => ({ [(0x3000 + i).toString(16).toUpperCase()]: require('crypto').createHash('sha256').update(String(i)).digest('hex').repeat(3) }))) } } }, P.QR_ROOM), page: 0 };
+shot('coding-qr', { page: 'coding', tab: 2 });
+v.coding = null;
 shot('help', { page: 'help', topic: 1 }, 1); shot('settings', { page: 'settings' });
 // the GIF: Party playing Welcome, then Ambient breathing
 const fr = path.join(out, '..', '..', '..', '.stage', 'lights-frames');
