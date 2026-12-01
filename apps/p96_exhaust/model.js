@@ -297,8 +297,8 @@ function tips(v) {
         text: 'Right after a regeneration the ' + E.filterName(v.engine && v.engine.fuel ? v.engine : { filter: 'opf' }) + ' damps a little less' + (v.load == null ? '' : '; now ' + Math.round(v.load) + ' % full') });
     list.push({ key: 'revs', w: 20, title: 'Revs 3 000 to 5 000', ok: v.rpm == null ? null : v.rpm >= 3000 && v.rpm <= 5000,
         text: 'Most engines sound fullest under load in this range' });
-    list.push({ key: 'sport', w: 15, title: 'Sport mode', ok: v.mode == null ? null : R.modeClass(v.mode) === 'sport',
-        text: 'Sport opens the flap on most cars and lets the engine rev higher' });
+    list.push({ key: 'sport', w: 15, title: 'Sport mode', ok: v.mode == null || R.modeClass(v.mode) === null ? null : R.modeClass(v.mode) === 'sport',
+        text: (v.mode == null ? '' : 'Now ' + R.modeWords(v.mode) + '. ') + 'Sport, Sport plus and Sport individual open the flap on most cars and let the engine rev higher' });
     const known = list.filter((t) => t.ok !== null);
     const wsum = list.reduce((a, t) => a + t.w, 0);
     const score = known.length ? Math.round(100 * list.reduce((a, t) => a + (t.ok ? t.w : 0), 0) / wsum) : null;

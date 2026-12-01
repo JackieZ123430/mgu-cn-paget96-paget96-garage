@@ -166,36 +166,45 @@ function pageAmbient(cv, v, st, t, act) {
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
-    // the regions this car has, as chips: a colour goes to the one picked (All: the whole cabin)
-    const regs = regionsOf(v.ambient && v.ambient.lights), reg = v.region || 'all';
+    // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
+    // the car's own list once it gave one, until then BMW's set, so the regions are there from the start
+    const listed = !!(v.ambient && v.ambient.lights && v.ambient.lights.length), rc2 = v.regionColours || {};
+    const regs = regionsOf(shown), reg = v.region || 'all';
     // as many rows as the chips need (a car with every region takes two)
     let cx0 = x + 20, cy0 = T + 46;
     regs.forEach((r) => {
-        const ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26, on = r[0] === reg;
+        const own = rc2[r[0]], ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
         if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += 38; }
-        cv.roundRect(cx0, cy0, ww, 30, 15, on ? C.accent : '#2a2d34');
-        cv.text(r[1], cx0 + ww / 2, cy0 + 20, 14, on ? C.dark : C.dim, { font: 'bold', align: 'center', literal: true });
+        cv.roundRect(cx0, cy0, ww, 30, 15, on ? [120, 165, 230, 70] : C.glassFill);
+        if (on) cv.strokeRoundRect(cx0, cy0, ww, 30, 15, 1.5, C.accent);
+        if (own) cv.circle(cx0 + 15, cy0 + 15, 5, own.rgb.concat([255]));
+        cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + 20, 14, on ? C.text : C.dim, { font: 'bold', align: 'center', literal: true });
         if (cv.target) cv.target(cx0, cy0 - 6, ww, 42, () => act.region(r[0]), 'lreg|' + r[0], 15);
         cx0 += ww + 8;
     });
     const gy = cy0 + 46;
-    if (regs.length === 1) cv.text(v.armed ? 'Regions appear once the body controller has listed its lights' : 'Regions: listed from the car once armed', x + w - 20, cy0 + 20, 13, C.dim, { align: 'right', literal: true });
-    const cols = 4, gap = 14, sw = Math.floor((w - 40 - gap * (cols - 1)) / cols);
-    // the swatches give up height when the chips take two rows, so Effect, Brightness and the button keep clear of each other
-    const sh = Math.max(36, Math.min(56, Math.floor((T + UI.hh() - 74 - 74 - 14 - 2 * gap - gy) / 2)));
-    COLOURS.forEach((c, i) => {
-        const cx = x + 20 + (i % cols) * (sw + gap), cy = gy + Math.floor(i / cols) * (sh + gap), sel = !s.own && same(((v.regionColours || {})[reg] || up).rgb || up.rgb, c[1]);
-        cv.roundRect(cx, cy, sw, sh, 18, [c[1][0], c[1][1], c[1][2], 230]);
-        if (sel) cv.strokeRoundRect(cx - 3, cy - 3, sw + 6, sh + 6, 20, 3, C.text);
-        cv.text(c[0], cx + sw / 2, cy + sh / 2 + 6, 16, [20, 20, 24], { font: 'bold', align: 'center', literal: true });
-        if (cv.target) cv.target(cx, cy, sw, sh, () => act.colour(c[1]), 'lcol|' + i, 18);
-    });
-    const ry = gy + 2 * (sh + gap) + 14;
+    if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy - 8, 12, C.dim, { align: 'right', literal: true });
+    const cols = 3, gap = 12, sw = Math.floor((w - 40 - gap * (cols - 1)) / cols), rows = 3;
+    // the tiles give up height when the chips take two rows, so Effect, Brightness and the button keep clear of each other
+    const sh = Math.max(34, Math.min(52, Math.floor((T + UI.hh() - 74 - 74 - 34 - (rows - 1) * gap - gy) / rows)));
+    const cur = ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;
+    if (v.customOpen) palette(cv, x + 20, gy, w - 40, rows * sh + (rows - 1) * gap, cur, act);
+    else {
+        const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]);
+        tiles.forEach((c, i) => {
+            const cx = x + 20 + (i % cols) * (sw + gap), cy = gy + Math.floor(i / cols) * (sh + gap);
+            const sel = !s.own && !!cur && (c[2] ? !COLOURS.some((q) => same(q[1], cur)) : same(cur, c[1]));
+            colourTile(cv, cx, cy, sw, sh, c[0], c[1], sel, !!c[2]);
+            if (cv.target) cv.target(cx, cy, sw, sh, c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 10);
+        });
+    }
+    const ry = gy + rows * sh + (rows - 1) * gap + 34;
     cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
     cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
-    UI.stepper(cv, x + w - 20, ry + 48, up.bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
+    UI.stepper(cv, x + w - 20, ry + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
     UI.button(cv, x + 20, T + UI.hh() - 64, 'The car\'s own colour', act.carOwn, { key: 'lown', filled: !!s.own });
+    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'bold' })) - 44, T + UI.hh() - 64, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
 }
 
 /* ---------- Party ---------- */
@@ -374,6 +383,47 @@ function pageCoding(cv, v, st, t, act) {
 
 /* ---------- helpers ---------- */
 
+const CUSTOM_START = [255, 70, 160];
+/** The OS X look of a colour (D30): a glass tile, the colour as a lit lens with its glow, the name in light text. */
+function colourTile(cv, x, y, w, h, name, rgb, sel, custom) {
+    cv.roundRect(x, y, w, h, 10, sel ? [130, 170, 235, 58] : C.glassFill);
+    if (sel) cv.strokeRoundRect(x, y, w, h, 10, 1.5, C.accent);
+    const r = Math.min(13, h / 2 - 7), ox = x + 14 + r, oy = y + h / 2;
+    for (let k = 4; k >= 1; k--) cv.circle(ox, oy, r + k * 2.6, rgb.concat([Math.round(sel ? 34 : 22)]));
+    if (custom) for (let a = 0; a < 360; a += 30) cv.arc(ox, oy, r + 1, r + 3.5, a, a + 30, hsv(a).concat([255]));
+    cv.circle(ox, oy, r, rgb.concat([255]));
+    cv.circle(ox - r * 0.32, oy - r * 0.36, r * 0.34, [255, 255, 255, 90]);
+    cv.text(name, ox + r + 12, oy + 6, 16, sel ? C.text : '#c9d6ea', { font: sel ? 'bold' : 'label', literal: true });
+    if (sel) UI.glowLine(cv, x + w / 2, y + h - 2, Math.min(60, w * 0.4));
+}
+/** The palette behind Custom: 12 hues from light to deep, a row of whites and greys, and Done. */
+function palette(cv, x, y, w, h, cur, act) {
+    const rows = [[0.35, 1], [0.7, 1], [1, 1], [1, 0.62]], n = 12, gap = 6, dw = 92;
+    const cw = (w - dw - gap * n) / n, ch = (h - gap * rows.length) / (rows.length + 1);
+    const tone = (hue, sat, val) => hsv(hue).map((c) => Math.round((255 - (255 - c) * sat) * val));
+    rows.forEach((rw, j) => {
+        for (let i = 0; i < n; i++) {
+            const rgb = tone(i * 30, rw[0], rw[1]), cx = x + i * (cw + gap), cy = y + j * (ch + gap), sel = same(cur, rgb);
+            cv.roundRect(cx, cy, cw, ch, 6, rgb.concat([255]));
+            if (sel) cv.strokeRoundRect(cx - 2, cy - 2, cw + 4, ch + 4, 7, 2, C.text);
+            if (cv.target) cv.target(cx, cy, cw + gap, ch + gap, () => act.customPick(rgb), 'lpal|' + j + '|' + i, 6);
+        }
+    });
+    const greys = [[255, 245, 230], [255, 255, 255], [200, 210, 225], [150, 160, 175], [120, 200, 255], [255, 170, 30]];
+    const gw = (w - dw - gap * greys.length) / greys.length, gy = y + rows.length * (ch + gap);
+    greys.forEach((rgb, i) => {
+        const cx = x + i * (gw + gap), sel = same(cur, rgb);
+        cv.roundRect(cx, gy, gw, ch, 6, rgb.concat([255]));
+        if (sel) cv.strokeRoundRect(cx - 2, gy - 2, gw + 4, ch + 4, 7, 2, C.text);
+        if (cv.target) cv.target(cx, gy, gw + gap, ch + gap, () => act.customPick(rgb), 'lpal|g|' + i, 6);
+    });
+    // Done, and the colour picked now as a lens above it
+    const bx = x + w - dw + 8, bw = dw - 8;
+    if (cur) { cv.circle(bx + bw / 2, y + h / 2 - 30, 18, cur.concat([255])); cv.circle(bx + bw / 2 - 6, y + h / 2 - 36, 6, [255, 255, 255, 90]); }
+    cv.roundRect(bx, y + h - 44, bw, 44, 22, C.accent);
+    cv.text('Done', bx + bw / 2, y + h - 16, 16, C.dark, { font: 'bold', align: 'center', literal: true });
+    if (cv.target) cv.target(bx, y + h - 48, bw, 52, act.customOpen, 'lpaldone', 22);
+}
 function same(a, b) { return !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) < 4); }
 function hsv(h) {
     const f = (n) => { const kk = (n + h / 60) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(kk, 4 - kk, 1)))); };

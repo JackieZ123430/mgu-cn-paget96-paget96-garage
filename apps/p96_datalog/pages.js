@@ -163,6 +163,8 @@ function pageNow(cv, m, t) {
             scale: U.imp ? { step: 10, decimals: 0 } : { step: 0.5, decimals: 1 }, target: U.press(target), info: INFO.boost,
         });
     }
+    // the boost ring opens the Boost page
+    if (boost && cv.target && tabsFor(m).indexOf('Boost') >= 0) cv.target(RING.cx - rr, T + Math.round(UI.hh() / 2) - rr, 2 * rr, 2 * rr, () => { m.ui.page = 'Boost'; }, 'go|boost', rr);
     const outsideGap = isNum(v.intake) && isNum(v.outside) ? v.intake - v.outside : null;
     const chargeGap = isNum(v.charge) && isNum(v.intake) ? v.charge - v.intake : null;
     const rw = runWords(m, now), last = log.last, running = log.state === 'run';
@@ -199,7 +201,10 @@ function pageNow(cv, m, t) {
     // (three cards or fewer: one row, each the full height, so the page is not half empty)
     // (four cards beside the ring: two by two, so none is left alone on a row)
     const cols = ring ? (cards.length === 4 ? 2 : 3) : 4, x0 = ring ? RING.right : L, gap = 18, w = Math.floor((R - x0 - (cols - 1) * gap) / cols), one = cards.length <= cols, gh = one ? UI.hh() : Math.floor((UI.hh() - 14) / 2);
-    cards.slice(0, cols * 2).forEach((g, i) => UI.stat(cv, x0 + (i % cols) * (w + gap), T + Math.floor(i / cols) * (gh + 14), w, gh, g));
+    // a tap on a card opens its own page (owner, 2026-12-01 19:01): temperatures on Temps, the run on Runs, tyres on Tyres
+    const go = (page) => () => { if (tabsFor(m).indexOf(page) >= 0) m.ui.page = page; };
+    const GO = { 'Intake air': 'Temps', 'Charge air': 'Temps', 'Engine oil': 'Temps', Gearbox: 'Temps', Coolant: 'Temps', 'Outside air': 'Temps', Run: 'Runs', Tyres: 'Tyres' };
+    cards.slice(0, cols * 2).forEach((g, i) => UI.stat(cv, x0 + (i % cols) * (w + gap), T + Math.floor(i / cols) * (gh + 14), w, gh, GO[g.label] ? Object.assign({ go: go(GO[g.label]) }, g) : g));
 }
 
 /* ---------- Runs ---------- */

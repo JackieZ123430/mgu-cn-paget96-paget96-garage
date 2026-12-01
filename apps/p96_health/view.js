@@ -106,8 +106,15 @@ function overview(cv, S, V, A, t) {
     cv.text(sc.word, X0 + 172, TOP + 348, 22, col(sc.color), { font: 'bold', align: 'center', spacing: 1, literal: true });
     cv.text(S.checkedText || '', X0 + 172, TOP + 376, 15, C.dim, { align: 'center', literal: true });
     const gx = 14, x = X0 + 360, cw = Math.floor((X1 - x - 2 * gx) / 3), ch = Math.floor((UI.hh() - 16) / 2);
-    S.cards.forEach((c, i) => checkCard(cv, x + (i % 3) * (cw + gx), TOP + Math.floor(i / 3) * (ch + 16), cw, ch, c));
+    S.cards.forEach((c, i) => {
+        const cx = x + (i % 3) * (cw + gx), cy = TOP + Math.floor(i / 3) * (ch + 16), to = CARD_PAGE[c.cap];
+        // a tap on a card opens its page, so nobody looks for it in the menu (owner, 2026-12-01 19:01)
+        if (to != null && A.tab && cv.target) cv.target(cx, cy, cw, ch, () => A.tab(to), 'ovgo|' + c.cap, 18);
+        checkCard(cv, cx, cy, cw, ch, c);
+    });
 }
+/** Which page each Overview card opens (TABS index). */
+const CARD_PAGE = { faults: 1, volts: 2, cbs: 3, tpms: 4, oilLevel: 5, cc: 5 };
 
 /** The six Overview cards from the state. */
 function overviewCards(S) {

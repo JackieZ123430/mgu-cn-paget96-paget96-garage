@@ -54,6 +54,25 @@ function modeClass(raw) {
     return null;
 }
 const MODE_NAME = { sport: 'Sport', comfort: 'Comfort', eco: 'Eco Pro' };
+// every driving mode the car names, in words (as Live Data shows them): Sport, Sport plus and Sport individual are all Sport
+const MODE_WORDS = {
+    1: 'Sport', 2: 'Sport plus', 3: 'Sport individual', 4: 'Comfort', 5: 'Comfort plus', 6: 'Comfort individual', 7: 'Eco Pro',
+    8: 'Eco Pro plus', 9: 'Eco Pro individual', 10: 'Adaptive', 15: 'Sport', 16: 'Sport individual', 17: 'Hybrid', 18: 'Hybrid Eco',
+    19: 'Hybrid comfort', 20: 'Electric', 21: 'Electric individual', 23: 'Sport plus', 28: 'XtraBoost',
+};
+const MODE_NUMBER = {
+    SPORT_DYNAMIC: 1, SPORT_EXPERT: 2, SPORT_INDIVIDUAL: 3, COMFORT: 4, COMFORT_PLUS: 5, COMFORT_INDIVIDUAL: 6, ECO_PRO_EFFICIENT: 7,
+    ECO_PRO_PLUS: 8, ECO_PRO_INDIVIDUAL: 9, ADAPTIVE: 10, PHEV_SPORT_STANDARD: 15, PHEV_SPORT_INDIVIDUAL: 16, PHEV_HYBRID_STANDARD: 17,
+    PHEV_HYBRID_ECO: 18, PHEV_HYBRID_COMFORT: 19, PHEV_ELECTRIC_STANDARD: 20, PHEV_ELECTRIC_INDIVIDUAL: 21, PHEV_SPORT_PLUS: 23, BOOST: 28,
+};
+/** The mode the car reports, in words: "Sport plus"; a value this app does not know as "unknown (what the car sent)". */
+function modeWords(raw) {
+    if (raw === undefined || raw === null || raw === '') return null;
+    const n = /^\d+$/.test(String(raw).trim()) ? Number(raw) : MODE_NUMBER[String(raw).toUpperCase()];
+    if (n !== undefined && MODE_WORDS[n]) return MODE_WORDS[n];
+    const cls = modeClass(raw);
+    return cls ? MODE_NAME[cls] + ' (' + raw + ')' : 'unknown (' + raw + ')';
+}
 
 const thousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const hhmm = (m) => ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
@@ -202,5 +221,5 @@ function stepCond(c, dir, part) {
     return c;
 }
 
-module.exports = { KINDS, KIND_ORDER, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, holds, valueOf, valueText, condText, describe,
+module.exports = { KINDS, KIND_ORDER, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
     autoName, defaults, Rules, draft, condFor, stepCond, hystOf, thousands, hhmm };

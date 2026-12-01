@@ -255,6 +255,8 @@ function home(cv, S, V, A, t) {
     const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
     cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 16, 480), X0, wy + ws + 34, 16, C.dim, { literal: true });
     UI.infoTarget(cv, X0, TOP, 520, wy + ws + 40 - TOP, info('flapCard'));
+    // the reason line opens the rules
+    if (cv.target && f.mode === 'AUTO') cv.target(X0, wy + ws + 14, 480, 28, () => A.tab(1), 'go|rules', 8);
     // the car's rear, right of the words
     const k = Math.min(1.25, (X1 - X0 - 560) / 300, (big ? 170 : 110) / 110);
     if (k > 0.4) rearLines(cv, f, X1 - 150 * k - 10, TOP + (big ? 86 : 58) * Math.min(1, k), k, t);
@@ -264,10 +266,10 @@ function home(cv, S, V, A, t) {
         { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
     // three values flat on the page, thin lines between
     const tiles = [];
-    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: v.egt, decimals: 0, unit: '°C', sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt') });
-    if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad') });
-    else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad') });
-    if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine') });
+    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: v.egt, decimals: 0, unit: '°C', sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt'), go: () => A.tab(0) });
+    if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad'), go: () => A.tab(3) });
+    else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad'), go: () => A.tab(3) });
+    if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
     const vy = fy + (big ? 56 : 36), vh = TOP + H - vy;
     if (vh > 40) UI.values(cv, X0, vy, X1 - X0, vh, tiles);
 }

@@ -74,6 +74,7 @@ mgu.run({
 
         /* ---------- live values ---------- */
         const v = {}, at = {};
+        const seenModes = new Set();
         const put = (k, x) => { if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return; v[k] = x; at[k] = Date.now(); };
         const fresh = (k, ms) => (at[k] && Date.now() - at[k] < (ms || STALE) ? v[k] : null);
 
@@ -143,8 +144,12 @@ mgu.run({
             [FES, {
                 statusFESVehicleDynamicSwitchHMI: (x) => {
                     const raw = x && x.actualValueModeDrivingExperience;
-                    if (R.modeClass(raw) === null) return;
+                    if (raw === undefined || raw === null || raw === '' || raw === 'SIGNAL_UNBEFUELLT') return;
+                    // every value is kept, a mode this app does not know too: an unknown one used to be dropped, so the
+                    // mode stayed at the last known one (owner, 2026-12-01: Sport plus and Sport individual not seen)
+                    if (!seenModes.has(String(raw))) { seenModes.add(String(raw)); log.info('drive mode from the car: ' + raw + ' = ' + R.modeWords(raw)); }
                     put('mode', raw);
+                    if (R.modeClass(raw) === null) return;
                     if (!caps().mode) found('mode', true);
                 },
             }],
@@ -309,7 +314,7 @@ mgu.run({
             if (!r) return 'no rule holds';
             const c = r.when, x = R.valueOf(c.kind, vals);
             if (c.kind === 'rpm') return R.thousands(x) + ' rpm' + (vals.gear > 0 ? ', ' + (ORD[vals.gear] || vals.gear + 'th') + ' gear' : '');
-            if (c.kind === 'mode') return (R.MODE_NAME[R.modeClass(x)] || '') + ' selected';
+            if (c.kind === 'mode') return (R.modeWords(x) || '') + ' selected';
             if (c.kind === 'time') return 'at ' + R.hhmm(x);
             if (c.kind === 'gear') return (ORD[x] || x + 'th') + ' gear';
             const k = R.KINDS[c.kind];

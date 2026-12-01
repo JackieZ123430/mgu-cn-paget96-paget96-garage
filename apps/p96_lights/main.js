@@ -89,12 +89,18 @@ mgu.run({
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
         const listOf = (g) => PF.inGroup(g, store);
         let presets = listOf('Party');
-        const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', regionColours: {}, paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: false, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
+        const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: false, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
             flash: { pattern: 'both', rate: 'normal' }, playAt: null };
 
         const sendScene = () => { if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(V.scene); } }); };
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; };
         // a region's own colour: laid over the lights of that region (lights.js overlay), the rest keep the scene
+        // a colour for the region picked (All: the whole cabin's scene)
+        const setColour = (rgb) => {
+            V.ours = true;
+            if (V.region !== 'all') { const was = V.regionColours[V.region]; V.regionColours[V.region] = { rgb: rgb, bright: was ? was.bright : V.scene.upper.bright }; sendRegion(V.region); return; }
+            V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
+        };
         const sendRegion = (key) => {
             if (!armed()) return;
             link().then(() => {
@@ -226,13 +232,17 @@ mgu.run({
                 if (lamps && lamps.running) lamps.stop();
             },
             demoOff: () => settings.set('demo', 'off', 'user'),
-            colour: (rgb) => {
-                V.ours = true;
-                if (V.region !== 'all') { V.regionColours[V.region] = { rgb: rgb, bright: V.scene.upper.bright }; sendRegion(V.region); return; }
-                V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
-            },
+            colour: (rgb) => setColour(rgb),
+            // Custom: a palette instead of the tiles; the colour picked there is kept for next time
+            customOpen: () => { V.customOpen = !V.customOpen; },
+            customPick: (rgb) => { V.custom = rgb; try { settings.set('customColour', rgb, 'app'); } catch (e) { /* not saved */ } setColour(rgb); },
+            // a region back to what All shows
+            regionReset: (k) => { delete V.regionColours[k]; sendRegion(k); },
             effect: (kind) => { V.scene = Object.assign({}, V.scene, { kind: kind, own: false }); sendScene(); },
             bright: (d) => {
+                // a region with its own colour has its own brightness too
+                const own = V.region !== 'all' && V.regionColours[V.region];
+                if (own) { own.bright = Math.max(10, Math.min(100, own.bright + d)); sendRegion(V.region); return; }
                 const b = Math.max(10, Math.min(100, V.scene.upper.bright + d));
                 V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: V.scene.upper.rgb, bright: b }, lower: { rgb: V.scene.lower.rgb, bright: b } }); sendScene();
             },
