@@ -380,14 +380,23 @@ mgu.run({
                 const b = P.viewBox();
                 if (st.page !== 'main' || st.tab > 1 || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) return false;
                 // on Ambient the cabin picks up from where it stands (it eased back to straight while left alone)
-                if (st.tab === 0 && V.view.free) V.view.yaw = P.cabinAngle ? P.cabinAngle() : 0;
+                if (st.tab === 0 && V.view.free) {
+                    if (P.cabinSlant && P.cabinSlant()) { const c = P.cabinNow(); V.view.yaw = c.yaw; V.view.elev = c.elev; }
+                    else V.view.yaw = P.cabinAngle ? P.cabinAngle() : 0;
+                }
                 SPIN.drag = { x: x, y: y, t: t }; SPIN.vy = 0; V.view.free = false;
                 return true;
             }
             const d = SPIN.drag;
             if (!d) return false;
             const dt = Math.max(1, t - d.t), dx = x - d.x, dy = y - d.y;
-            if (phase === 2 && st.tab === 0) {
+            if (phase === 2 && st.tab === 0 && P.cabinSlant && P.cabinSlant()) {
+                // the slanted cabin: sideways turns it round, up and down looks from higher or lower (40 to 70 degrees)
+                V.view.yaw = (V.view.yaw + dx * 0.45) % 360;
+                V.view.elev = Math.max(40, Math.min(70, (V.view.elev != null ? V.view.elev : 55) + dy * 0.2));
+                SPIN.vy = SPIN.vy * 0.5 + (dx * 0.45 / dt * 1000) * 0.5;
+                SPIN.drag = { x: x, y: y, t: t };
+            } else if (phase === 2 && st.tab === 0) {
                 // Ambient: the cabin seen from above turns in its plane, so it follows the finger round its middle (the
                 // angle the finger moved about the centre; a sideways push turned it back the other way past halfway,
                 // owner 2026-12-01 23:38)

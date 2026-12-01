@@ -32,8 +32,11 @@ SIZES_TALL = {'L': 420, 'S': 240}
 SIZES_TOP = {'L': 960, 'S': 560}
 
 
-def load_set(d):
+def load_set(d, elev=None):
     meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
+    if elev is not None:
+        # one camera height of a folder that holds several (cabin3d: 40, 55 and 70 degrees up)
+        meta = dict(meta, frames=[f for f in meta['frames'] if round(f['elev']) == elev])
     # points worked out without rendering (render.py PTSONLY: the two tail pipes apart) join each frame's own
     extra = os.path.join(d, 'meta_pts.json')
     if os.path.isfile(extra):
@@ -141,11 +144,17 @@ def main(argv):
     dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'assets', 'car', 'garage_car.bin')
     index = {'v': 4, 'sets': {}}
     blobs, off = [], 0
-    for name, elev in (('side', 14), ('top', 90), ('topv', 90), ('cabin', 90)):
-        d = os.path.join(src, name)
+    # the cabin from three heights all the way round, its roof cut away (render.py CUTZ): Ambient turns it up and down
+    # as well as round (owner 2026-12-01 23:20)
+    jobs = [('side', 'side', 14, None), ('top', 'top', 90, None), ('topv', 'topv', 90, None), ('cabin', 'cabin', 90, None)]
+    jobs += [('cab%d' % e, 'cabin3d', e, e) for e in (40, 55, 70)]
+    for name, folder, elev, only in jobs:
+        d = os.path.join(src, folder)
         if not os.path.isfile(os.path.join(d, 'meta.json')):
             continue
-        meta, frames = load_set(d)
+        meta, frames = load_set(d, only)
+        if not frames:
+            continue
         index['sets'][name] = {'elev': elev, 'step': (frames[1][0]['yaw'] - frames[0][0]['yaw']) if len(frames) > 1 else 360}
         for sz in SIZES:
             index['sets'][name][sz], off = pack_set(meta, frames, d, sz, blobs, off)
