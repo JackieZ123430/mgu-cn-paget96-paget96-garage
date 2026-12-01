@@ -125,18 +125,45 @@ mgu.run({
         }, log).catch(() => {});
 
         /* ---------- the lamps as the car drives them now: reads only, while Lamps now is on ---------- */
-        async function readLive() {
-            if (!V.live.on || !armed() || !diag || st.tab !== 2) return;
-            const rows = [];
-            const rd = async (addr, did) => { try { const r = await diag.physical(addr, 0x22, [did >> 8, did & 255], 1500); return r && r[0] === 0x62 ? r : null; } catch (e) { return null; } };
-            for (const side of [[0x43, 'Left'], [0x44, 'Right']]) {
-                const r = await rd(side[0], 0xD6DB);           // FLM02 (a G20's LED headlights): 15 channels of 5 bytes, PWM % first
-                if (!r) continue;
-                for (let ch = 0; ch < 15; ch++) { const pwm = r[3 + ch * 5]; if (pwm) rows.push([side[1] + ' headlight, channel ' + (ch + 1), pwm + ' %', true]); }
+        // Reading changes nothing in the car, so it needs no arming (owner, 2026-12-01 15:17, a photo of Lamps now
+        // stuck on "Reading..." with the app not armed: the read waited for arming and said nothing). Unarmed it
+        // opens the diagnostics for reading only; armed it uses the one link() made. Every way it cannot read is
+        // written on the card instead of "Reading...".
+        let readDiag = null, readBusy = false;
+        async function reader() {
+            if (diag) return diag;
+            if (!readDiag) {
+                const { Diag } = require('./kit/diag');
+                readDiag = await new Diag(ctx.signals, log).init();
             }
-            const b = await rd(0x40, 0xE3B9);                   // the body controller's lamp outputs (BDC_G05)
-            if (b) { let n = 0; for (let i = 4; i < b.length; i++) if (b[i]) n++; rows.push(['Body controller outputs on', String(n), false]); }
-            V.live.rows = rows; V.live.note = rows.length ? null : 'No answer from the headlights or the body controller';
+            return readDiag;
+        }
+        async function readLive() {
+            if (!V.live.on || st.tab !== 2 || readBusy) return;
+            if (usingDemo()) { V.live.rows = []; V.live.note = 'Demo values are on: turn Demo off in Settings to read the car'; return; }
+            readBusy = true;
+            try {
+                let d = null;
+                try { d = await reader(); } catch (e) { readDiag = null; V.live.rows = []; V.live.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
+                const rows = [];
+                let asked = 0, answered = 0;
+                const rd = async (addr, did) => {
+                    asked++;
+                    try { const r = await d.physical(addr, 0x22, [did >> 8, did & 255], 1500); if (r && r[0] === 0x62) { answered++; return r; } return null; } catch (e) { return null; }
+                };
+                for (const side of [[0x43, 'Left'], [0x44, 'Right']]) {
+                    const r = await rd(side[0], 0xD6DB);           // FLM02 (a G20's LED headlights): 15 channels of 5 bytes, PWM % first
+                    if (!r) continue;
+                    let lit = 0;
+                    for (let ch = 0; ch < 15; ch++) { const pwm = r[3 + ch * 5]; if (pwm) { lit++; rows.push([side[1] + ' headlight, channel ' + (ch + 1), pwm + ' %', true]); } }
+                    if (!lit) rows.push([side[1] + ' headlight', 'all off', false]);
+                }
+                const b = await rd(0x40, 0xE3B9);                   // the body controller's lamp outputs (BDC_G05)
+                if (b) { let n = 0; for (let i = 4; i < b.length; i++) if (b[i]) n++; rows.push(['Body controller outputs on', String(n), false]); }
+                if (!V.live.on) return;
+                V.live.rows = rows;
+                V.live.note = rows.length ? null : answered ? 'The car answered with no lamp data' : 'No answer from the headlights or the body controller (' + asked + ' asked)';
+            } finally { readBusy = false; }
         }
         setInterval(() => { readLive().catch(() => {}); }, 1500);
         const act = {
@@ -156,7 +183,7 @@ mgu.run({
                 SPIN.held = now(); SPIN.vy = 0;
             },
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
-            live: () => { V.live.on = !V.live.on; V.live.rows = []; if (V.live.on) link(); },
+            live: () => { V.live.on = !V.live.on; V.live.rows = []; V.live.note = null; if (V.live.on) readLive().catch(() => {}); },
             pause: () => {
                 const p = presets[V.preset];
                 V.paused = V.playAt != null ? Math.floor((now() - V.playAt) / PF.msOf(p, store)) % PF.BEATS : 0;
