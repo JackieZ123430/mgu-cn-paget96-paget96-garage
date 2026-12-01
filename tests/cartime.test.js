@@ -154,22 +154,23 @@ test('the Display card has the Time zone row, every zone in its options, Auto by
     assert.strictEqual(UI.T, T);
 });
 
-test('the Time zone stepper walks the list both ways and wraps', () => {
+test('the Time zone row opens a list to pick from (a dialog that scrolls), the pick is saved', () => {
     const rec = new Recorder(1600, 520);
     const got = [];
     UI.settingsShow('Time');      // the Time zone row is in Settings, Time (D30: a list of sections)
     UI.settingsPage(rec, [], { timeZone: 'cet' }, (k, v) => got.push([k, v]), { title: 'TEST' });
-    const ts = (rec.targets || []).filter((q) => /\|set\|timeZone\|/.test(q.key));
-    assert.strictEqual(ts.length, 2);
-    ts.forEach((q) => q.run());
-    const ids = T.ZONES.map((z) => z[0]), i = ids.indexOf('cet');
-    assert.deepStrictEqual(got.map((g) => g[1]).sort(), [ids[i - 1], ids[i + 1]].sort());
-    const got2 = [];
+    const ts = (rec.targets || []).filter((q) => /set\|timeZone$/.test(q.key));
+    assert.strictEqual(ts.length, 1, 'one box to tap');
+    ts[0].run();
+    assert.ok(UI.look.pick && UI.look.pick.r.key === 'timeZone', 'the list is open');
     const rec2 = new Recorder(1600, 520);
-    UI.settingsShow('Time');
-    UI.settingsPage(rec2, [], { timeZone: 'auto' }, (k, v) => got2.push(v), { title: 'TEST' });
-    (rec2.targets || []).filter((q) => /\|set\|timeZone\|-$/.test(q.key)).forEach((q) => q.run());
-    assert.deepStrictEqual(got2, [ids[ids.length - 1]]);
+    UI.overlay(rec2, 0);
+    const rows = (rec2.targets || []).filter((q) => /p96pick\|/.test(q.key));
+    assert.ok(rows.length > 3 && rows.length < T.ZONES.length, 'a page of the list, it scrolls');
+    rows[0].run();
+    assert.strictEqual(got.length, 1);
+    assert.ok(T.ZONES.some((z) => z[0] === got[0][1]), 'a zone picked');
+    UI.look.pick = null;
 });
 
 let failed = 0;

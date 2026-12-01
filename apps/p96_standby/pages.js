@@ -317,7 +317,7 @@ const TOPICS = [
         text: 'Standby is a calm screen for waiting in the car and for night drives. The big clock keeps every digit in its own slot, so nothing on the screen moves when a minute passes.\n\n' +
             'Under it: the date, and the outside temperature, the 12 V battery and the range, each when your car reports it.' },
     { title: 'The menu fades', draw: A.menuArt,
-        text: 'On the Clock page the app name, the tabs and the two buttons fade out after a few seconds (Settings: Hide the menu after). Tap anywhere and they are back.' },
+        text: 'On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.' },
     { title: 'Night', draw: A.nightArt,
         text: 'At night the clock turns a warm dark colour that does not dazzle. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
     { title: 'Glance', draw: A.iceArt,

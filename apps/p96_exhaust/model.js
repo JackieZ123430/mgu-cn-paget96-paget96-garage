@@ -290,7 +290,7 @@ function levelAt(lv, key) {
 function tips(v) {
     const list = [];
     if (v.hasFlap) list.push({ key: 'flap', w: 30, title: 'Flap open', ok: v.flap == null ? null : v.flap === 'OPEN',
-        text: v.flap === 'OPEN' ? 'It is open now: the shorter way out, less damping' : 'Sport, or OPEN on the Flap page, opens it' });
+        text: v.flap === 'OPEN' ? 'It is open now: the shorter way out, less damping' : 'Sport, or OPEN on Home, opens it' });
     list.push({ key: 'warm', w: 20, title: 'Exhaust warm', ok: v.egt == null ? null : v.egt >= 400,
         text: v.egt == null ? 'A warm exhaust sounds deeper' : 'A warm exhaust sounds deeper; it is at ' + Math.round(v.egt) + ' °C' });
     if (v.hasOpf) list.push({ key: 'fresh', w: 15, title: 'Filter fresh', ok: v.load == null ? null : v.load < 25,

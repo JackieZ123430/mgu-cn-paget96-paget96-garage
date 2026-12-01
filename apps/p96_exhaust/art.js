@@ -382,8 +382,9 @@ const ART = {
             const lit = won === i;
             cv.roundRect(x + 30, yy, w - 60, 58, 18, lit ? [70, 210, 130, 40] : [255, 255, 255, 10]);
             if (lit) cv.strokeRoundRect(x + 30, yy, w - 60, 58, 18, 1.5, [70, 210, 130, 120]);
-            cv.text((i + 1) + '  ' + r[0], x + 54, yy + 36, 19, h1 ? C.text : DIM, { font: 'bold', literal: true });
-            cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + w - 200, yy + 36, 15, lit ? C.green : DIM, { align: 'right', literal: true });
+            // the name, and under it what the rule does now (beside it, the two ran into each other on a narrow card)
+            cv.text((i + 1) + '  ' + r[0], x + 54, yy + 26, 19, h1 ? C.text : DIM, { font: 'bold', literal: true });
+            cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 54, yy + 49, 15, lit ? C.green : DIM, { literal: true });
             UI.pill(cv, x + w - 160, yy + 14, r[1], r[2], false);
         });
         cv.text('the top rule that holds decides', x + w / 2, y + h - 20, 15, DIM, { align: 'center', literal: true });

@@ -485,15 +485,31 @@ function hsv(h) {
 
 /* ---------- How to use ---------- */
 
+// How to use (owner 2026-12-02 00:07: as OS X, and as the app is now): the same 3D car as the pages
+const helpBox = (x, y, w, h) => ({ x: x + 10, y: y + 10, w: w - 20, h: h - 60 });
 const TOPICS = [
-    { title: 'Ambient light', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), null, [...hsv((t * 40) % 360), 150]),
-        text: 'Pick a colour, an effect and how bright: the car\'s ambient lights take it. The car\'s own colour gives every light back to the car.\n\nThe colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
-    { title: 'Party', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
-        text: 'Six light sequences over the car\'s own lamps: high beam, cornering, fog, indicators, parking lights, brake, reverse and rear fog. Each beat switches its lamps on for a moment; the car switches them off by itself.\n\nOnly while the car stands still, and only once you arm it in Settings.' },
-    { title: 'Flash', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
-        text: 'High beam flashes, both or left and right, for a show on private ground. Never on a public road.' },
+    { title: 'Ambient light', draw: (cv, x, y, w, h, t) => {
+        const C3 = car3d(), rgb = hsv((t * 40) % 360), lit = {};
+        ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars', 'roof'].forEach((g) => { lit[g] = rgb.concat([1.2]); });
+        if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, helpBox(x, y, w, h), C3.hasSet('cab45') ? { yaw: 35 + t * 12, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true, spin: C3.hasSet('cab45') ? null : t * 12 });
+        cv.text('every region in one colour, or each its own', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
+    { title: 'Light shows', draw: (cv, x, y, w, h, t) => {
+        const C3 = car3d(), p = PF.READY[0], now = PF.at(p, (t * 4) % PF.BEATS, false), on = {};
+        Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });
+        if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 100, pitch: 72 }, { lamps: on, fit: true });
+        cv.text(p.name + ', beat ' + (Math.floor(t * 4) % PF.BEATS + 1) + ' of ' + PF.BEATS, x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'Shows: ready made light shows over the car\'s own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin\'s colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still, and only once you arm it in Settings.' },
+    { title: 'Outside lights', draw: (cv, x, y, w, h, t) => {
+        const C3 = car3d();
+        if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 35 + t * 20, pitch: 72 }, { lamps: { drl: [255, 250, 235, 1], parkL: [255, 245, 230, 1], parkR: [255, 245, 230, 1] }, fit: true });
+        cv.text('the car\'s own light settings', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.' },
     { title: 'Simulated until armed', draw: null,
-        text: 'Out of the box nothing is sent: the drawing shows what would happen. Settings, Light control, Armed: from then on the app switches the car\'s lights the way a workshop tester does, and gives them back when it stops.' },
+        text: 'Out of the box nothing is sent: the car on the page shows what would happen. Settings, Light control, Armed: from then on the app switches the car\'s lights the way a workshop tester does, and gives them back when it stops.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
