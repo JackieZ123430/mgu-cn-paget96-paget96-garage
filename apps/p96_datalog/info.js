@@ -254,6 +254,10 @@ const TOPICS = [
         text: 'Tyres shows each tyre\'s pressure and temperature from the car\'s tyre sensors, and how much each grew from ' +
             'cold to hot this session.\n\n' +
             'Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.' },
+    { title: 'Cockpit sets', draw: A.tyreArt, note: 'Your sets are kept on the head unit.',
+        text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
+            'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +
+            'There, drag any of the 20 tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
     { title: 'Log and compare', draw: A.compareArt, note: 'Demo runs are never saved.',
         text: 'Log keeps every run, by session. Tap a run to open it, then pick it as A or B.\n\n' +
             'Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.' },

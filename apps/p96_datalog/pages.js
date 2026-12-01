@@ -218,75 +218,259 @@ function altitudeOf(kPa) { return isNum(kPa) && kPa > 30 ? 44330 * (1 - Math.pow
  * koliko je nagazena pedala gasa"): the tyres on the car from above, the height with its lowest and highest of this
  * drive, the accelerator, boost, the G forces, the coolant. Only the tiles this car's values allow.
  */
-function pageCockpit(cv, m, t) {
-    const v = m.v, U = units(m), h = m.h1, gap = 14, H = UI.hh();
-    const cols = 4, w = Math.floor((CW - (cols - 1) * gap) / cols), rh = Math.floor((H - gap) / 2);
-    const X = (c) => L + c * (w + gap), Y = (r) => T + r * (rh + gap);
-    // the tyres: the car from above, nose up, each tyre's pressure and temperature at its corner with a line to it
-    if (m.has('tyres')) {
-        const en = UI.enter(X(0), Y(0)), x = X(0), y = Y(0) + en.dy, th = H, ty = v.tyres || { p: {}, t: {} };
+/* the Cockpit's sets (cockpit.js): which is shown, where its names and tiles are for main.js's touch (hold a name,
+   drag a tile), and the dialogs */
+const CKS = require('./cockpit');
+const CK = { tabs: [], grid: [], pal: [], gridBox: null, palBox: null, drag: null, over: null };
+function sets(m) {
+    if (!m.cockpit) m.cockpit = new CKS.Sets(m.o && m.o.dataDir ? require('path').join(m.o.dataDir, 'datalog_cockpit.json') : null);
+    return m.cockpit;
+}
+/** What a plain tile shows for key: { value, unit, decimals, caption, art | icon, go page }. */
+function tileSpec(m, key) {
+    const v = m.v, U = units(m), t = CKS.BY[key], h = m.h1;
+    const temp = (val, cap, go) => ({ value: U.temp(val), unit: U.tempU, caption: cap, go: go || 'Temps' });
+    const o = {
+        alt: () => { const alts = (h.kPa || []).map(altitudeOf).filter(isNum); return { value: altitudeOf(v.kPa), unit: ' m', caption: 'from the air pressure',
+            left: [alts.length ? Math.round(Math.min.apply(null, alts)) : null, 'min'], right: [alts.length ? Math.round(Math.max.apply(null, alts)) : null, 'max'] }; },
+        pedal: () => ({ value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', artValue: v.pedal }),
+        steer: () => ({ value: isNum(v.steer) ? Math.round(v.steer) : null, unit: '°', caption: 'steering wheel', artValue: v.steer }),
+        boost: () => ({ value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', go: 'Boost' }),
+        speed: () => ({ value: U.speed(v.speed), unit: ' ' + U.speedU, caption: 'speed' }),
+        rpm: () => ({ value: v.rpm, unit: ' rpm', caption: 'engine speed' }),
+        gear: () => ({ value: v.gear, caption: 'gear' }),
+        torque: () => ({ value: v.torque, unit: ' Nm', caption: 'torque' }),
+        coolant: () => temp(v.coolant, 'coolant'), oil: () => temp(v.oil, 'engine oil'), gearbox: () => temp(v.gearbox, 'gearbox oil'),
+        intake: () => temp(v.intake, 'intake air'), charge: () => temp(v.charge, 'charge air'), outside: () => temp(v.outside, 'outside air'),
+        egt: () => temp(v.egt, 'exhaust gas'),
+        lambda: () => ({ value: v.lambda, decimals: 2, caption: 'lambda' }),
+        knock: () => ({ value: v.knock, decimals: 1, unit: '°', caption: 'knock retard' }),
+        rail: () => ({ value: v.rail, unit: ' bar', caption: 'fuel pressure' }),
+    }[key];
+    const g = o ? o() : { caption: t ? t.name.toLowerCase() : key };
+    if (t && t.art && UI.TILE_ART[t.art]) g.art = UI.TILE_ART[t.art]; else if (t) g.icon = t.icon;
+    // a value this car does not report: the tile stays, and says so
+    const has = key === 'alt' ? m.has('kPa') : m.has(key);
+    if (!has) { g.value = null; g.caption = (g.caption || '') + ', not on this car'; g.go = null; }
+    return g;
+}
+/** One tile of a set, whole in its place (x, y, w, h); opts.edit: no taps through to other pages. */
+function cockpitTile(cv, m, key, x, y, w, h, opts) {
+    opts = opts || {};
+    const v = m.v, U = units(m);
+    const go = (page) => (opts.edit || tabsFor(m).indexOf(page) < 0 ? null : () => { m.ui.page = page; });
+    if (key === 'tyres') {
+        // the tyres: the car from above, nose up, each tyre's pressure and temperature at its corner with a line to it
+        const en = UI.enter(x, y), ty = v.tyres || { p: {}, t: {} };
+        y += en.dy;
         if (en.a < 1) cv.alpha(en.a);
-        UI.tileFace(cv, x, y, w, th);
-        const box = { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: th - 48 };
+        UI.tileFace(cv, x, y, w, h);
+        const box = { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: h - 48 };
         const drawn = car3d().drawCar(cv, box, { yaw: 0, pitch: 0 }, { up: true, floor: false, fit: true });
-        const cx = x + w / 2, cy = y + th / 2, dy = th * 0.27;
+        const cx = x + w / 2, cy = y + h / 2, dy = h * 0.27, big = Math.max(20, Math.min(30, w / 9));
         [['FL', -1, -1], ['FR', 1, -1], ['RL', -1, 1], ['RR', 1, 1]].forEach((q) => {
             const hub = drawn.at && drawn.at(q[0]), k = q[0], sx = q[1], wy = hub ? hub.y : cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
             const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
             const s = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
-            const sw = cv.textWidth(s, 30, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, 16, { font: 'bold', literal: true });
+            const sw = cv.textWidth(s, big, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, 16, { font: 'bold', literal: true });
             const vx = sx < 0 ? tx : tx - sw - uw - 3;
-            cv.text(s, vx, wy + q[2] * 22, 30, C.strong, { font: 'bold', literal: true });
+            cv.text(s, vx, wy + q[2] * 22, big, C.strong, { font: 'bold', literal: true });
             cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, 16, C.strong, { font: 'bold', literal: true });
             if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, 16, C.soft, { font: 'bold', align: al, literal: true });
-            // the line from the value in to the tyre
             const lx0 = sx < 0 ? x + 18 : (hub ? hub.x + 8 : cx + w * 0.08), lx1 = sx < 0 ? (hub ? hub.x - 8 : cx - w * 0.08) : x + w - 18;
             cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, [235, 245, 255, 210]);
         });
-        void drawn;
         if (en.a < 1) cv.alpha(1);
-        if (cv.target && tabsFor(m).indexOf('Tyres') >= 0) cv.target(x, y, w, th, () => { m.ui.page = 'Tyres'; }, 'go|tyres', 6);
+        const g = go('Tyres');
+        if (g && cv.target) cv.target(x, y, w, h, g, 'go|tyres', 6);
+        return;
     }
-    const tiles = [];
-    if (m.has('kPa')) {
-        const alts = (h.kPa || []).map(altitudeOf).filter(isNum), now = altitudeOf(v.kPa);
-        tiles.push({ art: UI.TILE_ART.altitude, value: now, unit: ' m', left: [alts.length ? Math.round(Math.min.apply(null, alts)) : null, 'min'],
-            right: [alts.length ? Math.round(Math.max.apply(null, alts)) : null, 'max'], caption: 'from the air pressure', key: 'alt' });
+    if (key === 'g') {
+        // the G meter: where the car's weight goes, a dot in a ring of rings, long and lat either side, the total under it
+        const gen = UI.enter(x, y), gx = x, gy = y + gen.dy, gw = w, rh = h;
+        if (gen.a < 1) cv.alpha(gen.a);
+        UI.tileFace(cv, gx, gy, gw, rh);
+        const gl = isNum(v.gLong) ? v.gLong : 0, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60, gw * 0.16);
+        for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(C.accent, 0.18 + 0.12 * (3 - k)));
+        cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(C.accent, 0.4));
+        cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
+        [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
+        const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
+        for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
+        cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
+        const gtxt = (val, cap, sx) => {
+            cv.text(isNum(val) ? Math.abs(val).toFixed(2) : '--', sx, gc.y - 2, 22, C.strong, { font: 'bold', align: 'center', literal: true });
+            cv.text(cap, sx, gc.y + 20, 15, C.soft, { font: 'label', align: 'center', literal: true });
+        };
+        gtxt(v.gLong, 'long', gx + gw * 0.15); gtxt(v.gLat, 'lat', gx + gw * 0.85);
+        const total = isNum(v.gLong) && isNum(v.gLat) ? Math.hypot(v.gLong, v.gLat) : null;
+        const ts = isNum(total) ? total.toFixed(2) : '--', tw = cv.textWidth(ts, 32, { font: 'bold', literal: true });
+        cv.text(ts, gc.x - (tw + 16) / 2, gy + rh * 0.86, 32, C.strong, { font: 'bold', literal: true });
+        cv.text('G', gc.x - (tw + 16) / 2 + tw + 3, gy + rh * 0.86, 18, C.strong, { font: 'bold', literal: true });
+        if (gen.a < 1) cv.alpha(1);
+        return;
     }
-    if (m.has('pedal')) tiles.push({ art: UI.TILE_ART.pedal, artValue: v.pedal, value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', key: 'pedal' });
-    if (m.has('steer')) tiles.push({ art: UI.TILE_ART.steer, artValue: v.steer, value: isNum(v.steer) ? Math.round(v.steer) : null, unit: '°', caption: 'steering wheel', key: 'steer' });
-    if (m.has('boost')) tiles.push({ icon: 'gauge', value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', key: 'boost', go: () => { m.ui.page = 'Boost'; } });
-    if (m.has('coolant')) tiles.push({ icon: 'temp', value: U.temp(v.coolant), unit: U.tempU, caption: 'coolant', key: 'cool', go: () => { m.ui.page = 'Temps'; } });
-    if (m.has('oil')) tiles.push({ icon: 'temp', value: U.temp(v.oil), unit: U.tempU, caption: 'engine oil', key: 'oil', go: () => { m.ui.page = 'Temps'; } });
-    // the places left of the tyres' column: three on top, then the G meter (two wide) and one more
-    const c0 = m.has('tyres') ? 1 : 0, top = [[c0, 0], [c0 + 1, 0], [c0 + 2, 0]].filter((p) => p[0] < cols);
-    top.forEach((p, i) => { if (tiles[i]) UI.tile(cv, X(p[0]), Y(p[1]), w, rh, tiles[i]); });
-    // the G meter: where the car's weight goes, a dot in a ring of rings, long and lat either side, the total under it
-    const gen = UI.enter(X(c0), Y(1)), gx = X(c0), gy = Y(1) + gen.dy, gw = 2 * w + gap;
-    if (gen.a < 1) cv.alpha(gen.a);
-    UI.tileFace(cv, gx, gy, gw, rh);
-    const gl = isNum(v.gLong) ? v.gLong : 0, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60);
-    for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(C.accent, 0.18 + 0.12 * (3 - k)));
-    cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(C.accent, 0.4));
-    cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
-    [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
-    const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
-    for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
-    cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
-    const gtxt = (val, cap, sx) => {
-        cv.text(isNum(val) ? Math.abs(val).toFixed(2) : '--', sx, gc.y - 2, 22, C.strong, { font: 'bold', align: 'center', literal: true });
-        cv.text(cap, sx, gc.y + 20, 15, C.soft, { font: 'label', align: 'center', literal: true });
-    };
-    if (m.has('gLong') || v.gLong != null) { gtxt(v.gLong, 'long', gx + gw * 0.17); gtxt(v.gLat, 'lat', gx + gw * 0.83); }
-    const total = isNum(v.gLong) && isNum(v.gLat) ? Math.hypot(v.gLong, v.gLat) : null;
-    const ts = isNum(total) ? total.toFixed(2) : '--', tw = cv.textWidth(ts, 32, { font: 'bold', literal: true });
-    cv.text(ts, gc.x - (tw + 16) / 2, gy + rh * 0.86, 32, C.strong, { font: 'bold', literal: true });
-    cv.text('G', gc.x - (tw + 16) / 2 + tw + 3, gy + rh * 0.86, 18, C.strong, { font: 'bold', literal: true });
-    if (gen.a < 1) cv.alpha(1);
-    // the last place: the next tile
-    const rest = tiles.slice(top.length);
-    if (c0 + 2 < cols && rest[0]) UI.tile(cv, X(c0 + 2), Y(1), w, rh, rest[0]);
-    void t;
+    const g = tileSpec(m, key);
+    UI.tile(cv, x, y, w, h, Object.assign({}, g, { key: 'ck|' + key, go: g.go ? go(g.go) : null }));
+}
+
+/**
+ * Cockpit, in the tiles of the car's own M Cockpit (owner 2026-12-01 20:50): a set of tiles, its name and the other
+ * sets above it as the car's Set 1, Set 2 and + (owner 23:56). A tap on a name shows that set, + makes a new one and
+ * opens it to fill; holding a name (or Arrange) orders, renames, deletes and edits the sets.
+ */
+function pageCockpit(cv, m, t) {
+    const S = sets(m), H = UI.hh(), gap = 14;
+    if (m.ui.cedit != null && S.list[m.ui.cedit]) return cockpitEditor(cv, m, t, S);
+    m.ui.cedit = null;
+    // the names of the sets, the shown one lit with a glowing line under it; + at the end
+    CK.tabs = []; CK.grid = []; CK.pal = [];
+    const ty = T, th = 44, names = S.list.map((s) => s.name).concat(S.list.length < CKS.MAX_SETS ? ['+'] : []);
+    const aw = Math.ceil(cv.textWidth('Arrange', 17, { font: 'bold' })) + 44;
+    let x = L + 8;
+    names.forEach((n, i) => {
+        const plus = n === '+' && i === S.list.length, size = plus ? 28 : 21, w = plus ? 44 : Math.ceil(cv.textWidth(n, size, { font: 'label', literal: true })) + 36;
+        if (x + w > R - aw - 20) return;
+        const on = !plus && i === S.sel, cx = x + w / 2;
+        cv.text(n, cx, ty + (plus ? 32 : 28), size, on ? C.accent : C.soft, { font: plus ? 'light' : 'label', align: 'center', literal: true });
+        if (on) { cv.roundRect(cx - 16, ty + 38, 32, 3, 1.5, C.accent); cv.roundRect(cx - 26, ty + 36, 52, 7, 3.5, withA(C.accent, 0.18)); }
+        const run = plus ? () => { const k = S.add(); if (k >= 0) m.ui.cedit = k; } : () => S.select(i);
+        CK.tabs.push({ x: x, y: ty, w: w, h: th, i: plus ? -1 : i });
+        if (cv.target) cv.target(x, ty, w, th, run, 'cktab|' + i, 6);
+        x += w + 10;
+    });
+    // Arrange: the same as holding a name, for the knob and for anyone who does not know to hold
+    UI.button(cv, R - aw, ty, 'Arrange', () => { m.ui.carr = true; }, { key: 'ckarrange' });
+    cv.text('Hold a set to arrange it', R - aw - 16, ty + 28, 16, C.dim, { font: 'label', align: 'right', literal: true });
+    // the tiles
+    const top = ty + th + 12, hh = T + H - top, cols = CKS.COLS, rows = CKS.ROWS;
+    const w = Math.floor((CW - (cols - 1) * gap) / cols), rh = Math.floor((hh - (rows - 1) * gap) / rows);
+    const set = S.cur(), places = CKS.layout(set.tiles);
+    places.forEach((p) => cockpitTile(cv, m, p.key, L + p.c * (w + gap), top + p.r * (rh + gap), p.w * w + (p.w - 1) * gap, p.h * rh + (p.h - 1) * gap));
+    if (!places.length) {
+        // an empty set says what to do with it, and opens its tiles
+        UI.rowTile(cv, L, top, CW, Math.min(120, hh), { icon: '+', outline: true, title: 'Add tiles to ' + set.name, sub: 'Pick from 20 tiles and put them in the order you like', onPress: () => { m.ui.cedit = S.sel; }, key: 'ckempty' });
+    }
+    if (m.ui.cname) renameDialog(cv, m, t, S);
+    else if (m.ui.carr) arrangeDialog(cv, m, t, S);
+}
+
+/** The tiles of a set, picked and ordered by dragging (a level down: the < goes back to the Cockpit). */
+function cockpitEditor(cv, m, t, S) {
+    const i = m.ui.cedit, set = S.list[i], H = UI.hh(), gap = 10;
+    if (UI.setUp) UI.setUp(() => { m.ui.cedit = null; CK.drag = null; }, 'Tiles of ' + set.name);
+    CK.tabs = []; CK.grid = []; CK.pal = [];
+    // left: the set as it will look, a little smaller; free places outlined
+    const lw = Math.floor(CW * 0.6), hint = 46, cols = CKS.COLS, rows = CKS.ROWS;
+    const w = Math.floor((lw - (cols - 1) * gap) / cols), rh = Math.floor((H - hint - (rows - 1) * gap) / rows);
+    CK.gridBox = { x: L, y: T, w: lw, h: rows * rh + (rows - 1) * gap };
+    const used = Array.from({ length: rows }, () => new Array(cols).fill(false)), places = CKS.layout(set.tiles);
+    places.forEach((p) => { for (let r = p.r; r < p.r + p.h; r++) for (let c = p.c; c < p.c + p.w; c++) used[r][c] = true; });
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!used[r][c]) cv.strokeRoundRect(L + c * (w + gap) + 1, T + r * (rh + gap) + 1, w - 2, rh - 2, 6, 1.5, withA(C.accent, 0.35));
+    places.forEach((p, k) => {
+        const x = L + p.c * (w + gap), y = T + p.r * (rh + gap), pw = p.w * w + (p.w - 1) * gap, ph = p.h * rh + (p.h - 1) * gap;
+        const lifted = CK.drag && CK.drag.from === 'grid' && CK.drag.key === p.key;
+        if (lifted && cv.alpha) cv.alpha(0.3);
+        cockpitTile(cv, m, p.key, x, y, pw, ph, { edit: true });
+        if (lifted && cv.alpha) cv.alpha(1);
+        // where a tile dragged in goes: in front of the one under the finger
+        if (CK.over === k && CK.drag && !lifted) cv.strokeRoundRect(x - 3, y - 3, pw + 6, ph + 6, 8, 3, C.accent);
+        // its own take-away button, top right
+        const bx = x + pw - 22, by = y + 22;
+        cv.circle(bx, by, 15, [0, 0, 0, 110]);
+        cv.line(bx - 6, by - 6, bx + 6, by + 6, 2.4, C.text); cv.line(bx + 6, by - 6, bx - 6, by + 6, 2.4, C.text);
+        if (cv.target) cv.target(bx - 22, by - 22, 44, 44, () => S.take(i, p.key), 'ckx|' + p.key, 22);
+        CK.grid.push({ x, y, w: pw, h: ph, key: p.key, idx: k, xb: { x: bx - 22, y: by - 22, w: 44, h: 44 } });
+    });
+    if (CK.over === places.length && CK.drag) cv.strokeRoundRect(L, T, lw, CK.gridBox.h, 8, 2, withA(C.accent, 0.6));
+    const full = !CKS.TILES.some((tl) => set.tiles.indexOf(tl.key) < 0 && CKS.fits(set.tiles, tl.key));
+    UI.fitText(cv, !places.length ? 'Drag tiles here from the list, or tap them: they fill the cockpit in order.'
+        : full ? 'The cockpit is full: x takes a tile away, or drag one onto a tile to put it in its place.'
+            : 'Drag a tile onto the cockpit, or tap it. Drag a tile to move it; x takes it away.',
+        L, T + H - 14, 17, C.soft, { font: 'label', literal: true }, lw);
+    // right: every tile, two columns; the ones in the set ticked, the ones with no room left dimmed
+    const px = L + lw + 24, pw = R - px, pcol = 2, ih = Math.floor((H - 40) / Math.ceil(CKS.TILES.length / pcol)), cw = Math.floor((pw - 10) / pcol);
+    CK.palBox = { x: px, y: T, w: pw, h: H };
+    cv.text('Tiles', px, T + 22, 18, C.sub, { font: 'label', literal: true });
+    cv.text(set.tiles.length + ' in this set', px + pw, T + 22, 16, C.dim, { font: 'label', align: 'right', literal: true });
+    CKS.TILES.forEach((tl, k) => {
+        const x = px + (k % pcol) * (cw + 10), y = T + 36 + Math.floor(k / pcol) * ih, inSet = set.tiles.indexOf(tl.key) >= 0, room = inSet || CKS.fits(set.tiles, tl.key);
+        if (inSet) cv.roundRect(x, y + 2, cw, ih - 4, 4, withA(C.accent, 0.16));
+        const col = inSet ? C.accent : room ? C.text : withA(C.text, 0.42);
+        if (tl.art && UI.TILE_ART[tl.art]) UI.TILE_ART[tl.art](cv, x + 20, y + ih / 2, ih * 0.62, 0); else UI.drawIcon(cv, tl.icon, x + 20, y + ih / 2, Math.min(22, ih * 0.55), col);
+        UI.fitText(cv, tl.name + (tl.span[0] > 1 ? ', wide' : tl.span[1] > 1 ? ', tall' : ''), x + 42, y + ih / 2 + 6, 17, col, { font: 'label', literal: true }, cw - 70);
+        if (inSet) cv.stroke([[x + cw - 26, y + ih / 2], [x + cw - 20, y + ih / 2 + 6], [x + cw - 10, y + ih / 2 - 6]], 2.4, C.accent);
+        const run = () => { if (inSet) S.take(i, tl.key); else if (room) S.insert(i, tl.key); };
+        if (cv.target) cv.target(x, y, cw, ih, run, 'ckpal|' + tl.key, 4);
+        CK.pal.push({ x, y, w: cw, h: ih, key: tl.key });
+    });
+    // the tile under the finger while it is dragged
+    if (CK.drag && CK.drag.moved) {
+        const tl = CKS.BY[CK.drag.key], dw = 220, dh = 52, dx = CK.drag.x - dw / 2, dy = CK.drag.y - dh / 2;
+        cv.roundRect(dx, dy, dw, dh, 6, C.panel); cv.strokeRoundRect(dx, dy, dw, dh, 6, 2, C.accent);
+        UI.drawIcon(cv, tl.icon, dx + 28, dy + dh / 2, 22, C.accent);
+        UI.fitText(cv, tl.name, dx + 52, dy + dh / 2 + 6, 18, C.text, { font: 'label', literal: true }, dw - 64);
+    }
+    if (m.ui.cname) renameDialog(cv, m, t, S);
+    else if (m.ui.carr) arrangeDialog(cv, m, t, S);
+}
+
+/** The sets in order (held name or Arrange): each one up or down, renamed, its tiles edited, deleted. */
+function arrangeDialog(cv, m, t, S) {
+    const n = S.list.length, rowH = 52;
+    UI.dialog(cv, {
+        label: 'Cockpit', title: 'Your sets', w: 900, h: 214 + n * rowH,
+        body: (c, x, y, w) => {
+            S.list.forEach((s, i) => {
+                const yy = y + i * rowH, on = i === S.sel;
+                if (on) c.roundRect(x - 12, yy, w + 24, rowH - 6, 4, withA(C.accent, 0.14));
+                UI.fitText(c, s.name + '  (' + s.tiles.length + ' tiles)', x, yy + 31, 19, on ? C.accent : C.text, { font: 'label', literal: true }, w - 520);
+                let bx = x + w;
+                const btn = (label, run, key) => { const bw = Math.ceil(c.textWidth(label, 17, { font: 'bold' })) + 44; bx -= bw; UI.button(c, bx, yy + 1, label, run, { key }); bx -= 10; };
+                btn('Delete', n > 1 ? () => S.remove(i) : null, 'ckdel|' + i);
+                btn('Tiles', () => { m.ui.carr = false; m.ui.cedit = i; }, 'cked|' + i);
+                btn('Rename', () => { m.ui.cname = { i: i, text: s.name }; }, 'ckren|' + i);
+                bx -= 44; UI.squareButton(c, bx, yy + 1, 44, 'down', i < n - 1 ? () => S.move(i, 1) : null, 'ckdn|' + i);
+                bx -= 54; UI.squareButton(c, bx, yy + 1, 44, 'up', i > 0 ? () => S.move(i, -1) : null, 'ckup|' + i);
+            });
+        },
+        buttons: [{ label: 'Restore the ready sets', run: () => S.restore() }, { label: 'Done', kind: 'primary', run: () => { m.ui.carr = false; } }],
+    }, t);
+}
+
+/** A set's new name, typed on the screen (the head unit gives an app no keyboard of its own). */
+const KEYS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+function renameDialog(cv, m, t, S) {
+    const e = m.ui.cname;
+    UI.dialog(cv, {
+        label: 'Rename', title: '', w: 900, h: 420,
+        body: (c, x, y, w) => {
+            const fy = y - 30;
+            c.roundRect(x, fy, w, 52, 4, [0, 0, 0, 70]);
+            const tw = c.text(e.text || ' ', x + 18, fy + 35, 24, C.text, { font: 'label', literal: true });
+            if (Math.floor(Date.now() / 500) % 2) c.fillRect(x + 20 + (typeof tw === 'number' ? tw : c.textWidth(e.text, 24, { font: 'label' })), fy + 12, 2, 28, C.accent);
+            c.text(e.text.length + ' / ' + CKS.NAME_MAX, x + w - 16, fy + 33, 16, C.dim, { font: 'label', align: 'right', literal: true });
+            const kw = Math.floor((w - 9 * 6) / 10), kh = 44;
+            KEYS.forEach((row, r) => {
+                const rx = x + (w - (row.length * (kw + 6) - 6)) / 2;
+                row.split('').forEach((ch, k) => {
+                    const kx = rx + k * (kw + 6), ky = fy + 66 + r * (kh + 6), lower = e.text.length > 0 && e.text[e.text.length - 1] !== ' ', shown = lower ? ch.toLowerCase() : ch;
+                    c.roundRect(kx, ky, kw, kh, 4, C.row);
+                    c.text(shown, kx + kw / 2, ky + 29, 20, C.text, { font: 'label', align: 'center', literal: true });
+                    if (c.target) c.target(kx, ky, kw, kh, () => { if (e.text.length < CKS.NAME_MAX) e.text += shown; }, 'ckkey|' + ch, 4);
+                });
+            });
+            // space and delete either side of the last row of letters (one row less: the dialog fits a short screen)
+            const sy = fy + 66 + 3 * (kh + 6), rx3 = x + (w - (7 * (kw + 6) - 6)) / 2, sw = rx3 - x - 12, dx = rx3 + 7 * (kw + 6) + 6, dw = x + w - dx;
+            c.roundRect(x, sy, sw, kh, 4, C.row);
+            c.text('space', x + sw / 2, sy + 29, 18, C.soft, { font: 'label', align: 'center', literal: true });
+            if (c.target) c.target(x, sy, sw, kh, () => { if (e.text && e.text.length < CKS.NAME_MAX && !/ $/.test(e.text)) e.text += ' '; }, 'ckkey|space', 4);
+            c.roundRect(dx, sy, dw, kh, 4, C.row);
+            c.text('delete', dx + dw / 2, sy + 29, 18, C.soft, { font: 'label', align: 'center', literal: true });
+            if (c.target) c.target(dx, sy, dw, kh, () => { e.text = e.text.slice(0, -1); }, 'ckkey|del', 4);
+        },
+        buttons: [{ label: 'Cancel', run: () => { m.ui.cname = null; } }, { label: 'Save', kind: 'primary', run: () => { S.rename(e.i, e.text); m.ui.cname = null; } }],
+    }, t);
 }
 const withA = (c, a) => UI.withAlpha(c, a);
 
@@ -952,4 +1136,4 @@ function draw(cv, m, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES };
+module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets };

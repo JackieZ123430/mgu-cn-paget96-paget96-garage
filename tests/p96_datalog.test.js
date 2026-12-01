@@ -295,6 +295,32 @@ test('wastegate: in the run trace, on the Boost page only when the car reports i
     assert(withWg.split(' ').length > without.split(' ').length, 'one more card with its (i): ' + without + ' / ' + withWg);
 });
 
+test('cockpit sets: Set 1 keeps the layout of the car\'s own; add, order, rename, tiles that fit, kept in a file', () => {
+    const CKS = require(path.join(APP, 'cockpit'));
+    assert.strictEqual(CKS.TILES.length, 20);
+    assert.strictEqual(new Set(CKS.TILES.map((t) => t.art || t.icon)).size, 20, 'every tile its own picture');
+    assert.deepStrictEqual(CKS.layout(CKS.READY[0].tiles).map((p) => p.key + p.c + p.r).join(' '), 'tyres00 alt10 pedal20 steer30 g11 boost31');
+    const file = path.join(os.tmpdir(), 'ck' + Date.now() + '.json');
+    const S = new CKS.Sets(file);
+    const k = S.add();
+    assert.strictEqual(S.sel, k); assert.deepStrictEqual(S.cur().tiles, []);
+    S.insert(k, 'speed'); S.insert(k, 'g'); S.insert(k, 'rpm', 0);
+    assert.deepStrictEqual(S.cur().tiles, ['rpm', 'speed', 'g']);
+    S.insert(k, 'speed', 0);
+    assert.deepStrictEqual(S.cur().tiles, ['speed', 'rpm', 'g'], 'a tile already in moves');
+    S.rename(k, '  My very long set name  ');
+    assert.strictEqual(S.cur().name, 'My very long s');
+    S.move(k, -1);
+    assert.strictEqual(S.list[k - 1].name, 'My very long s'); assert.strictEqual(S.sel, k - 1, 'the shown set stays shown');
+    ['tyres', 'alt', 'pedal', 'steer', 'boost', 'coolant', 'oil'].forEach((t) => S.insert(S.sel, t));
+    assert(CKS.layout(S.cur().tiles).length === S.cur().tiles.length, 'what no longer fits drops off');
+    const again = new CKS.Sets(file);
+    assert.strictEqual(again.list.length, 4); assert.strictEqual(again.cur().name, 'My very long s');
+    again.remove(0); again.restore();
+    assert.deepStrictEqual(again.list.slice(0, 3).map((s) => s.id), ['set1', 'set2', 'set3']);
+    fs.unlinkSync(file);
+});
+
 test('engine unit: one identifier a request when several are refused', async () => {
     const link = fakeLink(false), got = [];
     const dme = new DmeReader(link, { gapMs: 1, onValues: (v) => got.push(v) });

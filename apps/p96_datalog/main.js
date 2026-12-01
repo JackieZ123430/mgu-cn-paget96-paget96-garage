@@ -157,7 +157,7 @@ mgu.run({
         /* ---------- drawing: every screen refresh, at the frame rate set ---------- */
         const t0 = Date.now();
         let last = 0;
-        async function render() {
+        let render = async function () {
             const fps = Number(settings.get('fps')) || 60, now = Date.now();
             if (now - last < 1000 / fps - 4) return null;
             last = now;
@@ -170,7 +170,7 @@ mgu.run({
             }
             P.draw(cv, m, (now - t0) / 1000);
             return ui.image(SCREEN + '_GFX', cv);
-        }
+        };
         // a tab of the kit's header (tapped, or the iDrive knob turned onto it and pressed)
         ctx.onTab((i) => {
             const tabs = P.tabsFor(m), pick = UI.menuPick(tabs, i);
@@ -178,6 +178,66 @@ mgu.run({
             if (pick === 'help' || pick === 'settings') m.ui.view = pick;
             else if (pick >= 0 && pick < tabs.length) { m.ui.view = 'main'; m.ui.page = tabs[pick]; }
         });
+        /* ---------- Cockpit: hold a set's name to arrange the sets; drag tiles in its editor ---------- */
+        const CKS = require('./cockpit');
+        let press = null;
+        const holdCheck = () => {
+            // held long enough on a name: the sets open to arrange, while the finger is still down
+            if (press && press.kind === 'tab' && !press.fired && Date.now() - press.t > 550) {
+                press.fired = true; P.sets(m).select(press.i); m.ui.carr = true;
+            }
+        };
+        if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
+            const CK = P.CK, now = Date.now(), inR = (r) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+            if (m.ui.view !== 'main' || m.ui.page !== 'Cockpit' || m.ui.carr || m.ui.cname) { press = null; CK.drag = null; return false; }
+            const overIdx = () => {
+                const g = CK.grid.find(inR);
+                if (g) return g.idx;
+                return inR(CK.gridBox) ? CK.grid.length : null;
+            };
+            if (phase === 1) {
+                if (m.ui.cedit == null) {
+                    const tb = CK.tabs.find(inR);
+                    if (tb && tb.i >= 0) { press = { kind: 'tab', i: tb.i, t: now, x, y }; return true; }
+                    return false;
+                }
+                const g = CK.grid.find(inR);
+                if (g) {
+                    if (inR(g.xb)) return false;              // its x: the button's own tap
+                    press = { kind: 'grid', key: g.key, idx: g.idx, t: now, x, y }; CK.drag = { from: 'grid', key: g.key, idx: g.idx, x, y, moved: false }; return true;
+                }
+                const pl = CK.pal.find(inR);
+                if (pl) { press = { kind: 'pal', key: pl.key, t: now, x, y }; CK.drag = { from: 'pal', key: pl.key, x, y, moved: false }; return true; }
+                return false;
+            }
+            if (!press) return false;
+            if (phase === 2) {
+                if (CK.drag) {
+                    if (Math.hypot(x - press.x, y - press.y) > 12) CK.drag.moved = true;
+                    CK.drag.x = x; CK.drag.y = y; CK.over = CK.drag.moved ? overIdx() : null;
+                }
+                return true;
+            }
+            const pr = press, d = CK.drag;
+            press = null; CK.drag = null; CK.over = null;
+            if (pr.kind === 'tab') { if (!pr.fired) P.sets(m).select(pr.i); return true; }
+            const S = P.sets(m), i = m.ui.cedit, set = S.list[i];
+            if (!set) return true;
+            if (!d || !d.moved) {
+                // a tap: a tile of the list goes in or out
+                if (pr.kind === 'pal') { if (set.tiles.indexOf(pr.key) >= 0) S.take(i, pr.key); else if (CKS.fits(set.tiles, pr.key)) S.insert(i, pr.key); }
+                return true;
+            }
+            if (inR(CK.gridBox)) {
+                // dropped on the cockpit: in front of the tile under the finger (or last)
+                let at = overIdx();
+                if (d.from === 'grid' && at != null && d.idx < at) at -= 1;
+                S.insert(i, d.key, at);
+            } else if (d.from === 'grid') S.take(i, d.key);        // dragged off the cockpit: taken away
+            return true;
+        });
+        const render0 = render;
+        render = async function () { holdCheck(); return render0(); };
         ctx.loop(SCREEN, 30, render);
         log.info('Datalog started (' + (ctx.spec.version || '') + ')');
     },
