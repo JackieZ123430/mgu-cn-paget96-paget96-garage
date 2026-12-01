@@ -89,13 +89,32 @@ function frame(cv, S, V, A) {
 /* ---------- Overview ---------- */
 
 /** A check card: label and (i), a dot, a big value with a word after it, an optional bar, a coloured line at the bottom. */
+/** The picture of each Overview tile (the car's line icons). */
+const CARD_ICON = { faults: 'alert', volts: 'battery', oilLevel: 'temp', cbs: 'wrench', tpms: 'tyre', cc: 'car' };
+/**
+ * One Overview check as the car's cockpit tile (OS X, the owner's M Cockpit photos 2026-12-01 20:50): its name small
+ * at the top, a picture in light lines with a soft glow in the middle, the value large under it, a thin bar where
+ * the value is a level, the verdict in its colour at the bottom.
+ */
 function checkCard(cv, x, y, w, h, c) {
+    const en = UI.enter(x, y);
+    y += en.dy;
+    if (en.a < 1) cv.alpha(en.a);
+    checkFace(cv, x, y, w, h, c);
+    if (en.a < 1) cv.alpha(1);
+}
+function checkFace(cv, x, y, w, h, c) {
+    UI.tileFace(cv, x, y, w, h);
     UI.card(cv, x, y, w, h, c.label, { info: info(c.info) });
-    cv.circle(x + 26, y + 56, 7, col(c.color));
-    const vw = cv.text(c.value, x + 44, y + 68, 32, c.value === '--' ? C.dim : C.text, { font: 'num', literal: true });
-    if (c.unit) cv.text(c.unit, x + 54 + vw, y + 66, 16, C.dim, { literal: true });
-    if (c.frac != null) UI.bar(cv, x + 20, y + 96, w - 40, 10, c.frac, c.barColor || c.color, 'ov|' + c.info);
-    if (c.sub) cv.text(fit(cv, c.sub, 16, w - 40), x + 20, y + h - 18, 16, col(c.color), { literal: true });
+    const cx = x + w / 2, iy = y + h * 0.36, s = Math.min(56, h * 0.26);
+    for (let k = 4; k >= 1; k--) cv.circle(cx, iy, s * (0.3 + k * 0.12), UI.withAlpha(col(c.color), 0.05));
+    UI.drawIcon(cv, CARD_ICON[c.cap] || 'more', cx, iy, s * 0.62, UI.mix(col(c.color), '#ffffff', 0.25));
+    const vs = Math.round(Math.min(34, h * 0.17)), vy = y + h * 0.66;
+    const vw = cv.textWidth(c.value, vs, { font: 'bold', literal: true }), uw = c.unit ? cv.textWidth(c.unit, 15, { literal: true }) + 6 : 0;
+    cv.text(c.value, cx - (vw + uw) / 2, vy, vs, c.value === '--' ? C.dim : C.strong, { font: 'bold', literal: true });
+    if (c.unit) cv.text(c.unit, cx - (vw + uw) / 2 + vw + 6, vy, 15, C.soft, { literal: true });
+    if (c.frac != null) UI.bar(cv, x + w * 0.2, vy + 14, w * 0.6, 6, c.frac, c.barColor || c.color, 'ov|' + c.info);
+    if (c.sub) cv.text(fit(cv, c.sub, 15, w - 30), cx, y + h - 16, 15, col(c.color), { align: 'center', literal: true });
 }
 
 function overview(cv, S, V, A, t) {

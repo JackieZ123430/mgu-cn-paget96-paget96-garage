@@ -28,7 +28,7 @@ const E = need('./garage_engine', '../../lib/engine');
 
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
-const TABS = ['Now', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Log'];
+const TABS = ['Now', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Log'];
 /**
  * The tabs this car gets (owner rule, 2026-11-26 18:21: show only what the car supports): Dyno needs torque,
  * Correction an air value, Tyres the tyre sensors, Boost the manifold and outside pressure, Temps a temperature,
@@ -206,6 +206,87 @@ function pageNow(cv, m, t) {
     const GO = { 'Intake air': 'Temps', 'Charge air': 'Temps', 'Engine oil': 'Temps', Gearbox: 'Temps', Coolant: 'Temps', 'Outside air': 'Temps', Run: 'Runs', Tyres: 'Tyres' };
     cards.slice(0, cols * 2).forEach((g, i) => UI.stat(cv, x0 + (i % cols) * (w + gap), T + Math.floor(i / cols) * (gh + 14), w, gh, GO[g.label] ? Object.assign({ go: go(GO[g.label]) }, g) : g));
 }
+
+/* ---------- Cockpit ---------- */
+
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
+/** Height above the sea from the outside air pressure (kPa), standard air: within some 100 m with the weather. */
+function altitudeOf(kPa) { return isNum(kPa) && kPa > 30 ? 44330 * (1 - Math.pow(kPa / 101.325, 0.1903)) : null; }
+/**
+ * Cockpit, in the tiles of the car's own M Cockpit (owner 2026-12-01 20:50: "ovo je perfektno za nase kartice ... i
+ * koliko je nagazena pedala gasa"): the tyres on the car from above, the height with its lowest and highest of this
+ * drive, the accelerator, boost, the G forces, the coolant. Only the tiles this car's values allow.
+ */
+function pageCockpit(cv, m, t) {
+    const v = m.v, U = units(m), h = m.h1, gap = 14, H = UI.hh();
+    const cols = 4, w = Math.floor((CW - (cols - 1) * gap) / cols), rh = Math.floor((H - gap) / 2);
+    const X = (c) => L + c * (w + gap), Y = (r) => T + r * (rh + gap);
+    // the tyres: the car from above, nose up, each tyre's pressure and temperature at its corner with a line to it
+    if (m.has('tyres')) {
+        const en = UI.enter(X(0), Y(0)), x = X(0), y = Y(0) + en.dy, th = H, ty = v.tyres || { p: {}, t: {} };
+        if (en.a < 1) cv.alpha(en.a);
+        UI.tileFace(cv, x, y, w, th);
+        const box = { x: x + w * 0.3, y: y + 30, w: w * 0.4, h: th - 60 };
+        const drawn = car3d().drawCar(cv, box, { yaw: 0, pitch: 0 }, { up: true, floor: false });
+        const cx = x + w / 2, cy = y + th / 2, dy = th * 0.27;
+        [['FL', -1, -1], ['FR', 1, -1], ['RL', -1, 1], ['RR', 1, 1]].forEach((q) => {
+            const k = q[0], sx = q[1], wy = cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
+            const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
+            const s = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
+            const sw = cv.textWidth(s, 30, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, 16, { font: 'bold', literal: true });
+            const vx = sx < 0 ? tx : tx - sw - uw - 3;
+            cv.text(s, vx, wy + q[2] * 22, 30, C.strong, { font: 'bold', literal: true });
+            cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, 16, C.strong, { font: 'bold', literal: true });
+            if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, 16, C.soft, { font: 'bold', align: al, literal: true });
+            // the line from the value in to the tyre
+            const lx0 = sx < 0 ? x + 18 : cx + w * 0.08, lx1 = sx < 0 ? cx - w * 0.08 : x + w - 18;
+            cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, [235, 245, 255, 210]);
+        });
+        void drawn;
+        if (en.a < 1) cv.alpha(1);
+        if (cv.target && tabsFor(m).indexOf('Tyres') >= 0) cv.target(x, y, w, th, () => { m.ui.page = 'Tyres'; }, 'go|tyres', 6);
+    }
+    const tiles = [];
+    if (m.has('kPa')) {
+        const alts = (h.kPa || []).map(altitudeOf).filter(isNum), now = altitudeOf(v.kPa);
+        tiles.push({ art: UI.TILE_ART.altitude, value: now, unit: ' m', left: [alts.length ? Math.round(Math.min.apply(null, alts)) : null, 'min'],
+            right: [alts.length ? Math.round(Math.max.apply(null, alts)) : null, 'max'], caption: 'from the air pressure', key: 'alt' });
+    }
+    if (m.has('pedal')) tiles.push({ art: UI.TILE_ART.pedal, value: isNum(v.pedal) ? Math.max(0, Math.min(100, v.pedal)) : null, unit: '%', caption: 'accelerator', key: 'pedal' });
+    if (m.has('boost')) tiles.push({ icon: 'gauge', value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', key: 'boost', go: () => { m.ui.page = 'Boost'; } });
+    if (m.has('coolant')) tiles.push({ icon: 'temp', value: U.temp(v.coolant), unit: U.tempU, caption: 'coolant', key: 'cool', go: () => { m.ui.page = 'Temps'; } });
+    if (m.has('oil')) tiles.push({ icon: 'temp', value: U.temp(v.oil), unit: U.tempU, caption: 'engine oil', key: 'oil', go: () => { m.ui.page = 'Temps'; } });
+    // the places left of the tyres' column: three on top, then the G meter (two wide) and one more
+    const c0 = m.has('tyres') ? 1 : 0, top = [[c0, 0], [c0 + 1, 0], [c0 + 2, 0]].filter((p) => p[0] < cols);
+    top.forEach((p, i) => { if (tiles[i]) UI.tile(cv, X(p[0]), Y(p[1]), w, rh, tiles[i]); });
+    // the G meter: where the car's weight goes, a dot in a ring of rings, long and lat either side, the total under it
+    const gen = UI.enter(X(c0), Y(1)), gx = X(c0), gy = Y(1) + gen.dy, gw = 2 * w + gap;
+    if (gen.a < 1) cv.alpha(gen.a);
+    UI.tileFace(cv, gx, gy, gw, rh);
+    const gl = isNum(v.gLong) ? v.gLong : 0, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60);
+    for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(C.accent, 0.18 + 0.12 * (3 - k)));
+    cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(C.accent, 0.4));
+    cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
+    [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
+    const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
+    for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
+    cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
+    const gtxt = (val, cap, sx) => {
+        cv.text(isNum(val) ? Math.abs(val).toFixed(2) : '--', sx, gc.y - 2, 22, C.strong, { font: 'bold', align: 'center', literal: true });
+        cv.text(cap, sx, gc.y + 20, 15, C.soft, { font: 'label', align: 'center', literal: true });
+    };
+    if (m.has('gLong') || v.gLong != null) { gtxt(v.gLong, 'long', gx + gw * 0.17); gtxt(v.gLat, 'lat', gx + gw * 0.83); }
+    const total = isNum(v.gLong) && isNum(v.gLat) ? Math.hypot(v.gLong, v.gLat) : null;
+    const ts = isNum(total) ? total.toFixed(2) : '--', tw = cv.textWidth(ts, 32, { font: 'bold', literal: true });
+    cv.text(ts, gc.x - (tw + 16) / 2, gy + rh * 0.86, 32, C.strong, { font: 'bold', literal: true });
+    cv.text('G', gc.x - (tw + 16) / 2 + tw + 3, gy + rh * 0.86, 18, C.strong, { font: 'bold', literal: true });
+    if (gen.a < 1) cv.alpha(1);
+    // the last place: the next tile
+    const rest = tiles.slice(top.length);
+    if (c0 + 2 < cols && rest[0]) UI.tile(cv, X(c0 + 2), Y(1), w, rh, rest[0]);
+    void t;
+}
+const withA = (c, a) => UI.withAlpha(c, a);
 
 /* ---------- Runs ---------- */
 
@@ -844,7 +925,7 @@ function pageCompare(cv, m) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, Log: pageLog, Compare: pageCompare };
+const PAGES = { Now: pageNow, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, Log: pageLog, Compare: pageCompare };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {

@@ -26,6 +26,8 @@ import numpy as np
 from PIL import Image, ImageChops
 
 SIZES = {'L': 960, 'S': 480}       # frame width before the cut, in screen pixels
+# the tall pictures (nose up: the car from above, its cabin) are narrower
+SIZES_TALL = {'L': 420, 'S': 240}
 
 
 def load_set(d):
@@ -51,7 +53,7 @@ def subfilter(a, clip=False):
 
 
 def pack_set(meta, frames, d, size_name, blobs, off):
-    W = SIZES[size_name]
+    W = (SIZES_TALL if meta['h'] > meta['w'] else SIZES)[size_name]
     k = W / meta['w']
     H = round(meta['h'] * k)
     groups = meta.get('groups', [])
@@ -66,7 +68,7 @@ def pack_set(meta, frames, d, size_name, blobs, off):
         small.append((fr, s))
     x0, y0, x1, y1 = box
     x0, y0, x1, y1 = max(0, x0 - 2), max(0, y0 - 2), min(W, x1 + 2), min(H, y1 + 2)
-    pxm = meta['w'] / (36 / 70 * 13.5) * k          # screen px per metre at the car (camera 70 mm, 13.5 m away)
+    pxm = max(meta['w'], meta['h']) / (36 / 70 * 13.5) * k          # screen px per metre at the car (camera 70 mm, 13.5 m away)
     out = {'w': x1 - x0, 'h': y1 - y0, 'cx': W / 2 - x0, 'cy': H / 2 - y0, 'pxm': round(pxm, 2), 'groups': groups, 'frames': []}
 
     def put(raw):
@@ -118,7 +120,7 @@ def main(argv):
     dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'assets', 'car', 'garage_car.bin')
     index = {'v': 4, 'sets': {}}
     blobs, off = [], 0
-    for name, elev in (('side', 14), ('top', 90)):
+    for name, elev in (('side', 14), ('top', 90), ('topv', 90), ('cabin', 90)):
         d = os.path.join(src, name)
         if not os.path.isdir(d):
             continue
