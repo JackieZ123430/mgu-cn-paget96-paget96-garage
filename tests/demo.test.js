@@ -59,18 +59,19 @@ test('demoOn: only "on" is on; auto, nothing, junk and off are off', () => {
     assert.strictEqual(UI.demoValue('on'), 'on');
 });
 test('the Settings page shows a saved auto as Off (the segment lit is Off)', () => {
-    // the lit segment's word is drawn in onAccent on the accent: a saved auto lights the same words as off, not as on
+    // the lit option's word is drawn in white (D30: the chosen option white, the others grey): a saved auto lights the same words as off, not as on
     // (the lit segment glides; the kit's springs jump to their target after 500 ms, so draw, wait, draw again)
     const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* wait */ } };
     const lit = (vals) => {
-        UI.settingsPage(rec0(), [], vals, () => {}, { title: 'TEST' }); settle();
+        UI.settingsShow('Demo'); UI.settingsPage(rec0(), [], vals, () => {}, { title: 'TEST' }); settle();
         const r = rec0(); UI.settingsPage(r, [], vals, () => {}, { title: 'TEST' });
-        return r.drawn.filter((d) => d[1] === UI.C.onAccent).map((d) => d[0]).sort().join(',');
+        return r.drawn.filter((d) => d[1] === '#ffffff').map((d) => d[0]).sort().join(',');
     };
     assert.strictEqual(lit({ demo: 'auto' }), lit({ demo: 'off' }));
     assert.notStrictEqual(lit({ demo: 'auto' }), lit({ demo: 'on' }));
     const rec = rec0();
     let got = null;
+    UI.settingsShow('Demo');
     UI.settingsPage(rec, [], { demo: 'auto' }, (k, v) => { got = [k, v]; }, { title: 'TEST' });
     rec.targets.filter((q) => q.key === 'p96seg|set|demo|1')[0].run();
     assert.deepStrictEqual(got, ['demo', 'on']);

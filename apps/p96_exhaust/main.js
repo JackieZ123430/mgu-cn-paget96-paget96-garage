@@ -443,6 +443,7 @@ mgu.run({
                 reopen();
             },
             closeDialog: closeDialog,
+            openDialog: openDialog,
             part: (p) => { V.editPart = p; reopen(); },
             kind: (k) => { const p = V.editPart === 'and' && V.edit.and ? 'and' : 'when'; V.edit[p] = R.condFor(k, V.edit[p]); reopen(); },
             op: (o) => { cond().op = o; reopen(); },

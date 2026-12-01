@@ -156,9 +156,11 @@ test('the flow: explain, the code, back, done; it opens fresh after Settings was
 
 test('Settings: the Send a report button; the report pages: their buttons, the VIN tick only with a VIN', () => {
     const rec = new Recorder(UI.W, UI.H);
+    UI.settingsShow('About');     // Send a report sits in Settings, About (D30)
     UI.settingsPage(rec, [], {}, () => {}, { title: 'X', onReport: () => {}, onBack: () => {}, onHelp: () => {} });
     assert.ok(rec.targets.some((q) => q.key === 'p96button|report'));
     const noReport = new Recorder(UI.W, UI.H);
+    UI.settingsShow('About');
     UI.settingsPage(noReport, [], {}, () => {}, { title: 'X' });
     assert.ok(!noReport.targets.some((q) => q.key === 'p96button|report'));
     [VIN, null].forEach((vin) => {

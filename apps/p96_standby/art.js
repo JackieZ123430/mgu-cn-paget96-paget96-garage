@@ -12,7 +12,7 @@ function ui() {
 const UI = ui();
 const M = require('./model');
 const C = UI.C;
-const GREY = '#969ea8', DARK = '#30343c';
+const GREY = '#9fb0c8', DARK = '#2a3f63';
 const lit = { align: 'center', literal: true };
 const ease = (p) => p * p * (3 - 2 * p);
 const tri = (t, period) => { const p = (t / period) % 1; return p < 0.5 ? p * 2 : 2 - p * 2; };
@@ -42,9 +42,9 @@ function slotsArt(cv, x, y, w, h, t) {
 function nightArt(cv, x, y, w, h, t) {
     const p = ease(tri(t, 6)), cx = x + w / 2;
     const sun = [x + 110, y + 70 + p * 120], moon = [x + w - 110, y + 190 - p * 120];
-    cv.circle(sun[0], sun[1], 26, M.mixColour('#ffba46', '#30343c', p));
-    cv.circle(moon[0], moon[1], 24, M.mixColour('#30343c', '#c8ced6', p));
-    cv.circle(moon[0] + 12, moon[1] - 8, 20, '#0e0f12');
+    cv.circle(sun[0], sun[1], 26, M.mixColour('#ffba46', '#2a3f63', p));
+    cv.circle(moon[0], moon[1], 24, M.mixColour('#2a3f63', '#c3d0e3', p));
+    cv.circle(moon[0] + 12, moon[1] - 8, 20, '#06102a');
     cv.line(x + 40, y + 210, x + w - 40, y + 210, 3, DARK);
     cv.text('21:47', cx, y + 170, 84, M.mixColour(C.text, M.NIGHT_TEXT, p), { font: 'num', align: 'center', literal: true });
     cv.text(p > 0.5 ? 'night: warm and dark' : 'day: bright white', cx, y + 250, 17, p > 0.5 ? M.NIGHT_TEXT : C.dim, lit);
@@ -55,7 +55,7 @@ function nightArt(cv, x, y, w, h, t) {
 function menuArt(cv, x, y, w, h, t) {
     const ph = t % 7, cx = x + w / 2;
     const a = ph < 0.8 ? 0 : ph < 1.1 ? (ph - 0.8) / 0.3 : ph < 5 ? 1 : Math.max(0, 1 - (ph - 5) / 0.8);
-    const top = y + 40, col = (c) => M.mixColour('#0e0f12', c, a);
+    const top = y + 40, col = (c) => M.mixColour('#06102a', c, a);
     cv.roundRect(x + 30, top, w - 60, 46, 23, col('#24272e'));
     cv.roundRect(x + 140, top + 6, 90, 34, 17, col(C.orange));
     cv.circle(x + w - 70, top + 23, 16, col('#24272e'));

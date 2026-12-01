@@ -12,7 +12,7 @@ function lib() {
 }
 const UI = lib();
 const C = UI.C;
-const GREY = '#969ea8', DIMLINE = '#6e7480', TRACK = '#30343c';
+const GREY = '#9fb0c8', DIMLINE = '#6e7480', TRACK = '#2a3f63';
 const lbl = (cv, s, x, y, c, size, bold) => cv.text(s, x, y, size || 14, c || C.dim, { align: 'center', literal: true, font: bold ? 'bold' : 'label' });
 const ease = (f) => f * f * (3 - 2 * f);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -251,12 +251,12 @@ function runArt(cv, x, y, w, h, t) {
     cv.line(tx0, ty, tx1, ty, 4, TRACK);
     ['0', '100 m', '201 m', '300 m', '402 m'].forEach((l, k) => {
         const lx = tx0 + (tx1 - tx0) * k / 4;
-        cv.line(lx, ty - 8, lx, ty + 8, 2, '#5a606a');
+        cv.line(lx, ty - 8, lx, ty + 8, 2, '#566883');
         cv.text(l, lx, ty + 30, 13, C.dim, { align: 'center', literal: true });
     });
     const cx = tx0 + (tx1 - tx0) * pos, by = ty - 36;
     cv.roundRect(cx - 34, by + 4, 68, 26, 12, GREY);
-    cv.roundRect(cx - 18, by - 12, 34, 20, 8, '#78808c');
+    cv.roundRect(cx - 18, by - 12, 34, 20, 8, '#7d8fab');
     [cx - 20, cx + 20].forEach((wx) => { cv.circle(wx, by + 31, 9, GREY); cv.circle(wx, by + 31, 7, '#1e2026'); });
     if (ph > 0 && ph < 1) for (let k = 0; k < 3; k++) cv.line(cx - 44 - k * 14, by + 12 + k * 6, cx - 56 - k * 14, by + 12 + k * 6, 3, C.orange);
     const armed = p < 0.16, throttle = p >= 0.16 && ph === 0;
@@ -272,7 +272,7 @@ function splitsArt(cv, x, y, w, h, t) {
     const px = x + 70, py = y + 40, pw = w - 110, ph = h - 110, T = 13, V = 180;
     for (let i = 0; i <= 3; i++) {
         const gy = py + ph * i / 3;
-        cv.fillRect(px, gy, pw, 1, i === 3 ? '#3c4048' : '#262a32');
+        cv.fillRect(px, gy, pw, 1, i === 3 ? '#33496d' : '#262a32');
         cv.text(String(V - i * 60), px - 10, gy + 5, 12, C.dim, { align: 'right', literal: true });
     }
     cv.text('km/h', px - 10, py - 14, 12, C.dim, { align: 'right', literal: true });
@@ -298,7 +298,7 @@ function correctionArt(cv, x, y, w, h, t) {
     const boxes = [['standard air', '25 °C  99 kPa', 1.0, C.dim], ['your air now', '21 °C  97.9 kPa', 0.95, C.blue]];
     boxes.forEach((b, i) => {
         const bx = x + 20 + i * (bw + 20);
-        cv.strokeRoundRect(bx, by, bw, bh, 16, 2, '#3c4048');
+        cv.strokeRoundRect(bx, by, bw, bh, 16, 2, '#33496d');
         lbl(cv, b[0], bx + bw / 2, by - 14, b[3], 15, true);
         lbl(cv, b[1], bx + bw / 2, by + bh + 24, C.dim, 14);
         const n = Math.round(40 * b[2]);
@@ -306,7 +306,7 @@ function correctionArt(cv, x, y, w, h, t) {
             const r1 = Math.sin(k * 12.9898) * 43758.5453, r2 = Math.sin(k * 78.233) * 12345.6789;
             const fx = r1 - Math.floor(r1), fy = r2 - Math.floor(r2);
             const dx = Math.sin(t * 1.5 + k) * 6, dy = Math.cos(t * 1.2 + k * 2) * 6;
-            cv.circle(bx + 18 + fx * (bw - 36) + dx, by + 18 + fy * (bh - 36) + dy, 5, i ? C.blue : '#78808c');
+            cv.circle(bx + 18 + fx * (bw - 36) + dx, by + 18 + fy * (bh - 36) + dy, 5, i ? C.blue : '#7d8fab');
         }
     });
     const f = 0.5 + 0.5 * Math.sin(t * 1.2);
@@ -321,7 +321,7 @@ function pressureArt(cv, x, y, w, h, t) {
     const hill = (f) => base - Math.max(0, Math.sin(f * Math.PI)) * (h - 150);
     const pts = [];
     for (let i = 0; i <= 40; i++) pts.push([x + 30 + (w - 60) * i / 40, hill(i / 40)]);
-    UI.curve(cv, pts, 4, '#5a606a');
+    UI.curve(cv, pts, 4, '#566883');
     const f = (t % 8) / 8, cf = f < 0.5 ? f * 2 : 2 - f * 2, carX = x + 30 + (w - 60) * cf * 0.5, carY = hill(cf * 0.5);
     cv.roundRect(carX - 22, carY - 22, 44, 16, 7, GREY);
     cv.circle(carX - 12, carY - 6, 6, GREY); cv.circle(carX + 12, carY - 6, 6, GREY);
@@ -391,7 +391,7 @@ function logArt(cv, x, y, w, h, t) {
 
 function dynoArt(cv, x, y, w, h, t) {
     const px = x + 60, py = y + 50, pw = w - 120, ph = h - 120, k = Math.min(1, (t % 6) / 4.5);
-    cv.fillRect(px, py + ph, pw, 1, '#3c4048');
+    cv.fillRect(px, py + ph, pw, 1, '#33496d');
     for (let r = 2; r <= 6; r++) cv.text(String(r), px + pw * (r - 2) / 4.5, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
     cv.text('x 1 000 rpm', px + pw / 2, py + ph + 44, 13, C.dim, { align: 'center', literal: true });
     const tq = (r) => (r < 3000 ? 488 - 68 * Math.pow((3000 - r) / 1000, 2) : 488 - 0.025 * (r - 3000) - 0.0000115 * (r - 3000) * (r - 3000));
@@ -411,7 +411,7 @@ function dynoArt(cv, x, y, w, h, t) {
 
 function compareArt(cv, x, y, w, h, t) {
     const px = x + 50, py = y + 50, pw = w - 100, ph = h - 140;
-    cv.fillRect(px, py + ph, pw, 1, '#3c4048');
+    cv.fillRect(px, py + ph, pw, 1, '#33496d');
     const k = Math.min(1, (t % 6) / 4.5);
     const curve = (tau, end, col, name, row) => {
         const pts = [];

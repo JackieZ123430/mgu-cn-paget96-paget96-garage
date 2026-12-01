@@ -788,7 +788,7 @@ mgu.run({
             const dlg = { label: 'Our interval', title: o.name + ', ' + o.everyText, h: 380,
                 body: (cv, x, y, w, h) => {
                     UI.wrap(cv, byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + (o.key === 'oil' ? 'oil service' : 'spark plug item') + ' is reset.'
-                        : 'Mark it done when the work was done: Health counts the km (or years) again from today.', 17, 560).forEach((ln, i) => cv.text(ln, x, y + 4 + i * 28, 17, '#c8ced6', { literal: true }));
+                        : 'Mark it done when the work was done: Health counts the km (or years) again from today.', 17, 560).forEach((ln, i) => cv.text(ln, x, y + 4 + i * 28, 17, '#c3d0e3', { literal: true }));
                     cv.text('Interval', x, y + 120, 18, UI.C.text, { font: 'bold', literal: true });
                     UI.stepper(cv, x + 360, y + 114, settings.get(def.setting) || def.every, { decimals: 0, unit: def.unit === 'km' ? 'km' : 'y', key: 'iv|' + o.key,
                         onMinus: () => { settings.set(def.setting, Math.max(min, (settings.get(def.setting) || def.every) - step), 'user'); changed(); },

@@ -41,7 +41,7 @@ function info(key) {
 /* ---------- small parts ---------- */
 
 /** A thin divider inside a card. */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#282c34');
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#22365a');
 /** Text that never runs past maxW: shortened with "..." (cached per string by the UI's wrap). */
 function fit(cv, s, size, maxW, font) {
     s = String(s);
@@ -61,7 +61,7 @@ function checkBox(cv, x, y, on) {
     if (on) {
         cv.roundRect(x, y, 26, 26, 7, C.orange);
         cv.stroke([[x + 6, y + 13], [x + 11, y + 19], [x + 20, y + 7]], 3.5, C.dark);
-    } else cv.strokeRoundRect(x, y, 26, 26, 7, 2, '#5a606a');
+    } else cv.strokeRoundRect(x, y, 26, 26, 7, 2, '#566883');
 }
 /** A round-ended chevron, for "more" and the list arrows. */
 function chev(cv, x, y, s, dir, c) {
@@ -196,8 +196,8 @@ function faults(cv, S, V, A, t) {
     if (list.length > per) {
         // the pager at the bottom left, beside the buttons
         const ax = rx + 40, ay = by + 24;
-        chev(cv, ax, ay - 12, 14, 'up', first > 0 ? C.accent : '#464a52');
-        chev(cv, ax + 1, ay + 10, 14, 'down', first + per < list.length ? C.accent : '#464a52');
+        chev(cv, ax, ay - 12, 14, 'up', first > 0 ? C.accent : '#3c4a62');
+        chev(cv, ax + 1, ay + 10, 14, 'down', first + per < list.length ? C.accent : '#3c4a62');
         cv.text((first + 1) + '-' + Math.min(list.length, first + per) + ' of ' + list.length, ax + 26, ay + 5, 14, C.dim, { literal: true });
         if (cv.target) { cv.target(ax - 20, ay - 28, 40, 26, () => A.scroll(-1), 'up', 12); cv.target(ax - 20, ay - 2, 40, 26, () => A.scroll(1), 'down', 12); }
     }
@@ -310,7 +310,7 @@ function faultHistory(cv, S, V, A, t) {
         evs.forEach((e, i) => {
             const yy = TOP + 62 + i * 70, c = KC[e.kind];
             cv.circle(rx + 26, yy + 8, 6, c);
-            if (i < evs.length - 1 || f.present) cv.line(rx + 26, yy + 22, rx + 26, yy + 60, 2, '#3c4048');
+            if (i < evs.length - 1 || f.present) cv.line(rx + 26, yy + 22, rx + 26, yy + 60, 2, '#33496d');
             cv.text(M.dayMonth(e.t) + (e.km != null ? ', ' + M.fmtThousands(e.km) + ' km' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
             const nth = f.events.slice(0, f.events.indexOf(e) + 1).filter((q) => q.kind === 'first' || q.kind === 'again').length;
             cv.text(M.EVENT_WORDS[e.kind] + (e.kind === 'again' && nth > 2 ? ', ' + nth + (nth === 3 ? 'rd' : 'th') + ' time' : ''), rx + 48, yy + 40, 19, C.text, { literal: true });
@@ -391,7 +391,7 @@ function clearDialog(units, ticked, h) {
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
         UI.wrap(cv, 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
-            .slice(0, 3).forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, '#c8ced6', { literal: true }));
+            .slice(0, 3).forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, '#c3d0e3', { literal: true }));
         const by = y + 92, bh = hh - 92;
         if (warning) {
             cv.roundRect(rx, by, rw, bh, 16, [255, 186, 70, 22]);
@@ -761,7 +761,7 @@ function history(cv, S, V, A, t) {
     ch.forEach((c, i) => {
         const yy = TOP + 62 + i * 74;
         cv.circle(rx + 26, yy + 8, 6, col(c.kind));
-        if (i < ch.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 62, 2, '#3c4048');
+        if (i < ch.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 62, 2, '#33496d');
         cv.text(M.ago(c.t, S.at), rx + 48, yy + 13, 15, C.dim, { literal: true });
         cv.text(fit(cv, c.text, 19, rw - 70), rx + 48, yy + 40, 19, C.text, { literal: true });
     });

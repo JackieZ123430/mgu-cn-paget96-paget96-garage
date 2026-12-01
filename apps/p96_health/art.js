@@ -11,7 +11,7 @@ function need(local, repo) {
 }
 const UI = need('./garage_ui', '../../lib/ui');
 const C = UI.C;
-const GRID = '#282c34', DIM = C.dim, LINE = '#3c4048', GREY = '#969ea8';
+const GRID = '#22365a', DIM = C.dim, LINE = '#33496d', GREY = '#9fb0c8';
 const ease = (p) => p * p * (3 - 2 * p);
 const loop = (t, s) => (t % s) / s;
 
@@ -71,10 +71,10 @@ function score(cv, x, y, w, h, t) {
     if (p > 0.01) cv.arc(cx, cy, r - 7, r + 7, -135, -135 + 270 * v / 100, C.green, { round: true });
     cv.text(String(v), cx, cy + 22, 64, C.text, { font: 'num', align: 'center', literal: true });
     cv.text('of 100', cx, cy + 50, 16, DIM, { align: 'center', literal: true });
-    const checks = [['Faults', C.amber], ['12 V', C.green], ['Oil', C.green], ['Service', C.green], ['Tyres', C.amber], ['Check Control', '#3c4048']];
+    const checks = [['Faults', C.amber], ['12 V', C.green], ['Oil', C.green], ['Service', C.green], ['Tyres', C.amber], ['Check Control', '#33496d']];
     checks.forEach((c, i) => {
         const on = p > (i + 1) / 7, cx2 = x + 50 + (i % 3) * (w - 80) / 3, cy2 = y + h - 76 + Math.floor(i / 3) * 36;
-        cv.circle(cx2, cy2, 8, on ? c[1] : '#30343c');
+        cv.circle(cx2, cy2, 8, on ? c[1] : '#2a3f63');
         cv.text(c[0], cx2 + 18, cy2 + 6, 15, on ? C.text : DIM, { literal: true });
     });
 }
@@ -82,7 +82,7 @@ function score(cv, x, y, w, h, t) {
 /** A scan: the head unit asks every unit at once, the answers come back, two units hold a fault. */
 function faults(cv, x, y, w, h, t) {
     const hx = x + 90, hy = y + h / 2;
-    cv.roundRect(hx - 50, hy - 34, 100, 68, 14, '#30343c');
+    cv.roundRect(hx - 50, hy - 34, 100, 68, 14, '#2a3f63');
     cv.text('Health', hx, hy + 6, 16, C.text, { font: 'bold', align: 'center', literal: true });
     const units = [['DME', 1], ['BDC', 1], ['EGS', 0], ['DSC', 0], ['ACSM', 0], ['FLE', 0]];
     const p = loop(t, 4);
@@ -186,8 +186,8 @@ function oil(cv, x, y, w, h, t) {
 function cc(cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2;
     cv.strokeRoundRect(cx - 200, cy - 90, 400, 180, 40, 3, LINE);
-    cv.arc(cx - 110, cy, 56, 62, -135, 135, '#30343c', { round: true });
-    cv.arc(cx + 110, cy, 56, 62, -135, 135, '#30343c', { round: true });
+    cv.arc(cx - 110, cy, 56, 62, -135, 135, '#2a3f63', { round: true });
+    cv.arc(cx + 110, cy, 56, 62, -135, 135, '#2a3f63', { round: true });
     const p = loop(t, 4), on = p > 0.3;
     if (on) {
         const a = Math.min(1, (p - 0.3) / 0.15);
@@ -206,7 +206,7 @@ function ready(cv, x, y, w, h, t) {
     const p = loop(t, 7), drive = Math.min(1, p / 0.82), cleared = p > 0.86;
     // the road with the car on it
     const rx = x + 40, rw = w - 80, ry = y + 56;
-    UI.curve(cv, [[rx, ry], [rx + rw, ry]], 6, '#30343c');
+    UI.curve(cv, [[rx, ry], [rx + rw, ry]], 6, '#2a3f63');
     ['cold start', 'town', 'steady', 'idle'].forEach((s, i) => cv.text(s, rx + rw * (0.06 + i * 0.29), ry + 30, 13, DIM, { align: 'center', literal: true }));
     const cx = rx + rw * (cleared ? 0 : drive);
     cv.roundRect(cx - 18, ry - 13, 36, 20, 8, C.orange);

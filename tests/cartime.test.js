@@ -157,6 +157,7 @@ test('the Display card has the Time zone row, every zone in its options, Auto by
 test('the Time zone stepper walks the list both ways and wraps', () => {
     const rec = new Recorder(1600, 520);
     const got = [];
+    UI.settingsShow('Time');      // the Time zone row is in Settings, Time (D30: a list of sections)
     UI.settingsPage(rec, [], { timeZone: 'cet' }, (k, v) => got.push([k, v]), { title: 'TEST' });
     const ts = (rec.targets || []).filter((q) => /\|set\|timeZone\|/.test(q.key));
     assert.strictEqual(ts.length, 2);
@@ -165,6 +166,7 @@ test('the Time zone stepper walks the list both ways and wraps', () => {
     assert.deepStrictEqual(got.map((g) => g[1]).sort(), [ids[i - 1], ids[i + 1]].sort());
     const got2 = [];
     const rec2 = new Recorder(1600, 520);
+    UI.settingsShow('Time');
     UI.settingsPage(rec2, [], { timeZone: 'auto' }, (k, v) => got2.push(v), { title: 'TEST' });
     (rec2.targets || []).filter((q) => /\|set\|timeZone\|-$/.test(q.key)).forEach((q) => q.run());
     assert.deepStrictEqual(got2, [ids[ids.length - 1]]);

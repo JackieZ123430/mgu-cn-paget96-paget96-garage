@@ -27,7 +27,7 @@ const E = need('./garage_engine', '../../lib/engine');
 // big enough to read from the seat (owner 2026-11-27 22:20): this app lays out on 1067 px, drawn 1.5 times bigger
 UI.setZoom(1.5);
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
-const TEXT2 = '#c8ced6';
+const TEXT2 = '#c3d0e3';
 
 const COL = { ok: C.green, warm: C.amber, bad: C.red, info: C.blue, dim: C.dim, accent: C.orange };
 const col = (c) => COL[c] || c || C.text;
@@ -56,7 +56,7 @@ function info(key) {
 }
 
 /* ---------- small parts ---------- */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#282c34');
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, '#22365a');
 function fit(cv, s, size, maxW, font) {
     s = String(s);
     const o = { font: font || 'label', literal: true };
@@ -77,10 +77,10 @@ function chev(cv, x, y, s, dir, c) {
 function choice(cv, x, y, w, h, label, on, fill, run, key, size) {
     size = size || 17;
     // the car's newest system: tiles with small round corners, the chosen one in the accent with white
-    const r = Math.min(14, h / 2);
+    const r = 4;   // D30: small corners
     if (on) cv.roundRect(x, y, w, h, r, fill || C.accent);
     else cv.roundRect(x, y, w, h, r, C.glassFill);
-    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : '#5a606a'), { font: 'bold', align: 'center', literal: true });
+    cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : '#566883'), { font: 'bold', align: 'center', literal: true });
     if (run && cv.target) cv.target(x, y, w, h, run, key, h / 2);
 }
 /** Cards side by side over the width: fns are (x, w) => draw; their count decides the width. */
@@ -202,44 +202,74 @@ function carRear(cv0, f, cx, cy, k, t) {
     });
 }
 
+/**
+ * The car's rear as a line drawing (D30: the car's newest system draws the car in thin light lines), with its tail
+ * lights and the tail pipes, each pipe in the flap's colour (green open, amber closed, grey the car's own) with a soft
+ * glow, and the gas leaving an open one. About 300 x 110 around (cx, cy), k times that.
+ */
+function rearLines(cv, f, cx, cy, k, t) {
+    const two = f.sides.length > 1, line = '#a9bfdf', lw = 2 * k;
+    const body = [];
+    for (let i = 0; i <= 24; i++) { const a = Math.PI + Math.PI * i / 24; body.push([cx + Math.cos(a) * 140 * k, cy - 10 * k + Math.sin(a) * 50 * k]); }
+    cv.stroke(body.concat([[cx + 140 * k, cy + 38 * k], [cx - 140 * k, cy + 38 * k], [cx - 140 * k, cy - 10 * k]]), lw, line);
+    [-1, 1].forEach((q) => cv.strokeRoundRect(cx + q * 88 * k - 25 * k, cy - 36 * k, 50 * k, 16 * k, 8 * k, lw, '#ff6a6a'));
+    [-1, 1].forEach((q) => {
+        const tx = cx + q * 70 * k, ty = cy + 42 * k, s = two ? (q < 0 ? 'left' : 'right') : 'both', hasFlap = two || q > 0;
+        const vv = hasFlap ? f.views[s] : null, sh = vv ? (vv.confirmed !== 'UNKNOWN' ? vv.confirmed : vv.requested) : 'OEM';
+        const col = !vv ? '#7d8fab' : sh === 'OPEN' ? C.green : sh === 'CLOSED' ? C.amber : '#9fb0c8';
+        for (let g = 3; g >= 1; g--) cv.fill(ellipse(tx, ty, (18 + g * 3) * k, (8 + g * 2) * k), UI.withAlpha(col, 0.07));
+        cv.stroke(ellipse(tx, ty, 18 * k, 8 * k).concat([ellipse(tx, ty, 18 * k, 8 * k)[0]]), lw, col);
+        if (vv) {
+            const ang = UI.glide('ex|rear|' + s, sh === 'OPEN' ? 0 : sh === 'CLOSED' ? 90 : 45, null, 10) * Math.PI / 180;
+            cv.fill(ellipse(tx, ty, 13 * k, Math.max(1.5, 5 * k * Math.sin(ang))), UI.withAlpha(col, 0.8));
+            if (sh === 'OPEN') for (let n = 0; n < 3; n++) {
+                const p = (t * 1.2 + n / 3) % 1, al = Math.round(150 * (1 - p));
+                cv.arc(tx, ty + 4 * k + p * 26 * k, (14 + p * 12) * k, (16 + p * 12) * k, 120, 240, [70, 210, 130, al], { round: true });
+            }
+        }
+    });
+}
+function ellipse(cx, cy, rx, ry) {
+    const pts = [];
+    for (let i = 0; i < 28; i++) { const a = Math.PI * 2 * i / 28; pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
+    return pts;
+}
+
 /* ---------- Home: the page the app opens on ---------- */
 /**
- * The flap, big, with its four buttons in reach (owner 2026-11-27 22:20: people want to open the flap the moment they
- * open the app), and the three numbers that matter on the right. Without a flap the exhaust path takes its place.
+ * The flap in the car's own way (D30, mockup 1): its state in words with the same word large and faint behind the page,
+ * the car's rear drawn in lines, AUTO / OPEN / CLOSE as one choice field, and three values flat on the page.
+ * Without a flap the exhaust path takes its place.
  */
 function home(cv, S, V, A, t) {
     const v = S.v || {};
     if (S.engine && S.engine.engine === false) return noExhaust(cv, S, t);
-    const H = UI.hh(), lw = has(S, 'flap') ? Math.round((X1 - X0) * 0.58) : 0;
-    if (has(S, 'flap')) {
-        const f = S.flap || {}, fs = flapShown(S), two = has(S, 'flap2');
-        UI.card(cv, X0, TOP, lw, H, two ? 'Flaps' : 'Exhaust flap', { info: info('flapCard') });
-        const word = fs === 'OEM' ? 'CAR DECIDES' : fs === 'CLOSED' ? 'CLOSED' : 'OPEN';
-        cv.text(word, X0 + 24, TOP + 92, 48, fs === 'OPEN' ? C.green : fs === 'CLOSED' ? C.amber : C.text, { font: 'bold', literal: true });
-        const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
-        const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
-        cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 18, lw - 48), X0 + 24, TOP + 122, 18, C.dim, { literal: true });
-        // three big buttons in one row, for every flap the car has (owner 2026-11-27 22:37: too many buttons; one side
-        // choice is never wanted, all flaps open together). CAR is gone: AUTO with no rule holding is the car's own way
-        const gap = 14, bw = Math.floor((lw - 48 - 2 * gap) / 3), bh = Math.max(56, Math.min(88, H - 290)), by = TOP + H - 22 - bh;
-        const lit = f.mode === 'OEM' ? 'AUTO' : f.mode;
-        [['AUTO', 'AUTO'], ['OPEN', 'OPEN'], ['CLOSED', 'CLOSE']].forEach((m, i) => {
-            choice(cv, X0 + 24 + i * (bw + gap), by, bw, bh, m[1], lit === m[0], C.accent, () => A.flapMode(m[0]), 'mode|' + m[0], 28);
-        });
-        // the car's rear and its flaps between the words and the buttons (the picture from the Flap page)
-        const ay0 = TOP + 138, ah = by - 12 - ay0, k = Math.min(1, (lw - 48) / 500, ah / 185);   // 185: the car and the gas leaving the pipe
-        if (k > 0.3) carRear(cv, f, X0 + lw / 2, ay0 + 92 * k, k, t);
-    }
-    // the numbers: exhaust temperature, the filter's load, the engine
-    const x = has(S, 'flap') ? X0 + lw + 14 : X0, w = X1 - x, h = S.hist || {};
-    const tiles = [];
-    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', value: v.egt, decimals: 0, unit: '°C', color: 'warm', info: info('egt') });
-    if (has(S, 'load')) tiles.push({ label: fname() + ' load', value: v.load, decimals: 0, unit: '%', color: v.load != null && v.load >= 80 ? 'warm' : 'ok', info: info('opfLoad') });
-    else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', value: v.soot, decimals: 1, unit: 'g', color: 'ok', info: info('opfLoad') });
-    if (has(S, 'rpm')) tiles.push({ label: 'Engine', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, color: '#ecf0f5', info: info('engine') });
     if (!has(S, 'flap')) return now(cv, S, V, A, t);
-    const n = Math.max(1, tiles.length), th = Math.floor((H - 14 * (n - 1)) / n);
-    tiles.forEach((g, i) => UI.stat(cv, x, TOP + i * (th + 14), w, th, g));
+    const H = UI.hh(), f = S.flap || {}, fs = flapShown(S), two = has(S, 'flap2');
+    const word = fs === 'OEM' ? 'Car decides' : fs === 'CLOSED' ? 'Closed' : 'Open';
+    const big = H >= 300, ws = big ? 42 : 34, wy = TOP + (big ? 26 : 16);
+    UI.watermark(cv, fs === 'OEM' ? 'Auto' : fs === 'CLOSED' ? 'Closed' : 'Open', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
+    cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
+    cv.text(word, X0 - 2, wy + 6 + ws, ws, '#ffffff', { font: 'light', literal: true });
+    const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
+    const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
+    cv.text(fit(cv, why + (vw && vw.simulated ? ', simulated' : ''), 16, 480), X0, wy + ws + 34, 16, C.dim, { literal: true });
+    UI.infoTarget(cv, X0, TOP, 520, wy + ws + 40 - TOP, info('flapCard'));
+    // the car's rear, right of the words
+    const k = Math.min(1.25, (X1 - X0 - 560) / 300, (big ? 170 : 110) / 110);
+    if (k > 0.4) rearLines(cv, f, X1 - 150 * k - 10, TOP + (big ? 86 : 58) * Math.min(1, k), k, t);
+    // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
+    const fy = wy + ws + (big ? 96 : 66), lit = f.mode === 'OEM' ? 'AUTO' : f.mode;
+    UI.optionField(cv, X0, fy, [['AUTO', 'Auto'], ['OPEN', 'Open'], ['CLOSED', 'Close']], lit, (m) => A.flapMode(m),
+        { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
+    // three values flat on the page, thin lines between
+    const tiles = [];
+    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: v.egt, decimals: 0, unit: '°C', sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt') });
+    if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad') });
+    else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad') });
+    if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine') });
+    const vy = fy + (big ? 56 : 36), vh = TOP + H - vy;
+    if (vh > 40) UI.values(cv, X0, vy, X1 - X0, vh, tiles);
 }
 
 /* ---------- Flap ---------- */
@@ -248,37 +278,37 @@ function flapPage(cv, S, V, A, t) {
     rulesCard(cv, S, V, A, X0, X1 - X0);
 }
 
+const KIND_ICON = { rpm: 'gauge', speed: 'gauge', load: 'gauge', gear: 'engine', mode: 'gauge', coolant: 'temp', egt: 'temp', time: 'clock' };
+/**
+ * The rules as the car's store lists things (D30, mockup 2): a tile per rule in two columns, its icon, name and what
+ * it does, a switch, and a square button that opens it; the rule holding now lit. "Add a rule" last, as an outlined
+ * tile. More rules than fit page with an up and a down button.
+ */
 function rulesCard(cv, S, V, A, x, w) {
-    UI.card(cv, x, TOP, w, UI.hh(), 'Automation (top rule wins)', { info: info('rules') });
-    // as many rows as fit above the Add button (the page is shorter without the car's extra room)
-    const list = S.rules || [], per = Math.max(2, Math.min(6, Math.floor((UI.hh() - 104) / 50))), first = Math.max(0, Math.min(V.ruleFirst || 0, list.length - per));
-    const active = S.active || {};
+    const H = UI.hh(), list = S.rules || [], active = S.active || {};
+    const th = 70, gy = 12, gx = 18, cols = w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
+    const rowsAll = Math.max(1, Math.floor((H + gy) / (th + gy)));
+    const paged = list.length + 1 > rowsAll * cols, rowsN = paged ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
+    const per = Math.max(1, rowsN * cols - 1), first = Math.max(0, Math.min(V.ruleFirst || 0, Math.max(0, list.length - per)));
+    const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) });
     list.slice(first, first + per).forEach((r, k) => {
-        const i = first + k, yy = TOP + 46 + k * 50, lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s) => active[s] === r.id);
-        if (lit) { cv.roundRect(x + 10, yy - 2, w - 20, 48, 14, [70, 210, 130, 34]); cv.strokeRoundRect(x + 10, yy - 2, w - 20, 48, 14, 1.5, [70, 210, 130, 110]); }
-        cv.text(String(i + 1), x + 30, yy + 28, 15, C.dim, { align: 'center', literal: true });
-        cv.text(fit(cv, r.name, 19, w - 420, 'bold'), x + 56, yy + 20, 19, r.on ? C.text : C.dim, { font: 'bold', literal: true });
-        cv.text(fit(cv, R.describe(r), 14, w - 420), x + 56, yy + 40, 14, C.dim, { literal: true });
-        const right = x + w - 110;
-        pillRight(cv, lit ? right - 70 : right, yy + 8, actionWord(r.action), ACT_COL[r.action], false);
-        if (lit) cv.text('ACTIVE', right - 2, yy + 28, 14, C.green, { font: 'bold', align: 'right', spacing: 1, literal: true });
-        UI.toggle(cv, x + w - 24, yy + 22, r.on, () => A.ruleToggle(r.id), 'rule|' + r.id);
-        if (cv.target) cv.target(x + 10, yy - 2, w - 120, 48, () => A.ruleOpen(r.id), 'ruleopen|' + r.id, 14);
+        const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
+        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (first + k + 1) + '  ' + r.name,
+            sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
+            on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
     });
-    if (!list.length) cv.text('No rules yet: add one, the top one wins.', x + 20, TOP + 90, 17, C.dim, { literal: true });
-    if (list.length > per) {
-        const ax = x + w - 300;
-        cv.text((first + 1) + '-' + Math.min(list.length, first + per) + ' of ' + list.length, ax - 24, TOP + UI.hh() - 30, 14, C.dim, { align: 'right', literal: true });
-        const py = TOP + UI.hh() - 44;
-        chev(cv, ax, py, 14, 'up', first > 0 ? C.accent : '#464a52');
-        chev(cv, ax + 26, py, 14, 'down', first + per < list.length ? C.accent : '#464a52');
-        if (cv.target) { cv.target(ax - 14, py - 16, 28, 32, () => A.ruleScroll(-1), 'rup', 12); cv.target(ax + 12, py - 16, 28, 32, () => A.ruleScroll(1), 'rdown', 12); }
+    const shown = Math.min(per, Math.max(0, list.length - first)), ap = at(shown);
+    UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
+    if (paged) {
+        const by = TOP + H - 44, bx = x + w - 96;
+        cv.text((first + 1) + ' to ' + Math.min(list.length, first + per) + ' of ' + list.length, bx - 16, by + 27, 15, C.dim, { align: 'right', literal: true });
+        UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => A.ruleScroll(-1) : null, 'rup');
+        UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < list.length ? () => A.ruleScroll(1) : null, 'rdown');
     }
-    const ay = TOP + UI.hh() - 48, aw = UI.pw(220);
-    cv.strokeRoundRect(x + 20, ay, aw, 36, 18, 2, C.accent);
-    cv.text('+ Add a rule', x + 20 + aw / 2, ay + 24, 17, C.accent, { font: 'bold', align: 'center', literal: true });
-    if (cv.target) cv.target(x + 20, ay, aw, 36, () => A.ruleOpen(null), 'addrule', 18);
-    cv.text(list.length > per ? 'No rule holds: the car decides.' : 'No rule holds: the car decides. Simulated until armed in Settings.', x + aw + 44, ay + 24, 14, C.dim, { literal: true });
+    // the page's (i): what the rules are
+    UI.infoTarget(cv, x, TOP + H - 44, Math.min(320, w / 3), 44, info('rules'));
+    cv.text('How rules work', x + 30, TOP + H - 16, 15, C.dim, { literal: true });
+    UI.drawIcon(cv, 'help', x + 10, TOP + H - 21, 16, C.dim);
 }
 
 /** The body of the rule dialog: what, above or below what value, and then what the flap does. */
@@ -289,8 +319,8 @@ function ruleBody(S, V, A) {
         const d = V.edit, part = V.editPart === 'and' && d.and ? 'and' : 'when', c = d[part];
         const kinds = M.kindsFor(S.caps), cw = Math.floor((w - 3 * 14) / 4);
         if (d.and) UI.segmented(cv, x + w, y - 30, [['when', 'When'], ['and', 'and ...']], part, A.part, 'rulepart');
-        kinds.forEach((k, i) => choice(cv, x + (i % 4) * (cw + 14), y + Math.floor(i / 4) * 48, cw, 38, R.KINDS[k].label, c.kind === k, C.accent, () => A.kind(k), 'kind|' + k, 16));
-        const ry = y + Math.ceil(kinds.length / 4) * 48 + 14, K = R.KINDS[c.kind];
+        kinds.forEach((k, i) => choice(cv, x + (i % 4) * (cw + 14), y + Math.floor(i / 4) * 44, cw, 36, R.KINDS[k].label, c.kind === k, C.accent, () => A.kind(k), 'kind|' + k, 16));
+        const ry = y + Math.ceil(kinds.length / 4) * 44 + 6, K = R.KINDS[c.kind];
         if (c.kind === 'mode') {
             cv.text('is', x, ry + 28, 18, C.dim, { literal: true });
             K.choices.forEach((m, i) => choice(cv, x + 34 + i * 160, ry + 2, 150, 40, m[1], c.value === m[0], C.accent, () => A.modeValue(m[0]), 'modev|' + m[0], 16));
@@ -308,13 +338,13 @@ function ruleBody(S, V, A) {
             if (h1) cv.text('back after it ' + (c.op === 'above' ? 'drops ' : 'rises ') + R.thousands(h1) + (K.unit ? ' ' + K.unit : '') + ' (no flapping)', x + 530, ry + 28, 15, C.dim, { literal: true });
         }
         // then the flap
-        const ty = ry + 62;
+        const ty = ry + 54;
         cv.text('... then the flap', x, ty + 22, 24, C.text, { font: 'bold', literal: true });
         [['OPEN', 'OPEN', C.green], ['CLOSED', 'CLOSE', C.amber], ['OEM', 'CAR DECIDES', C.dim]].forEach((a, i) =>
             choice(cv, x + 230 + i * 180, ty, 170, 38, a[1], d.action === a[0], a[2], () => A.action(a[0]), 'act|' + a[0], 16));
         if (S.flap && S.flap.sides.length > 1) UI.segmented(cv, x + w, ty + 19, [['both', 'Both flaps'], ['left', 'Left'], ['right', 'Right']], d.flap || 'both', A.flapOf, 'ruleflap');
         // the "and"
-        const ay = ty + 58;
+        const ay = ty + 50;
         const s = d.and ? 'and ' + R.condText(d.and, true) + '   (remove)' : '+ Add an "and" condition, for example: and in Sport mode.';
         cv.text(s, x, ay + 16, 15, d.and ? TEXT2 : C.accent, { literal: true });
         if (cv.target) cv.target(x, ay - 6, Math.ceil(cv.textWidth(s, 15, { literal: true })) + 10, 30, d.and ? A.dropAnd : A.addAnd, 'and', 12);
@@ -333,7 +363,7 @@ function ruleDialog(S, V, A, index) {
 function flapLog(cv, S, V, A, t) {
     const lw = UI.pw(620), wk = M.flapWeek(S.flapWeekLog || S.flapLog, S.at);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'This week', { info: info('week') });
-    const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', '#5a606a', 'Car decides']];
+    const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', '#566883', 'Car decides']];
     let xx = bx;
     if (wk.total > 0) segs.forEach((s) => {
         const ww = UI.glide('ex|wk|' + s[0], bw * wk.ms[s[0]] / wk.total, null, 10);
@@ -394,13 +424,11 @@ function opf(cv, S, V, A, t) {
     UI.card(cv, mx, TOP, w2, UI.hh(), 'Regeneration', { info: info('regen') });
     const rn = S.regen, bx = mx + 20, bw = w2 - 40;
     if (rn) {
-        cv.roundRect(bx, TOP + 52, bw, 78, 18, [255, 128, 40, 40]);
-        cv.strokeRoundRect(bx, TOP + 52, bw, 78, 18, 1.5, [255, 128, 40, 150]);
+        cv.roundRect(bx, TOP + 52, bw, 78, 4, [255, 128, 40, 40]);
         cv.text('REGENERATING NOW', bx + 20, TOP + 88, 22, C.orange, { font: 'bold', literal: true });
         cv.text(fit(cv, 'filter at ' + Math.round(rn.temp) + ' °C, soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', 15, bw - 40), bx + 20, TOP + 114, 15, C.text, { literal: true });
     } else {
-        cv.roundRect(bx, TOP + 52, bw, 78, 18, [70, 210, 130, 30]);
-        cv.strokeRoundRect(bx, TOP + 52, bw, 78, 18, 1.5, [70, 210, 130, 120]);
+        cv.roundRect(bx, TOP + 52, bw, 78, 4, [70, 210, 130, 30]);
         cv.text('Not regenerating', bx + 20, TOP + 88, 22, C.green, { font: 'bold', literal: true });
         const u = S.until;
         cv.text(u ? 'next one in about ' + Math.round(u.left) + ' % more load' : 'watching the filter', bx + 20, TOP + 114, 15, C.text, { literal: true });
@@ -445,8 +473,7 @@ function care(cv, S, V, A, t) {
     UI.card(cv, X0, TOP, w, UI.hh(), 'Your drives and the ' + fname(), { info: info('drives') });
     const bx = X0 + 20, bw = w - 40;
     const warn = dv.warn, c = warn ? [255, 186, 70] : [70, 210, 130];
-    cv.roundRect(bx, TOP + 52, bw, 80, 18, c.concat([34]));
-    cv.strokeRoundRect(bx, TOP + 52, bw, 80, 18, 1.5, c.concat([130]));
+    cv.roundRect(bx, TOP + 52, bw, 80, 4, c.concat([34]));
     cv.text(!dv.total ? 'No drives counted yet' : warn ? 'Mostly short drives this week' : 'Long enough drives this week', bx + 20, TOP + 88, 22, warn ? C.amber : C.green, { font: 'bold', literal: true });
     cv.text(dv.total ? dv.short + ' of ' + dv.total + ' drives were under 10 min' + (warn ? ': the filter fills but cannot clean itself.' : '.') : 'Every drive with the head unit on counts.', bx + 20, TOP + 116, 15, C.text, { literal: true });
     const max = Math.max(1, Math.max.apply(null, dv.counts)), cw = Math.floor(bw / 5), base = TOP + 322;
@@ -456,7 +483,7 @@ function care(cv, S, V, A, t) {
         cv.text(String(n), x + cw / 2, base - h - 12, 16, C.text, { font: 'bold', align: 'center', literal: true });
         cv.text(dv.labels[i], x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
     });
-    cv.fillRect(bx, base, bw, 1, '#3c4048');
+    cv.fillRect(bx, base, bw, 1, '#33496d');
     cv.text('Tip: one steady drive of 15 to 20 minutes lets it regenerate. The car does it by itself.', bx, TOP + UI.hh() - 16, 15, C.green, { literal: true });
     if (!withAsh) return;
     // ash over km, the line to "about full" (an estimate)
@@ -465,7 +492,7 @@ function care(cv, S, V, A, t) {
     const px = rx + 70, pw = rw - 330, py = TOP + 60, ph = 196, lo = 0, hi = 60, kmMax = Math.max(1000, S.kmNow || 1000);
     for (let g = 0; g <= 60; g += 15) {
         const yy = py + ph - g / hi * ph;
-        cv.fillRect(px, Math.round(yy), pw, 1, '#282c34');
+        cv.fillRect(px, Math.round(yy), pw, 1, '#22365a');
         cv.text(g + (g === 60 ? ' g' : ''), px - 10, yy + 5, 13, C.dim, { align: 'right', literal: true });
     }
     const fy = py + ph - M.ASH_FULL / hi * ph;
@@ -473,7 +500,7 @@ function care(cv, S, V, A, t) {
     cv.text('about full (' + M.ASH_FULL + ' g, an estimate)', px + 6, fy - 8, 13, C.red, { literal: true });
     for (let k = 0; k <= 4; k++) cv.text(k === 4 ? R.thousands(Math.round(kmMax / 1000)) + 'k km' : R.thousands(Math.round(kmMax * k / 4 / 1000)) + (k ? 'k' : ''), px + pw * k / 4, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
     const pts = (S.ash || []).map((p) => [px + pw * Math.min(1, p[0] / kmMax), py + ph - Math.min(hi, p[1]) / hi * ph]);
-    if (pts.length > 1) UI.curve(cv, pts, 3, '#969ea8');
+    if (pts.length > 1) UI.curve(cv, pts, 3, '#9fb0c8');
     if (af && af.kmLeft != null && pts.length) {
         const end = pts[pts.length - 1];
         // the trend dots stay inside the chart, clear of the numbers beside it
@@ -536,7 +563,7 @@ function better(cv, S, V, A, t) {
     const lw = UI.pw(960);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'Better sound, no changes to the car', { info: info('tips') });
     tp.list.forEach((x, i) => {
-        const yy = TOP + 72 + i * 64, c = x.ok === true ? C.green : x.ok === false ? C.amber : '#5a606a';
+        const yy = TOP + 72 + i * 64, c = x.ok === true ? C.green : x.ok === false ? C.amber : '#566883';
         cv.circle(X0 + 32, yy, 13, c);
         cv.text(x.ok === true ? 'v' : x.ok === false ? '!' : '?', X0 + 32, yy + 6, 15, C.dark, { font: 'bold', align: 'center', literal: true });
         cv.text(x.title, X0 + 60, yy + 7, 21, C.text, { font: 'bold', literal: true });
@@ -561,7 +588,7 @@ function history(cv, S, V, A, t) {
     list.forEach((r, i) => {
         const yy = TOP + 62 + i * 76;
         cv.circle(rx + 26, yy + 8, 6, r.cut ? C.amber : C.green);
-        if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, '#3c4048');
+        if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, '#33496d');
         cv.text(M.ago(r.start, S.at) + (r.cut ? ', cut short' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
         cv.text(fit(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + r.peak + ' °C', 19, rw - 70), rx + 48, yy + 40, 19, C.text, { literal: true });
     });
@@ -572,41 +599,37 @@ function history(cv, S, V, A, t) {
 }
 
 /* ---------- Setup ---------- */
+const SETUP_ICON = { cat: 'filter', opf: 'filter', mid: 'sound', rear: 'sound', flapPos: 'flap', flaps: 'flap' };
+// the words on the choice fields, short as the car's own (INDIVIDUAL setup)
+const SETUP_SHORT = { highflow: 'High flow', none: 'None', aftermarket: 'Aftermarket', valved: 'Valved', after: 'After silencer', before: 'Before it',
+    removed: 'Removed', '0': 'None', '1': 'One', '2': 'Two' };
+/**
+ * The parts of the exhaust as the car's INDIVIDUAL setup (D30, mockup 3): a row per part with its icon and name, the
+ * choices in a dark field with the fitted one lit, and in green what the engine unit reports. More parts than fit
+ * page with an up and a down button.
+ */
 function setupPage(cv, S, V, A, t) {
-    UI.card(cv, X0, TOP, X1 - X0, UI.hh(), 'Your exhaust', { info: info('setup') });
-    const fd = S.setupFound || {}, s = Object.assign({}, M.SETUP_DEFAULT, S.setup || {});
-    const foundTxt = [];
-    if (fd.opf) foundTxt.push(fname() + ' yes');
-    if (fd.cat) foundTxt.push('catalyst yes');
-    if (fd.flaps != null) foundTxt.push('flaps ' + fd.flaps + (fd.flaps === 2 ? ' (left and right)' : ''));
-    // what the engine unit reports, shown as such: a part can still answer after it was taken out, so the driver's
-    // choice always wins (owner, 2026-11-26 23:43); left of the card's own DEMO pill and info button
-    if (foundTxt.length) cv.text('the engine unit reports: ' + foundTxt.join(', '), X0 + UI.pw(200), TOP + 34, 15, C.green, { literal: true });
-    const cw = Math.floor((X1 - X0 - 40 - 2 * 14) / 3), ch = Math.min(160, Math.floor((UI.hh() - 56 - 12 - 28) / 2));
-    M.SETUP.forEach((p, i) => {
-        const x = X0 + 20 + (i % 3) * (cw + 14), y = TOP + 56 + Math.floor(i / 3) * (ch + 12);
-        cv.roundRect(x, y, cw, ch, 18, [255, 255, 255, 8]);
-        cv.strokeRoundRect(x, y, cw, ch, 18, 1.5, [255, 255, 255, 22]);
+    const fd = S.setupFound || {}, s = Object.assign({}, M.SETUP_DEFAULT, S.setup || {}), H = UI.hh();
+    const rh = 56, foot = 34, fitN = Math.max(1, Math.floor((H - foot) / rh)), paged = M.SETUP.length > fitN;
+    const per = paged ? Math.max(1, Math.floor((H - foot - 10) / rh)) : M.SETUP.length;
+    const first = Math.max(0, Math.min(V.setupFirst || 0, M.SETUP.length - per)), lw = UI.pw(470);
+    UI.infoTarget(cv, X0, TOP, lw - 20, 40, info('setup'));
+    M.SETUP.slice(first, first + per).forEach((p, k) => {
+        const cy = TOP + k * rh + rh / 2;
+        UI.drawIcon(cv, SETUP_ICON[p.key] || 'more', X0 + 14, cy, 22, '#dbe5f3');
+        cv.text(fit(cv, p.name, 19, lw - 60), X0 + 40, cy + 7, 19, C.text, { literal: true });
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
-        const tag = auto ? (p.key === 'flaps' ? 'engine unit: ' + fd.flaps + ' answer' + (fd.flaps === 1 ? 's' : '') : p.key === 'opf' ? 'engine unit reports soot' : 'engine unit reports it') : 'you set';
-        // the part's name, and who says so under it where the card is too narrow for both on one line
-        const one = cv.textWidth(p.name, 21, { font: 'bold' }) + cv.textWidth(tag, 14) + 60 <= cw;
-        cv.text(p.name, x + 20, y + 36, 21, C.text, { font: 'bold', literal: true });
-        cv.text(tag, one ? x + cw - 20 : x + 20, one ? y + 34 : y + 56, 14, auto ? C.green : C.blue, { align: one ? 'right' : 'left', literal: true });
-        let cx = x + 20, cy = one ? y + 60 : y + 70, wrapped = false;
-        p.choices.forEach((c) => {
-            // nothing is locked: what the engine unit reports is a hint, the driver knows what is under the car
-            const lock = false;
-            const ww = Math.ceil(cv.textWidth(c[1], 16, { font: 'bold' })) + 34;
-            // a part with many choices takes a second row rather than running out of its card
-            if (cx + ww > x + cw - 20) { cx = x + 20; cy += 46; wrapped = true; }
-            choice(cv, cx, cy, ww, 38, c[1], s[p.key] === c[0], C.accent, lock ? null : () => A.setup(p.key, c[0]), 'setup|' + p.key + '|' + c[0], 16);
-            cx += ww + 10;
-        });
-        const hint = wrapped ? '' : { flaps: s.flaps === '2' && fd.flaps === 2 ? 'Flap page controls both, or each one on its own' : '' }[p.key];
-        if (hint) cv.text(hint, x + 20, y + ch - 18, 14, C.dim, { literal: true });
+        const opts = p.choices.map((c) => [c[0], SETUP_SHORT[c[0]] || c[1]]);
+        const r = UI.optionField(cv, X0 + lw, cy, opts, s[p.key], (v) => A.setup(p.key, v), { key: 'setup|' + p.key, upper: true, size: 15, h: 50, minW: 92, pad: 12, gap: 12 });
+        const tag = auto ? (p.key === 'flaps' ? 'engine unit: ' + fd.flaps + ' answer' + (fd.flaps === 1 ? 's' : '') : p.key === 'opf' ? 'engine unit reports soot' : 'engine unit reports it') : '';
+        if (tag && r.x + r.w + 20 + cv.textWidth(tag, 15) <= X1) cv.text(tag, r.x + r.w + 20, cy + 6, 15, C.green, { literal: true });
     });
-    cv.text(fit(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', 14, X1 - X0 - 40), X0 + 20, TOP + UI.hh() - 12, 14, C.dim, { literal: true });
+    if (paged) {
+        const by = TOP + H - foot - 46, bx = X1 - 96;
+        UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => { V.setupFirst = first - 1; } : null, 'sup');
+        UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < M.SETUP.length ? () => { V.setupFirst = first + 1; } : null, 'sdown');
+    }
+    cv.text(fit(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', 14, X1 - X0), X0, TOP + H - 10, 14, C.dim, { literal: true });
 }
 
 /* ---------- How to use, Settings ---------- */
@@ -623,14 +646,14 @@ function helpTopics() {
 }
 /** Exhaust's own Settings rows (after the Display block). */
 const APP_ROWS = [
-    { key: 'arm', label: 'Flap control', hint: 'Simulated sends nothing; Armed commands the real flap', type: 'choice', default: 'off', options: [['off', 'Simulated'], ['on', 'Armed']] },
-    { key: 'hold', label: 'Hold OPEN and CLOSE', hint: 'Sent again every 15 s; off: the car takes it back after 20 s', type: 'bool', default: true },
-    { key: 'closeLimit', label: 'Keep CLOSED up to', hint: 'Above this engine speed the car gets the flap back and opens it under load (less back pressure). Never: stays closed', type: 'choice', default: '4000',
+    { key: 'arm', group: 'Flap control', label: 'Flap control', hint: 'Simulated sends nothing; Armed commands the real flap', type: 'choice', default: 'off', options: [['off', 'Simulated'], ['on', 'Armed']] },
+    { key: 'hold', group: 'Flap control', label: 'Hold OPEN and CLOSE', hint: 'Sent again every 15 s; off: the car takes it back after 20 s', type: 'bool', default: true },
+    { key: 'closeLimit', group: 'Flap control', label: 'Keep CLOSED up to', hint: 'Above this engine speed the car gets the flap back and opens it under load (less back pressure). Never: stays closed', type: 'choice', default: '4000',
         options: [['3000', '3 000'], ['4000', '4 000'], ['5000', '5 000'], ['0', 'Never']] },
     // a favourite button (or anything that opens the app) as the flap's own button (owner 2026-11-27 22:20)
-    { key: 'openAction', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
+    { key: 'openAction', group: 'When the app opens', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
-    { key: 'leftIs', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
+    { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
 ];
 function appRowsFor(S) {
     return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));

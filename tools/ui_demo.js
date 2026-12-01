@@ -179,7 +179,8 @@ const pRec = render(popupPage, path.join(dir, 'ui-demo-popup.png'), 0.3);
 if (pRec.targets.map((q) => q.key).join(',') !== 'p96popx,p96popok') throw new Error('popup: the page under it can still be pressed');
 render(helpPage, path.join(dir, 'ui-demo-help.png'), 2.6);
 const sRec = render(settingsPage, path.join(dir, 'ui-demo-settings.png'));
-if (sRec.targets.length < 20) throw new Error('settings page: expected a target per control, got ' + sRec.targets.length);
+// one section at a time (D30): the section list, and a target per control of the section shown
+if (sRec.targets.length < 10) throw new Error('settings page: expected the sections and a target per control, got ' + sRec.targets.length);
 
 // time a frame of the main page (the cached layers were recorded by the first frame)
 const rec = UI.zoom(new Recorder(UI.RW, UI.RH));

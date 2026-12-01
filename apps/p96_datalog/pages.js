@@ -245,7 +245,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
         const ry = top + i * pitch;
         ltext(cv, r[0], x + 20, ry, 18, C.dim);
         rtext(cv, r[1], x + w - 20, ry, 20, C.text, 'bold');
-        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, '#282c34');
+        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, '#22365a');
     });
     if (running) {
         const live = log.live().result, done = M.splitsFor(len).filter((s) => isNum(live[s.key]));
@@ -464,7 +464,7 @@ function wastegateCard(cv, m, x, y, w, h) {
     // a run starts at the launch: how it sits at idle comes from the last minute
     if (story.idle === null && sm.from === 'last run') story.idle = M.wastegateStory(m.h1.boost.map((b, i) => [b, m.h1.wastegate[i]])).idle;
     const st = M.wastegateWords(story, (b) => fix(U.press(b), U.pressD) + ' ' + U.pressU);
-    const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : '#c8ced6';
+    const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : '#c3d0e3';
     let size = 15, step = 21, lines = UI.wrap(cv, st.text, size, w - 40, 'label');
     if (lines.length > 2) { size = 13; step = 17; lines = UI.wrap(cv, st.text, size, w - 40, 'label').slice(0, 3); }
     const y0 = lines.length > 2 ? y + 142 : y + 148;
@@ -615,7 +615,7 @@ function pageBottleneck(cv, m, t) {
     if (d.first) {
         cv.roundRect(L + 14, by, lw - 28, 62, 18, [255, 75, 60, 40]);
         ltext(cv, 'Upgrade first: ' + d.first.label, L + 30, by + 26, 19, C.text, 'bold');
-        ltext(cv, UI.cutTo(cv, d.first.upgrade, 14, lw - 60), L + 30, by + 49, 14, '#c8ced6');
+        ltext(cv, UI.cutTo(cv, d.first.upgrade, 14, lw - 60), L + 30, by + 49, 14, '#c3d0e3');
     } else {
         cv.roundRect(L + 14, by, lw - 28, 62, 18, '#22252b');
         ltext(cv, d.stretches ? 'Nothing holds it back yet' : 'Nothing to judge yet', L + 30, by + 26, 19, d.stretches ? C.green : C.dim, 'bold');
@@ -643,7 +643,7 @@ function pageBottleneck(cv, m, t) {
     y += lines.length * 23;
     if (c.evidence) { ltext(cv, UI.cutTo(cv, c.evidence, 14, w - 48), x + 24, y + 2, 14, C.amber); y += 22; }
     if (c.state !== 'nodata' && c.state !== 'ok') {
-        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).slice(0, 2).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, '#c8ced6'); });
+        UI.wrap(cv, 'What to do: ' + c.upgrade, 15, w - 48).slice(0, 2).forEach((ln, j) => { ltext(cv, ln, x + 24, y + 12 + j * 20, 15, '#c3d0e3'); });
         y += 48;
     }
     // the judged value, one bar a hard pull (newest right), with the watch and limit lines
@@ -691,7 +691,7 @@ function pageTemps(cv, m) {
     const pitch = Math.min(56, (UI.hh() - 90) / Math.max(1, rows.length - 1));
     rows.forEach((r, i) => {
         const ry = T + 72 + i * pitch, z = M.ZONES[r[1]], lo = z.cold != null ? z.cold - 50 : 0;
-        ltext(cv, r[0], L + 20, ry, 19, '#c8ced6');
+        ltext(cv, r[0], L + 20, ry, 19, '#c3d0e3');
         if (isNum(r[2])) rtext(cv, Math.round(U.temp(UI.glide('dltemp|' + r[1], r[2]))) + ' ' + U.tempU, L + lw - 20, ry, 22, C.text, 'bold');
         else rtext(cv, '--', L + lw - 20, ry, 22, C.dim, 'bold');
         UI.bar(cv, L + UI.pw(272), ry + 14, lw - 292, 10, isNum(r[2]) ? (r[2] - lo) / (z.max - lo) : 0, M.zone(r[1], r[2]), 'dltb' + r[1]);
@@ -747,7 +747,7 @@ function pageLog(cv, m) {
 function runDetail(cv, m, x, y, w, h, run, s) {
     const U = units(m), ui = m.ui, idx = s ? s.runs.indexOf(run) + 1 : 0;
     const half = Math.round(w * 0.5);
-    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + clock(run.at), outline: '#3c4048' });
+    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + clock(run.at), outline: '#33496d' });
     const cx = x + half + 14, cw = w - half - 14;
     const rl = runLabels(run.trace && run.trace.length ? run.trace[run.trace.length - 1][0] : 12);
     const withBoost = m.has('boost'), ch = withBoost ? (h - 74) / 2 : h - 60;

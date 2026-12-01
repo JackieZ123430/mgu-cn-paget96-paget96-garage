@@ -24,6 +24,10 @@ const v = { armed: false, moving: false, presets: PF.inGroup('Party', { mine: []
 function shot(name, set, t) {
     Object.assign(st, { page: 'main' }, set);
     if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
+    // a new page fades in over 260 ms (lib/ui.js pageFade): draw it once, let the fade and the glides end, draw again
+    P.draw(UI.zoom(new Recorder(UI.RW, UI.RH)), v, st, t || 0, act);
+    const until = Date.now() + 320;
+    while (Date.now() < until) P.draw(UI.zoom(new Recorder(UI.RW, UI.RH)), v, st, t || 0, act);
     const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
     P.draw(rec, v, st, t || 0, act);
     const cv = new Canvas(UI.RW, UI.RH);

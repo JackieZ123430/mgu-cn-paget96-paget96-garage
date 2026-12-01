@@ -193,6 +193,7 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     await tap('p96dlg|0');
     for (let i = 0; i < 15; i++) await frame();
     await tap('p96settings');
+    await tap('p96sec|settings|About');   // Send a report sits in Settings, About (D30)
     await tap('p96button|report');
     cv = await frame();
     assert.ok(cv.targets.some((q) => q.key === 'p96button|repmake'), 'no Make QR code on the report page');

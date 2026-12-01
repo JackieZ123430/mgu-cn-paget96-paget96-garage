@@ -13,7 +13,7 @@ function need(local, repo) {
 const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const C = UI.C;
-const DIM = C.dim, LINE = '#3c4048', GREY = '#969ea8', PIPE = '#30343c', GRID = '#282c34';
+const DIM = C.dim, LINE = '#33496d', GREY = '#9fb0c8', PIPE = '#2a3f63', GRID = '#22365a';
 const ease = (p) => p * p * (3 - 2 * p);
 const loop = (t, s) => (t % s) / s;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -210,7 +210,7 @@ function exhaustPath(cv, x0, x1, cy, o) {
                 const w = q.w * (two ? 0.86 : 1);
                 cv.roundRect(X - w / 2, ry - K(34), w, K(68), K(18), '#16181c');
                 cv.strokeRoundRect(X - w / 2, ry - K(34), w, K(68), K(18), small || two ? 3 : 4, q.key === 'scr' ? C.blue : col);
-                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - K(22), xx, ry + K(22), 2, q.key === 'scr' ? '#3c6c96' : tc != null ? heat(tc - 120) : '#5a606a'); }
+                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - K(22), xx, ry + K(22), 2, q.key === 'scr' ? '#3c6c96' : tc != null ? heat(tc - 120) : '#566883'); }
                 if (q.key === 'scr' && ri === 0) {
                     // the AdBlue dosing: a small blue drop just before it, dripping in time
                     const dx = X - w / 2 - S(18), dy = ry - K(34) - S(8), f = (t * 1.2) % 1;
@@ -377,7 +377,7 @@ const ART = {
     },
     week(cv, x, y, w, h, t) {
         const p = ease(Math.min(1, loop(t, 5) * 1.6)), bx = x + 60, bw = (w - 120) * p, by = y + h / 2 - 30;
-        const parts = [[0.34, C.green, 'open'], [0.21, C.amber, 'closed'], [0.45, '#5a606a', 'the car']];
+        const parts = [[0.34, C.green, 'open'], [0.21, C.amber, 'closed'], [0.45, '#566883', 'the car']];
         let xx = bx;
         parts.forEach((q) => {
             const ww = bw * q[0];
@@ -459,7 +459,7 @@ const ART = {
         const items = ['Flap open', 'Exhaust warm', 'Filter fresh', 'Revs 3 000 to 5 000', 'Sport mode'], n = Math.floor(loop(t, 6) * 7);
         items.forEach((s, i) => {
             const yy = y + 60 + i * 60, on = i < n, ok = i !== 2;
-            cv.circle(x + 70, yy, 14, on ? (ok ? C.green : C.amber) : '#30343c');
+            cv.circle(x + 70, yy, 14, on ? (ok ? C.green : C.amber) : '#2a3f63');
             if (on) cv.text(ok ? 'v' : '!', x + 70, yy + 6, 16, C.dark, { font: 'bold', align: 'center', literal: true });
             cv.text(s, x + 100, yy + 7, 20, on ? C.text : DIM, { font: 'bold', literal: true });
         });
@@ -496,7 +496,7 @@ ART.noEngine = function (cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2;
     cv.roundRect(cx - 320, cy - 46, 220, 92, 22, '#16181c');
     cv.strokeRoundRect(cx - 320, cy - 46, 220, 92, 22, 4, C.blue);
-    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 + k * 32, cy - 26, 22, 52, 8, k < 4 ? '#2c4c6c' : '#30343c');
+    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 + k * 32, cy - 26, 22, 52, 8, k < 4 ? '#2c4c6c' : '#2a3f63');
     cv.text('battery', cx - 210, cy + 74, 15, DIM, { align: 'center', literal: true });
     cv.circle(cx + 210, cy, 54, '#16181c');
     cv.arc(cx + 210, cy, 50, 55, 0, 360, C.blue);
