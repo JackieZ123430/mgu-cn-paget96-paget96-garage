@@ -338,16 +338,26 @@ const ART = {
         cv.line(X(60), Y(14), X(60), Y(86), 4, GREY);
         flapGlyph(cv, X(256), Y(-34), 22 * S, open ? 'OPEN' : 'CLOSED', a);
         cv.text('flap', X(256), Y(-66), 14, DIM, { align: 'center', literal: true });
-        // the gas: a dot moves along the way it takes now
-        const way = open ? [[-300, -34], [300, -34]] : [[-300, -34], [-170, -34], [-150, 10], [-110, 66], [-50, 66], [-10, 30], [40, 0], [90, 0], [140, 40], [218, 48], [300, 48]];
-        const lens = []; let tot = 0;
-        for (let i = 1; i < way.length; i++) { const d = Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); lens.push(d); tot += d; }
-        const at = (f) => { let d = f * tot; for (let i = 0; i < lens.length; i++) { if (d <= lens[i]) { const k = d / lens[i]; return [lerp(way[i][0], way[i + 1][0], k), lerp(way[i][1], way[i + 1][1], k)]; } d -= lens[i]; } return way[way.length - 1]; };
-        const n = open ? 12 : 16, sp = open ? 0.55 : 0.22;
-        for (let i = 0; i < n; i++) { const q = at((t * sp + i / n) % 1); cv.circle(X(q[0]), Y(q[1]), 5 * S, open ? C.orange : C.amber); }
-        const outY = open ? -34 : 48, waves = open ? 3 : 1;
-        for (let k = 0; k < waves; k++) cv.arc(X(308) + k * 16 * S, Y(outY), (16 + k * 10) * S, (19 + k * 10) * S, 60, 120, withA(open ? C.green : C.amber, open ? 1 - k * 0.3 : 0.5), { round: true });
-        cv.text(open ? 'OPEN: straight through the tube and out, the shortest way: loud' : 'CLOSED: through the chambers of the rear silencer: quiet',
+        // the gas: dots along the ways it takes now. Open, the flap's tube is the easy way and takes most of it, but the
+        // chambers and the second tail pipe stay open too, so some still goes that way (owner 2026-12-01 21:57: not only
+        // where the flap is). Closed, all of it winds through the chambers to the second tail pipe.
+        const STRAIGHT = [[-300, -34], [300, -34]];
+        const WIND = [[-300, -34], [-170, -34], [-150, 10], [-110, 66], [-50, 66], [-10, 30], [40, 0], [90, 0], [140, 40], [218, 48], [300, 48]];
+        const along = (way, f) => {
+            const lens = []; let tot = 0;
+            for (let i = 1; i < way.length; i++) { const d = Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); lens.push(d); tot += d; }
+            let d = f * tot;
+            for (let i = 0; i < lens.length; i++) { if (d <= lens[i]) { const k = d / lens[i]; return [lerp(way[i][0], way[i + 1][0], k), lerp(way[i][1], way[i + 1][1], k)]; } d -= lens[i]; }
+            return way[way.length - 1];
+        };
+        const dots = (way, n, sp, col) => { for (let i = 0; i < n; i++) { const q = along(way, (t * sp + i / n) % 1); cv.circle(X(q[0]), Y(q[1]), 5 * S, col); } };
+        if (open) { dots(STRAIGHT, 12, 0.55, C.orange); dots(WIND, 5, 0.22, C.amber); }
+        else dots(WIND, 16, 0.22, C.amber);
+        // the sound out of each tail pipe: loud from the open flap, damped from the chambers' pipe
+        const waves = (oy, k0, col, a0) => { for (let k = 0; k < k0; k++) cv.arc(X(308) + k * 16 * S, Y(oy), (16 + k * 10) * S, (19 + k * 10) * S, 60, 120, withA(col, a0 - k * 0.3), { round: true }); };
+        if (open) waves(-34, 3, C.green, 1);
+        waves(48, 1, C.amber, 0.5);
+        cv.text(open ? 'OPEN: most of it straight through the tube and the flap, the rest still through the chambers: loud' : 'CLOSED: all of it through the chambers of the rear silencer: quiet',
             cx, y + h - 40, 18, open ? C.green : C.amber, { font: 'bold', align: 'center', literal: true });
     },
     engine(cv, x, y, w, h, t) {
