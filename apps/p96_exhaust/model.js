@@ -388,18 +388,19 @@ function pagesFor(caps, p) {
 }
 /**
  * The side menu's groups (owner 2026-11-27 22:20: a shorter menu): Home, Flap, the filter, Sound, More; each with the
- * pages this car has, as [page, label]. lib/ui.js groupMenu() draws them.
+ * pages this car has, as [page, label, icon]. lib/ui.js groupMenu() draws them.
  */
 function groupsFor(caps, p) {
     const pages = pagesFor(caps, p), on = (i) => pages.indexOf(i) >= 0, names = tabsFor(p);
     const g = (name, list, icon) => ({ name: name, icon: icon, pages: list.filter((q) => on(q[0])) });
     const filter = names[3];
     return [
-        g('Home', [[HOME, 'Home']], 'home'),
-        g('Flap', [[1, 'Rules'], [2, 'Log']], 'flap'),
-        g(filter, [[3, filter], [4, 'Care'], [5, 'Cold start']], 'filter'),
-        g('Sound', [[6, 'Sound'], [7, 'Better sound']], 'sound'),
-        g('More', [[0, 'Exhaust path'], [8, 'History'], [9, 'Setup']], 'more'),
+        // [page, label, its own icon in the group's list]
+        g('Home', [[HOME, 'Home', 'home']], 'home'),
+        g('Flap', [[1, 'Rules', 'rules'], [2, 'Log', 'log']], 'flap'),
+        g(filter, [[3, filter, 'filter'], [4, 'Care', 'wrench'], [5, 'Cold start', 'snow']], 'filter'),
+        g('Sound', [[6, 'Sound', 'sound'], [7, 'Better sound', 'tune']], 'sound'),
+        g('More', [[0, 'Exhaust path', 'pipe'], [8, 'History', 'chart'], [9, 'Setup', 'settings']], 'more'),
     ].filter((x) => x.pages.length);
 }
 /**
