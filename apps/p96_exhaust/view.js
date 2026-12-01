@@ -326,6 +326,11 @@ function home(cv, S, V, A, t) {
         // newest change; tapped, the log opens a level down and the < comes back to Home)
         const hy = vy + vh + 12, last = (S.flapLog || [])[0];
         cv.text('Rules', X0, hy + 18, 18, C.sub, { font: 'label', literal: true });
+        // All rules: every rule on a page of its own
+        const rw0 = cv.textWidth('Rules', 18, { font: 'label' }), ax = X0 + rw0 + 26, aw = cv.textWidth('All rules', 17, { font: 'label' });
+        cv.text('All rules', ax, hy + 18, 17, C.accent, { font: 'label', literal: true });
+        cv.stroke([[ax + aw + 8, hy + 8], [ax + aw + 15, hy + 13], [ax + aw + 8, hy + 18]], 2.2, C.accent);
+        if (cv.target) cv.target(ax - 10, hy - 6, aw + 36, 36, () => A.tab(1), 'go|allrules', 8);
         const lt = 'Flap log' + (last ? ': ' + M.clock(last.t) + ' ' + actionWord(last.action).toLowerCase() + (last.rule || last.reason ? ', ' + (last.rule || last.reason) : '') : ''), lw2 = cv.textWidth(lt, 17, { font: 'label' });
         cv.text(lt, X1 - 26, hy + 18, 17, C.accent, { font: 'label', align: 'right', literal: true });
         cv.stroke([[X1 - 16, hy + 8], [X1 - 9, hy + 13], [X1 - 16, hy + 18]], 2.2, C.accent);
@@ -336,7 +341,8 @@ function home(cv, S, V, A, t) {
 
 /* ---------- Flap ---------- */
 function flapPage(cv, S, V, A, t) {
-    // the flap itself and its buttons are on Home now (owner 2026-11-27 22:20); this page is the rules, the whole width
+    // every rule on one page, opened from Home's All rules (a level down: the < goes back to Home)
+    if (UI.setUp) UI.setUp(() => A.tab(M.HOME), 'All rules');
     rulesCard(cv, S, V, A, X0, X1 - X0);
 }
 
@@ -346,13 +352,19 @@ const KIND_ICON = { rpm: 'gauge', speed: 'gauge', load: 'gauge', gear: 'engine',
  * it does, a switch, and a square button that opens it; the rule holding now lit. "Add a rule" last, as an outlined
  * tile. More rules than fit page with an up and a down button.
  */
+const RPAGE = { dir: {} };
 function rulesCard(cv, S, V, A, x, w, top, hgt) {
     const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
-    const onHome = top != null, th = onHome ? 62 : 70, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
+    const onHome = top != null, th = onHome ? 80 : 84, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
     const rowsAll = Math.max(1, Math.floor((H + gy) / (th + gy)));
     const paged = list.length + 1 > rowsAll * cols, rowsN = paged ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
     const per = Math.max(1, rowsN * cols - 1), first = Math.max(0, Math.min(V.ruleFirst || 0, Math.max(0, list.length - per)));
-    const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) });
+    // a new page of rules slides in from the side it comes from and fades in (owner 2026-12-01 23:10: smooth)
+    const pk = 'p96rulepage|' + (onHome ? 'h' : 'p');
+    if (RPAGE[pk] !== first) { RPAGE.dir[pk] = RPAGE[pk] == null ? 0 : first > RPAGE[pk] ? 1 : -1; RPAGE[pk] = first; UI.animSet(pk, 0); }
+    const pe = UI.anim(pk, 1, 280), slide = (1 - pe) * 46 * (RPAGE.dir[pk] || 0);
+    const at = (k) => ({ x: x + (k % cols) * (cw + gx) + slide, y: TOP + Math.floor(k / cols) * (th + gy) });
+    if (cv.alpha) cv.alpha(pe);
     list.slice(first, first + per).forEach((r, k) => {
         const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
         UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (first + k + 1) + '  ' + r.name,
@@ -361,6 +373,7 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
     });
     const shown = Math.min(per, Math.max(0, list.length - first)), ap = at(shown);
     UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
+    if (cv.alpha) cv.alpha(1);
     if (paged) {
         const by = TOP + H - 44, bx = x + w - 96;
         cv.text((first + 1) + ' to ' + Math.min(list.length, first + per) + ' of ' + list.length, bx - 16, by + 27, 15, C.dim, { align: 'right', literal: true });
