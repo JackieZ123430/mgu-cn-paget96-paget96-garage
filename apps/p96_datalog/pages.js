@@ -160,7 +160,9 @@ function pageNow(cv, m, t) {
     if (boost) {
         UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, {
             value: U.press(v.boost), min: U.press(-1) < 0 ? U.press(-1) : -1, max: U.press(m.boostTop()), decimals: U.pressD,
-            unit: U.pressU + ', target ' + fix(U.press(target), U.pressD), label: 'Boost', color: 'accent',
+            // the app's colour while boost is where the car means it to be (its own full boost is normal, not red);
+            // amber only past the target by more than 0.1 bar, an overboost (owner 2026-12-02 00:17)
+            unit: U.pressU + ', target ' + fix(U.press(target), U.pressD), label: 'Boost', color: isNum(v.boost) && isNum(target) && v.boost > target + 0.1 ? 'amber' : 'accent',
             scale: U.imp ? { step: 10, decimals: 0 } : { step: 0.5, decimals: 1 }, target: U.press(target), info: INFO.boost,
         });
     }

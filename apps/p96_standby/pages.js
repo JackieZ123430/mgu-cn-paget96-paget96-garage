@@ -135,7 +135,11 @@ function digit(cv, ch, x, w, col) {
 
 function pageClock(cv, v, st) {
     const now = UI.T.carTime(st.now), p = Math.round((st.nightP || 0) * STEPS) / STEPS;
-    const big = M.mixColour(C.text, M.NIGHT_TEXT, p), small = M.mixColour(C.dim, M.NIGHT_DIM, p), val = M.mixColour(C.text, M.NIGHT_TEXT, p);
+    // at night the clock goes to the app's own colour, dimmer (owner 2026-12-02 00:15: the warm brown did not go with
+    // the rest); it follows the accent, so the ambient light's colour too when the theme follows it
+    const hex = (c) => '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
+    const nightBig = hex(UI.mix(C.accent, '#06162e', 0.38)), nightSmall = hex(UI.mix(C.accent, '#06162e', 0.5));
+    const big = M.mixColour(C.text, nightBig, p), small = M.mixColour(C.dim, nightSmall, p), val = M.mixColour(C.text, nightBig, p);
     const tt = M.timeText(now, st.settings.clock);
     const sl = M.digitSlots(tt.text, (ch) => cv.textWidth(ch, CLOCK_SIZE, { font: 'num' }), 4);
     // the centre of what shows: with the side menu gone the clock moves to the middle of the whole screen
@@ -319,7 +323,7 @@ const TOPICS = [
     { title: 'The menu fades', draw: A.menuArt,
         text: 'On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.' },
     { title: 'Night', draw: A.nightArt,
-        text: 'At night the clock turns a warm dark colour that does not dazzle. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
+        text: 'At night the clock turns a dimmer shade of the app\'s colour that does not dazzle. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
     { title: 'Glance', draw: A.iceArt,
         text: 'The car at a glance: outside with the ice warning (below 3 °C), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.' },
     { title: 'Last drive', draw: A.dayArt,
