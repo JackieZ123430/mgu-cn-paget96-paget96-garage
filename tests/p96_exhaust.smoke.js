@@ -208,7 +208,7 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     await tap('p96button|repdone');
     cv = await frame();
     assert.ok(cv.targets.some((q) => q.key === 'p96button|report'), 'Done did not go back to Settings');
-    assert.strictEqual(sent.slice(before).filter((s) => !/^12 22 /.test(s)).length, 0, 'the report sent something to the car');
+    assert.strictEqual(sent.slice(before).filter((s) => !/^[0-9A-F]{2} 22 /.test(s)).length, 0, 'the report sent something to the car (reads, service 22, are fine)');
     console.log('ok   smoke: ' + sent.length + ' requests, flap: ' + flapSent().join(' | '));
     process.exit(0);
 })().catch((e) => { console.log('FAIL smoke\n     ' + (e && e.stack || e)); process.exit(1); });
