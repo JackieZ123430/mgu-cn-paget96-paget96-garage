@@ -13,7 +13,7 @@
   <img alt="BMW iDrive 7 and 8" src="https://img.shields.io/badge/BMW-iDrive%207%20and%208-e4002b?style=for-the-badge">
   <img alt="Tested on a car" src="https://img.shields.io/badge/tested%20on-a%20real%20car-2ea44f?style=for-the-badge">
   <img alt="up to 60 fps" src="https://img.shields.io/badge/frame%20rate-up%20to%2060%20fps-ff7a1a?style=for-the-badge">
-  <img alt="5 apps" src="https://img.shields.io/badge/apps-5-1c6dd0?style=for-the-badge">
+  <img alt="6 apps" src="https://img.shields.io/badge/apps-6-1c6dd0?style=for-the-badge">
 </p>
 <p align="center">
   <img alt="MGU Store source" src="https://img.shields.io/badge/MGU%20Store-Paget96%2FPaget96--Garage-8957e5?style=flat-square">
@@ -115,6 +115,7 @@ describes.
 | <img src="apps/p96_standby/icon.png" width="48"> | [Standby](#p96_standby) | A calm clock for waiting and night drives, the car at a glance, this drive and today |
 | <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
+| <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, not yet tried on a car) |
 
 ## Gallery
 
@@ -560,6 +561,26 @@ back to the car's own colour when the app stops.
 lights the body controller lists decide the regions shown.
 
 **Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (on or off).
+
+<a id="p96_hud"></a>
+
+### HUD
+
+A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. Calls, notifications and the lists you open on the steering wheel always win: the HUD gives way to them and comes back after. The app shows the same picture on the central screen, as the driver sees it. HUD is new and not yet tried on a car: start with Show on the HUD Off or Test.
+
+![HUD working](docs/media/p96_hud/hud.gif)
+
+| Page | Screenshot |
+|---|---|
+| HUD, the Drive layout | ![](docs/media/p96_hud/hud.png) |
+| HUD, the Track layout | ![](docs/media/p96_hud/hud-track.png) |
+| Position | ![](docs/media/p96_hud/position.png) |
+| How to use | ![](docs/media/p96_hud/help.png) |
+
+#### Pages
+
+- **HUD:** the picture on the glass, and four layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass).
+- **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
 
 ## How every app works
 
