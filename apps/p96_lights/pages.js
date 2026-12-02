@@ -168,7 +168,12 @@ function pageAmbient(cv, v, st, t, act) {
         // a little closer than the box (owner 2026-12-02 01:42: "malo zumiras"): the shadow round it fades out anyway
         if (car3d().hasSet('cab45')) { const b = viewBox(), z = 1.38; car3d().drawCar(cv, { x: b.x - b.w * (z - 1) / 2, y: b.y - b.h * (z - 1) / 2, w: b.w * z, h: b.h * z }, cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true }); }
         else car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true, spin: cabinSpin(v.view) });
-    } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
+    } else {
+        drawCarView(cv, t, viewBox(), shown, colourOf, view);
+        // why the rendered cabin is missing, on the screen until it is found (owner 2026-12-03 00:12: no 3D model on the car)
+        const why = (car3d().packTrouble ? car3d().packTrouble() : 'car3d without packTrouble') || 'pack loaded, no cabin set';
+        cv.text('3D car: ' + why, L + 20, T + UI.hh() - 40, 12, C.dim, { literal: true });
+    }
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
     if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
