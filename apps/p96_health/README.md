@@ -96,7 +96,7 @@ Engine page and no engine items in Service. Settings, Demo car shows each layout
 | Six cylinders: rough running | ![](../../docs/media/cars/health-engine-b58.png) |
 | Diesel: rough running and the rail pressure | ![](../../docs/media/cars/health-engine-b57-diesel.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Health's own: Nightly battery check (on or off), Battery warning at (the
 resting voltage that counts as low, 12.4 V by default), Tyre warning at (how much lower than the other three a tyre
 may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval of each of our items (engine oil,

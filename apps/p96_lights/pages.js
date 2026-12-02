@@ -332,6 +332,7 @@ function cabinView(view) {
         const d = ((CAB_REST.yaw - CAB3.yaw) % 360 + 540) % 360 - 180, k = Math.min(1, dt * 1.5);
         CAB3.yaw = Math.abs(d) < 0.5 ? CAB_REST.yaw : CAB3.yaw + d * k;
         CAB3.elev = Math.abs(CAB_REST.elev - CAB3.elev) < 0.5 ? CAB_REST.elev : CAB3.elev + (CAB_REST.elev - CAB3.elev) * k;
+        if (Math.abs(d) >= 0.5 && UI.motion) UI.motion();      // gliding home: smooth at 60 (frameFps)
     }
     return { yaw: CAB3.yaw, elev: CAB3.elev };
 }

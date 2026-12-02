@@ -158,7 +158,7 @@ mgu.run({
         const t0 = Date.now();
         let last = 0;
         let render = async function () {
-            const fps = Number(settings.get('fps')) || 60, now = Date.now();
+            const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now - last < 1000 / fps - 4) return null;
             last = now;
             // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
@@ -243,7 +243,7 @@ mgu.run({
         });
         const render0 = render;
         render = async function () { holdCheck(); return render0(); };
-        ctx.loop(SCREEN, 30, render);
+        ctx.loop(SCREEN, 60, render);   // the most; render() paces itself (UI.frameFps)
         log.info('Datalog started (' + (ctx.spec.version || '') + ')');
     },
 });

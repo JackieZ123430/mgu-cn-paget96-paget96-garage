@@ -863,7 +863,7 @@ mgu.run({
         /* ---------- drawing ---------- */
         let lastFrame = 0, drawnVersion = -1;
         async function render() {
-            const now = Date.now(), fps = Number(settings.get('fps')) || 60;
+            const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now - lastFrame < 1000 / fps - 2) return;
             lastFrame = now;
             // draw only what changed (D36): the page's state (V without its values) and the model's version
@@ -891,7 +891,7 @@ mgu.run({
         ui.onClick('BTN_PAGE', () => { const pages = M.pagesFor(S.caps, S); A.tab(pages[UI.nextTab(Math.max(0, pages.indexOf(V.page)), pages.length, 1)]); });
         ui.onClick('BTN_SCAN', () => { scan(); });
         if (ctx.hideButton) { ctx.hideButton('BTN_PAGE'); ctx.hideButton('BTN_SCAN'); }
-        var loop = ctx.loop('MAIN', Number(settings.get('fps')) || 60, render);
+        var loop = ctx.loop('MAIN', 60, render);   // the most; render() paces itself (UI.frameFps)
 
         let engineTimer = null;
         function setShown(on) {

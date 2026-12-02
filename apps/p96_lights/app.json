@@ -88,8 +88,12 @@
       "key": "fps",
       "label": "Frame rate",
       "type": "choice",
-      "default": 60,
+      "default": "auto",
       "options": [
+        [
+          "auto",
+          "Auto"
+        ],
         [
           15,
           "15"

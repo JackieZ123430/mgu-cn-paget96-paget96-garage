@@ -238,7 +238,7 @@ with `UI.DEMO_TOPIC`.
 | Key | Setting | Choices | Default |
 |---|---|---|---|
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |
-| `fps` | Frame rate | 15 / 30 / 60 fps | 60 |
+| `fps` | Frame rate | Auto (60 touched or moving, else 30) / 15 / 30 / 60 fps | Auto |
 | `layout` | Full screen | On (`full`) / Off (`standard`), the kit's own setting; not offered with Software | On |
 | `followAmbient` | Follow ambient lighting | switch | on |
 | `demo` | Demo data | Off / On (an old saved Auto reads as Off) | Off |

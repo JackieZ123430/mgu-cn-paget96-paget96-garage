@@ -513,7 +513,7 @@ mgu.run({
         /* ---------- drawing ---------- */
         let lastFrame = 0;
         async function render() {
-            const now = Date.now(), fps = Number(settings.get('fps')) || 60;
+            const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now - lastFrame < 1000 / fps - 2) return;
             lastFrame = now;
             S = build();
@@ -546,7 +546,7 @@ mgu.run({
         ui.onClick('BTN_PREV', () => step(-1));
         ui.onClick('BTN_SETTINGS', () => A.settings());
         if (ctx.hideButton) { ctx.hideButton('BTN_PAGE'); ctx.hideButton('BTN_PREV'); }
-        loop = ctx.loop('MAIN', Number(settings.get('fps')) || 60, render);
+        loop = ctx.loop('MAIN', 60, render);   // the most; render() paces itself (UI.frameFps)
 
         let hiddenAt = 0;
         function setShown(on) {

@@ -62,7 +62,7 @@
   ],
   "settings": [
     {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "options": [["auto", "GPU"], ["software", "Software"]]},
-    {"key": "fps", "label": "Frame rate", "type": "choice", "default": 60, "options": [[15, "15"], [30, "30"], [60, "60 fps"]]},
+    {"key": "fps", "label": "Frame rate", "type": "choice", "default": "auto", "options": [["auto", "Auto"], [15, "15"], [30, "30"], [60, "60 fps"]]},
     {"key": "layout", "label": "Full screen", "type": "choice", "default": "full", "options": [["full", "On"], ["standard", "Off"]]},
     {"key": "followAmbient", "label": "Follow ambient lighting", "type": "bool", "default": true},
     {"key": "demo", "label": "Demo data", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]], "aliases": {"auto": "off"}},

@@ -442,7 +442,7 @@ mgu.run({
         const keys = Object.keys(P.DEFAULTS);
         let last = 0;
         async function render() {
-            const t = now(), fps = Number(val('fps')) || 60;
+            const t = now(), fps = UI.frameFps(val('fps'), t);
             if (t - last < 1000 / fps - 4) return;
             last = t;
             spin(t);
@@ -459,7 +459,7 @@ mgu.run({
             UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }
-        ctx.loop('MAIN', 10, render);
+        ctx.loop('MAIN', 60, render);   // the most; render() paces itself (UI.frameFps)
         process.on('exit', () => { try { if (lamps && lamps.running) lamps.stop(); if (lights) lights.stop(); } catch (e) { /* leaving */ } });
         log.info('Lights started' + (armed() ? '' : ', demo'));
     },

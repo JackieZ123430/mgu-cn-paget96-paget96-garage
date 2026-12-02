@@ -264,7 +264,7 @@ Demo car shows each layout.
 | S58, two turbos: the wastegate explained for both | ![](docs/media/cars/datalog-wastegate-s58.png) |
 | Electric: the speed ring in place of the boost | ![](docs/media/cars/datalog-electric.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m or 1/2 mile), Boost target (the
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).
@@ -366,7 +366,7 @@ Engine page and no engine items in Service. Settings, Demo car shows each layout
 | Six cylinders: rough running | ![](docs/media/cars/health-engine-b58.png) |
 | Diesel: rough running and the rail pressure | ![](docs/media/cars/health-engine-b57-diesel.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Health's own: Nightly battery check (on or off), Battery warning at (the
 resting voltage that counts as low, 12.4 V by default), Tyre warning at (how much lower than the other three a tyre
 may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval of each of our items (engine oil,
@@ -515,7 +515,7 @@ car has no exhaust: the app says so on its one page and reads nothing. Settings,
 | Diesel: DPF, SCR and the AdBlue tank | ![](docs/media/cars/exhaust-b57-diesel.png) |
 | Electric: no exhaust | ![](docs/media/cars/exhaust-electric.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
 Hold OPEN and CLOSE (sent again every 15 s), Close: hand back above (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
@@ -576,8 +576,9 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
 - **Every card explains itself.** Tap a card with an (i) for what it shows, where the value comes from
   and what is normal, with a picture or an animation.
 - **Every chart has its values.** Axes with numbers and units; rings show their scale.
-- **Smooth.** Everything moves at 60 fps: values glide, nothing jumps. Frame rate and renderer can be
-  changed in Settings (60 fps is the default).
+- **Smooth, and light on the head unit.** 60 fps while you touch or the page moves, 30 for live values, nothing
+  drawn while nothing changes; values glide, nothing jumps. Frame rate (Auto, 15, 30 or 60) and renderer can be
+  changed in Settings.
 - **Only what your car has.** A card, page or button appears only when your car reports that value or
   has that function.
 - **Every engine.** Three to eight cylinders, one or two turbos, a V8 with two engine units, diesels, plug-in
