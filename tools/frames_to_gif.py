@@ -37,6 +37,20 @@ def main(argv):
         print('%s: %d frames, %d colours, %.2f MB' % (out, len(q), colours, size / 1048576))
         if size <= MAX:
             return 0
+    # still too big: one palette for every frame, made from several frames laid together so each page's colours are in
+    # it; then a frame stores only what changed (the per-frame palettes above make every frame whole)
+    k = min(6, len(frames))
+    mosaic = Image.new('RGB', (960, frames[0].height * k))
+    for i in range(k):
+        mosaic.paste(frames[i * len(frames) // k], (0, i * frames[0].height))
+    for colours in (256, 192, 128):
+        pal = mosaic.quantize(colors=colours, method=Image.MEDIANCUT)
+        q = [f.quantize(palette=pal, dither=Image.NONE) for f in frames]
+        q[0].save(out, save_all=True, append_images=q[1:], duration=round(1000 / fps), loop=0, optimize=True)
+        size = os.path.getsize(out)
+        print('%s: %d frames, one palette of %d colours, %.2f MB' % (out, len(q), colours, size / 1048576))
+        if size <= MAX:
+            return 0
     sys.exit('still over 3 MB: use fewer frames')
 
 

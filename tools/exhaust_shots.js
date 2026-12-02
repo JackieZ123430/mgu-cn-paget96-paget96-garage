@@ -154,14 +154,9 @@ if (CAR) {
     });
     control = new F.FlapControl({ link: null, armed: () => false, log: quiet });
     control.setUnits([{ addr: 0x12, el: true }]);
-    shot('arm', () => {
-        V.mode = 'settings';
-        dlg({ label: 'Flap control', labelColor: 'warm', h: 400, title: 'Arm the flap control?',
-            text: 'From now on the app commands the real exhaust flap, the way a workshop tester does: BMW\'s own flap control on the engine unit, OPEN, CLOSE and hand back (CAR). The rules on the Flap page decide in AUTO.\n\nCAR always hands it back to the car. The engine unit takes back a command it is not sent again within about 20 s.',
-            note: 'Try it standing first. Disarm it before a workshop visit or an emissions test.',
-            buttons: [{ label: 'Cancel', run: noop }, { label: 'Yes, arm it', kind: 'bad', run: noop }] });
-    }, onlyDialogButtons(2));
-    shot('help', () => { V.mode = 'help'; });
+    // there is no arming step any more (owner 2026-12-02, D35): the picture is How to use on how the app commands the flap
+    shot('arm', () => { V.mode = 'help'; V.helpSel = 3; });
+    shot('help', () => { V.mode = 'help'; V.helpSel = 0; });
     shot('settings', () => { V.mode = 'settings'; });
     // every info popup, from the page its card is on
     const PAGE_OF = { path: 0, egt: 0, opfLoad: 0, flapCard: 0, engine: 0, flap: 1, rules: 1, week: 2, changes: 2, opf: 3, regen: 3, regens: 3,

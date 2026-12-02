@@ -311,7 +311,7 @@ function pageDrive(cv, v, st) {
     const nl = 5, xl = [];
     for (let i = 0; i < nl; i++) xl.push(M.shortTime(t0 + (t1 - t0) * i / (nl - 1), st.settings.clock));
     UI.chart(cv, rx, T, rw, UI.hh() - 40, [{ values: vals, color: 'accent' }], { label: 'Today', info: INFO.today, min: 0, max: Math.max(5, day.km * 1.15), yUnit: 'km', xLabels: xl });
-    cv.text(day.n + (day.n === 1 ? ' drive, ' : ' drives, ') + f(day.km, 1) + ' km, ' + hm(day.min), rx + 20, T + 380, 17, C.text, lit);
+    cv.text(day.n + (day.n === 1 ? ' drive, ' : ' drives, ') + f(day.km, 1) + ' km, ' + hm(day.min), rx + 20, T + UI.hh() - 14, 17, C.text, lit);   // under the chart, which ends 40 above the card's bottom
 }
 
 /* ---------- How to use ---------- */

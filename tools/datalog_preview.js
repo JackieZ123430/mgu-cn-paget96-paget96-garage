@@ -53,9 +53,10 @@ m.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/p
 function run(ms) { const end = VT + ms; while (VT < end) { VT += 50; m.tick(VT); } }
 /** Draw one frame now into a Canvas. */
 function frame() {
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    // the car's height with the room the other shots tools give (UI.shotRec): the cards end on the picture
+    const rec = UI.shotRec(Recorder);
     P.draw(rec, m, (VT - START) / 1000);
-    const cv = new Canvas(UI.RW, UI.RH);
+    const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     return { cv, rec };
 }
@@ -69,7 +70,7 @@ function shot(name, settle) {
 }
 /** Press the target named key in the frame now (as a tap would). */
 function press(key) {
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+    const rec = UI.shotRec(Recorder);
     P.draw(rec, m, (VT - START) / 1000);
     const q = rec.targets.filter((x) => x.key === key)[0];
     if (!q) throw new Error('no target ' + key + ' (have ' + rec.targets.map((x) => x.key).join(', ') + ')');

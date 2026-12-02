@@ -209,7 +209,7 @@ function faults(cv, S, V, A, t) {
     if (cv.target) cv.target(bx - saveW, by, saveW, 48, A.save, 'save', 24);
     let list = M.listOf(S.units, V.mem);
     if (V.unit != null) list = list.filter((d) => d.addr === V.unit);
-    const per = Math.max(1, Math.floor((by - 8 - (TOP + 80)) / 138)), first = Math.min(V.first || 0, Math.max(0, list.length - per));
+    const per = Math.max(1, Math.floor((by - 30 - (TOP + 80)) / 138)), first = Math.min(V.first || 0, Math.max(0, list.length - per));
     const off = UI.glide('faultlist', first * 138, null, 14);
     list.forEach((d, i) => {
         const yy = TOP + 80 + i * 138 - off;
@@ -226,8 +226,9 @@ function faults(cv, S, V, A, t) {
         cv.text((first + 1) + '-' + Math.min(list.length, first + per) + ' of ' + list.length, ax + 26, ay + 5, 14, C.dim, { literal: true });
         if (cv.target) { cv.target(ax - 20, ay - 28, 40, 26, () => A.scroll(-1), 'up', 12); cv.target(ax - 20, ay - 2, 40, 26, () => A.scroll(1), 'down', 12); }
     }
-    cv.text(S.faultMsg || 'Fault memory: real faults. Info memory: notes the units keep, not faults. Permanent: emission faults only the car can clear.',
-        rx + 20, TOP + 380, 14, S.faultMsgColor ? col(S.faultMsgColor) : C.dim, { literal: true });
+    // above the buttons, never under them (it stood at a fixed height and ran into Save report)
+    UI.fitText(cv, S.faultMsg || 'Fault memory: real faults. Info memory: notes the units keep, not faults. Permanent: emission faults only the car can clear.',
+        rx + 20, by - 14, 14, S.faultMsgColor ? col(S.faultMsgColor) : C.dim, { literal: true }, rw - 40);
 }
 
 /** One fault in the list: code, words, unit and how often, its state as a pill, and the way into its details. */
