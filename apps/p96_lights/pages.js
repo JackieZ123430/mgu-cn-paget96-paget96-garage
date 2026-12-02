@@ -232,7 +232,7 @@ function pageParty(cv, v, st, t, act) {
         // show's colour, as bright as the show has it now (a pack without those passes just shows the lamps)
         const al = {};
         if (amb && ambB >= 5) ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars', 'roof'].forEach((g) => { al[g] = amb.concat([Math.min(1.6, ambB / 60)]); });
-        C3.drawCar(cv, vb, { yaw: (v.view && v.view.yaw) || 0, pitch: 72 }, { lamps: on, fit: true, lit: al });
+        C3.drawCar(cv, vb, { yaw: (v.view && v.view.yaw) || 0, pitch: 72 }, { lamps: on, fit: true, lit: al, pools: true });
     } else if (p.kind === 'flow') {
         const w = PF.flowW(v.beatF != null ? v.beatF : v.beat || 0), rgb = (v.ambient && v.ambient.scene && v.ambient.scene.upper && v.ambient.scene.upper.rgb) || [120, 200, 255];
         drawCarView(cv, t, vb, cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
