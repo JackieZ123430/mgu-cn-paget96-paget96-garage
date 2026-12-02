@@ -243,11 +243,16 @@ mgu.run({
             regionReset: (k) => { delete V.regionColours[k]; sendRegion(k); },
             effect: (kind) => { V.scene = Object.assign({}, V.scene, { kind: kind, own: false }); sendScene(); },
             bright: (d) => {
-                // a region with its own colour has its own brightness too
-                const own = V.region !== 'all' && V.regionColours[V.region];
-                if (own) { own.bright = Math.max(10, Math.min(100, own.bright + d)); sendRegion(V.region); return; }
+                // a chosen region gets its own brightness (owner 2026-12-02 01:26): it keeps the colour it shows and
+                // takes the step on its own; All sets every region
+                if (V.region !== 'all') {
+                    const own = V.regionColours[V.region] || { rgb: V.scene.upper.rgb, bright: V.scene.upper.bright };
+                    V.regionColours[V.region] = { rgb: own.rgb, bright: Math.max(10, Math.min(100, own.bright + d)) };
+                    sendRegion(V.region); return;
+                }
                 const b = Math.max(10, Math.min(100, V.scene.upper.bright + d));
                 V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: V.scene.upper.rgb, bright: b }, lower: { rgb: V.scene.lower.rgb, bright: b } }); sendScene();
+                Object.keys(V.regionColours).forEach((k) => { V.regionColours[k].bright = b; sendRegion(k); });
             },
             carOwn: () => stopAll('the car\'s own colour'),
             pick: (i) => { if (V.playAt == null) { V.preset = i; V.edit = false; } },
