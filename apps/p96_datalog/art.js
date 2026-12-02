@@ -374,6 +374,61 @@ function thermoArt(zones, unit, words) {
     };
 }
 
+/* ---------- warm-up (lib/warmup.js, D34) ---------- */
+
+/** The safe limit: the oil warms from 30 to 90 °C and the limit climbs from 4 500 rpm to the redline, the red part shrinks. */
+function warmLimitArt(cv, x, y, w, h, t) {
+    const ph = t % 10, f = ph < 1 ? 0 : ph < 8 ? ease((ph - 1) / 7) : 1;
+    const cx = x + w / 2, cy = y + h / 2 + 6, r = Math.min(w, h) * 0.3, a0 = -135, span = 270, max = 8000, red = 6500, cold = 4500;
+    const lim = Math.round((cold + (red - cold) * f) / 50) * 50, ang = (v) => a0 + span * clamp(v / max, 0, 1);
+    cv.arc(cx, cy, r - 7, r + 7, a0, a0 + span, K.TRACK, { round: true });
+    cv.arc(cx, cy, r - 7, r + 7, a0, ang(lim), f >= 1 ? C.green : C.amber, { round: true });
+    if (lim < red) cv.arc(cx, cy, r - 7, r + 7, ang(lim), ang(red), UI.withAlpha(C.red, 0.6), { round: true });
+    [0, 2000, 4000, 6000, 8000].forEach((s) => {
+        const a = ang(s) * Math.PI / 180;
+        cv.text(String(s / 1000), cx + Math.sin(a) * (r + 22), cy - Math.cos(a) * (r + 22) + 4, 12, C.dim, { align: 'center', literal: true });
+    });
+    cv.text(String(lim).replace(/\B(?=(\d{3})+(?!\d))/g, ' '), cx, cy + 8, 30, C.text, { align: 'center', font: 'num', literal: true });
+    cv.text('rpm', cx, cy + 30, 13, C.dim, { align: 'center', literal: true });
+    lbl(cv, 'engine oil ' + Math.round(30 + 60 * f) + ' °C', cx, cy + r + 36, f >= 1 ? C.green : C.amber, 16, true);
+}
+
+/** The estimate: a temperature line rising, carried on dashed to the warm mark at the pace of the last two minutes. */
+function warmEtaArt(cv, x, y, w, h, t) {
+    const ph = t % 9, f = ph < 6 ? ph / 6 : 1;
+    const bx = x + 50, bw = w - 100, top = y + 40, bh = h - 100, X = (u) => bx + bw * u, Y = (c) => top + bh * (1 - (c - 20) / 80);
+    cv.line(bx, Y(90), bx + bw, Y(90), 2, UI.withAlpha(C.green, 0.7));
+    lbl(cv, 'warm, 90 °C', bx + bw - 50, Y(90) - 10, C.green, 13);
+    const temp = (u) => 25 + 65 * (1 - Math.exp(-2.2 * u)) / (1 - Math.exp(-2.2));
+    const now = 0.15 + 0.4 * f, pts = [];
+    for (let i = 0; i <= 30; i++) { const u = now * i / 30; pts.push([X(u), Y(temp(u))]); }
+    cv.stroke(pts, 4, C.amber);
+    // the last two minutes' pace, carried on to the warm line
+    const back = Math.max(0, now - 0.12), rate = (temp(now) - temp(back)) / Math.max(0.01, now - back);
+    const reach = Math.min(1, now + (90 - temp(now)) / Math.max(1, rate));
+    for (let u = now; u < reach - 0.01; u += 0.04) cv.line(X(u), Y(temp(now) + rate * (u - now)), X(Math.min(reach, u + 0.02)), Y(temp(now) + rate * (Math.min(reach, u + 0.02) - now)), 2.5, C.dim);
+    cv.circle(X(now), Y(temp(now)), 6, C.amber);
+    lbl(cv, 'now', X(now), top + bh + 24, C.text, 14, true);
+    lbl(cv, 'warm in about ' + Math.max(1, Math.round((reach - now) * 12)) + ' min', X(reach), top + bh + 24, C.amber, 14, true);
+    cv.line(X(reach), Y(90) + 6, X(reach), top + bh + 6, 1.5, C.dim);
+}
+
+/** The safe way to warm it: the revs stay under the limit while the car drives off gently; no idling. */
+function warmAdviceArt(cv, x, y, w, h, t) {
+    const ph = t % 8, bx = x + 40, bw = w - 80, by = y + h / 2 - 10, lim = 0.56 + 0.3 * ease(clamp(ph / 7, 0, 1));
+    cv.roundRect(bx, by, bw, 18, 9, K.TRACK);
+    cv.roundRect(bx + bw * lim, by, bw * (0.81 - lim) > 0 ? bw * (0.81 - lim) : 0, 18, 9, UI.withAlpha(C.red, 0.55));
+    const rev = 0.18 + 0.22 * (0.5 - 0.5 * Math.cos(t * 1.6));
+    cv.roundRect(bx, by, bw * rev, 18, 9, C.green);
+    cv.line(bx + bw * lim, by - 8, bx + bw * lim, by + 26, 3, C.amber);
+    lbl(cv, 'safe limit', bx + bw * lim, by - 16, C.amber, 13, true);
+    lbl(cv, 'gentle driving: well under it', bx + bw * 0.2, by + 52, C.green, 14, true);
+    // the road moving under the car: driving warms it, idling does not
+    const ry = y + h - 40;
+    cv.line(x + 30, ry, x + w - 30, ry, 2, C.dim);
+    for (let i = 0; i < 6; i++) { const u = ((i / 6 - t * 0.12) % 1 + 1) % 1; cv.line(x + 30 + (w - 80) * u, ry + 14, x + 50 + (w - 80) * u, ry + 14, 3, K.GREY); }
+}
+
 /* ---------- the log: runs appear in a list, the best lit ---------- */
 
 function logArt(cv, x, y, w, h, t) {
@@ -461,4 +516,4 @@ function heatSoakArt(cv, x, y, w, h, t) {
     cv.circle(bx + 120, y + 40, 6, C.amber); cv.text('charge air', bx + 132, y + 45, 14, C.dim, { literal: true });
 }
 
-module.exports = { setEngine, heatSoakArt, airPath, boostArt, wastegateArt, runArt, splitsArt, correctionArt, pressureArt, tyreArt, thermoArt, logArt, compareArt, dynoArt, miniGauge };
+module.exports = { setEngine, warmLimitArt, warmEtaArt, warmAdviceArt, heatSoakArt, airPath, boostArt, wastegateArt, runArt, splitsArt, correctionArt, pressureArt, tyreArt, thermoArt, logArt, compareArt, dynoArt, miniGauge };

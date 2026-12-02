@@ -249,11 +249,16 @@ function parseMulti(uds, defs) {
 /**
  * The colour zones of the temperatures (°C): below `cold` still warming (amber), up to `hot` ok (green), up to
  * `limit` warm (amber), above it red. For the air temperatures lower is better: up to `hot` green.
+ * `cold` of the oil, the coolant and the gearbox is where the one warm-up model (lib/warmup.js, D34) counts the part
+ * warm, so Temps and Warm-up never give two numbers for one thing (F77: Temps said oil ready from 70 °C, the model 90).
  */
+const W = (function () {
+    try { return require('./garage_warmup'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/warmup'); }
+})();
 const ZONES = {
-    oil: { cold: 70, hot: 120, limit: 135, max: 150 },
-    coolant: { cold: 70, hot: 110, limit: 118, max: 130 },
-    gearbox: { cold: 50, hot: 110, limit: 125, max: 140 },
+    oil: { cold: W.WARM.oil, hot: 120, limit: 135, max: 150 },
+    coolant: { cold: W.WARM.coolant, hot: 110, limit: 118, max: 130 },
+    gearbox: { cold: W.WARM.gearbox, hot: 110, limit: 125, max: 140 },
     intake: { hot: 35, limit: 50, max: 70 },
     charge: { hot: 45, limit: 60, max: 80 },
     egt: { hot: 850, limit: 950, max: 1050 },
@@ -330,5 +335,5 @@ module.exports = {
     MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, finalKey, isDist, Reaction,
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
-    ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
+    W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
 };

@@ -126,11 +126,22 @@ m.ui.logCompare = true; shot('compare'); m.ui.logCompare = false;
     const settle = p[0] === 'wastegate' ? ((5.5 - ((VT - START) / 1000) % 9) + 18) % 9 * 1000 : p[3];
     m.ui.page = page(p[1]); UI.openInfo(INFO[p[0]]); shot(p[2], settle); UI.closeInfo(); run(400);
 });
-// How to use and Settings
+// How to use and Settings (topic 0 is Warm-up, 5 Boost)
 m.ui.view = 'help'; m.ui.topic = 0; shot('help', 2600);
-m.ui.topic = 4; shot('help-boost', 3000);
+m.ui.topic = 5; shot('help-boost', 3000);
 m.ui.view = 'settings'; shot('settings');
 m.ui.view = 'main'; m.ui.page = 'Now';
+// Warm-up after a cold start: the demo's fluids set cold, 40 s of warming for the pace, then put back as they were
+{
+    const d = m.demo, kept = { oil: d.oil, coolant: d.coolant, gearbox: d.gearbox };
+    m.warmTrack.reset(); d.oil = 25; d.coolant = 40; d.gearbox = 18;
+    m.ui.page = 'Warm-up'; run(40000); shot('warm-up-cold');
+    UI.openInfo(INFO.warmLimit); shot('popup-warm-limit', 4200); UI.closeInfo(); run(400);
+    UI.openInfo(INFO.warmEta); shot('popup-warm-eta', 3600); UI.closeInfo(); run(400);
+    UI.openInfo(INFO.warmAdvice); shot('popup-warm-advice', 2000); UI.closeInfo(); run(400);
+    Object.assign(d, kept); m.warmTrack.reset(); run(2000);
+    m.ui.view = 'main'; m.ui.page = 'Now';
+}
 
 /* ---------- GIF frames ---------- */
 

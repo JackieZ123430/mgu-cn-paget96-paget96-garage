@@ -25,6 +25,7 @@ function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
 const E = need('./garage_engine', '../../lib/engine');
+const W = need('./garage_warmup', '../../lib/warmup');
 
 /** The values the pages use. Temperatures °C, pressures bar absolute (kPa for the air), speed km/h, wastegate % open. */
 const FIELDS = ['speed', 'rpm', 'torque', 'gear', 'oil', 'coolant', 'gearbox', 'outside', 'intake', 'charge', 'manifold',
@@ -69,6 +70,7 @@ class Model {
         this.h1 = {}; this.h10 = {}; this.seq1 = 0; this.seq10 = 0; this.t1 = 0; this.t10 = 0;
         HIST.forEach((k) => { this.h1[k] = []; this.h10[k] = []; });
         this.cold = null;            // tyre pressures when this session started
+        this.warmTrack = W.tracker(); this.tW = 0;   // how fast oil, coolant and gearbox warm (the Warm-up page's minutes)
         // what this car reports (owner rule, 2026-11-26 18:21: show only what the car supports), remembered in the data folder
         this.carFile = this.o.dataDir ? path.join(this.o.dataDir, 'datalog_car.json') : null;
         this.seen = {};
@@ -182,6 +184,7 @@ class Model {
         if (demo !== this.wasDemo) {
             this.wasDemo = demo; this.cold = null;
             HIST.forEach((k) => { this.h1[k].length = 0; this.h10[k].length = 0; });
+            this.warmTrack.reset();
         }
         if (demo) {
             this._demoOn(t);
@@ -201,6 +204,8 @@ class Model {
         // tyre pressures when the session started: the first full set
         const p = this.v.tyres && this.v.tyres.p;
         if (!this.cold && p && M.WHEELS.every((k) => typeof p[k] === 'number')) this.cold = Object.assign({}, p);
+        // the warm-up pace: once a second
+        if (t - this.tW >= 1000) { this.tW = t; this.warmTrack.feed(t, this.v); }
         // history: one a second for 60 s, one every 5 s for 10 min
         if (t - this.t1 >= 1000) {
             this.t1 = t; this.seq1++;
@@ -210,6 +215,22 @@ class Model {
             this.t10 = t; this.seq10++;
             HIST.forEach((k) => { const a = this.h10[k]; a.push(num(this.v[k])); if (a.length > N10) a.shift(); });
         }
+    }
+
+    /**
+     * The Warm-up page's state, from the one warm-up model (lib/warmup.js, D34): the safe rev limit now, what holds it,
+     * each part's warmth, and eta: minutes until each part is warm (0 warm, null not warming yet). The redline is the
+     * engine's (lib/engine.js revScale), never a number of Datalog's own.
+     */
+    warmup() {
+        const p = this.car() || {}, v = this.v || {}, rs = E.revScale(p);
+        const st = W.state({ oil: v.oil, coolant: v.coolant, gearbox: v.gearbox, redline: rs.redline, fuel: p.diesel ? 'diesel' : 'petrol' });
+        st.max = rs.max;
+        // the pace is fed once a second: a part read cold now is never called warm from the last reading
+        const eta = this.warmTrack.eta() || {};
+        Object.keys(st.parts).forEach((k) => { if (eta[k] === 0 && !st.parts[k].warm) eta[k] = null; });
+        st.eta = eta;
+        return st;
     }
 
     /** The runs of the session going on now (less than 2 h since the last run), newest last. */

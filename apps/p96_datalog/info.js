@@ -7,6 +7,7 @@
  */
 const A = require('./art');
 const M = require('./maths');
+const W = M.W;
 
 const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES[kind].cold != null ? ['warming', 'ready', 'warm', 'too hot'] : ['', 'cool', 'warm', 'too hot']);
 
@@ -165,7 +166,32 @@ const INFO = {
         text: 'Engine oil, coolant and gearbox oil from the car, intake and charge air from the engine unit. Green is ' +
             'ready, amber is still warming up or getting warm, red is too hot.\n\n' +
             'Wait for the oil to be green before a run: cold oil wears the engine and the engine unit holds power back.',
-        note: 'Oil ready from 70 °C, hot over 120 °C. The exhaust gas line shows only when your car reports it.',
+        note: 'Oil ready from ' + M.ZONES.oil.cold + ' °C, hot over 120 °C. The exhaust gas line shows only when your car reports it.',
+    },
+    warmLimit: {
+        label: 'Safe limit now', title: 'How far you can rev it now', draw: A.warmLimitArt,
+        text: 'Cold oil is thick and protects less, so the limit starts low: ' + W.COLD_LIMIT.petrol + ' rpm on a petrol, ' +
+            W.COLD_LIMIT.diesel + ' rpm on a diesel. It climbs with the engine oil from ' + W.FROM.oil + ' to ' + W.WARM.oil +
+            ' °C and with the gearbox oil from ' + W.FROM.gearbox + ' to ' + W.WARM.gearbox + ' °C; the colder one holds it.',
+        note: 'The coolant warms first and never sets the limit. Warm: your engine\'s redline.',
+    },
+    warmEta: {
+        label: 'Full revs', title: 'When it will be warm', draw: A.warmEtaArt,
+        text: 'Datalog watches how fast each part warmed over the last two minutes and carries that pace on to its warm ' +
+            'point. Full revs come when both oils are warm.\n\nIt is a guess: a stop, a long hill or a cold wind changes it.',
+        note: 'Not warming yet: the part barely moved in the last two minutes.',
+    },
+    warmAdvice: {
+        label: 'While it warms', title: 'Only safe ways to warm it', draw: A.warmAdviceArt,
+        text: W.ADVICE.join('\n'),
+        note: 'Idling warms the oil slowly and unevenly.',
+    },
+    warmPart: {
+        label: 'Oil, coolant, gearbox', title: 'How warm each part is', draw: THERMO('oil'),
+        text: 'Each part from cold to warm: engine oil ' + W.FROM.oil + ' to ' + W.WARM.oil + ' °C, coolant ' + W.FROM.coolant +
+            ' to ' + W.WARM.coolant + ' °C, gearbox oil ' + W.FROM.gearbox + ' to ' + W.WARM.gearbox + ' °C. Amber while it ' +
+            'warms, green when warm.\n\nThe minutes are a guess from the last two minutes of warming.',
+        note: 'The same numbers in every Paget96 Garage app.',
     },
     tempsChart: {
         label: 'Last 10 minutes', title: 'How the temperatures moved', draw: THERMO('coolant'),
@@ -175,13 +201,13 @@ const INFO = {
     },
     oil: { label: 'Engine oil', title: 'Engine oil temperature', draw: THERMO('oil'),
         text: 'From the car\'s engine signals. Cold oil is thick and protects less; the engine unit limits revs and power until it is warm.',
-        note: 'Ready from 70 °C, normal 90 to 120 °C, too hot over 135 °C.' },
+        note: 'Ready from ' + M.ZONES.oil.cold + ' °C, normal up to 120 °C, too hot over 135 °C.' },
     coolant: { label: 'Coolant', title: 'Coolant temperature', draw: THERMO('coolant'),
         text: 'From the car\'s engine signals. The coolant warms first; the oil follows minutes later, so wait for the oil before a run.',
         note: 'Normal 85 to 110 °C; the car runs it hotter when you drive gently.' },
     gearbox: { label: 'Gearbox', title: 'Gearbox oil temperature', draw: THERMO('gearbox'),
         text: 'From the car\'s gearbox signal. An automatic shifts faster when its oil is warm; launch control may wait for it.',
-        note: 'Ready from 50 °C, normal 70 to 110 °C. Some cars never send it: then it shows --.' },
+        note: 'Ready from ' + M.ZONES.gearbox.cold + ' °C, normal up to 110 °C. Some cars never send it: then it shows --.' },
     logSessions: {
         label: 'Sessions', title: 'Every evening at the strip', draw: A.logArt,
         text: 'Runs less than two hours apart are one session. Each session shows its date, how many runs, its best time and the air.\n\n' +
@@ -226,6 +252,10 @@ const INFO = {
 
 /** The How to use topics: [{ title, text, note, draw }]. */
 const TOPICS = [
+    { title: 'Warm-up', needs: 'warmup', draw: A.warmLimitArt, note: 'Drive off gently; do not idle to warm it.',
+        text: 'After a cold start Warm-up shows the revs that are safe now, what holds them (the engine oil or the gearbox ' +
+            'oil), how warm each part is and about how many minutes are left.\n\n' +
+            'Stay under the limit until both oils are warm. The same limit shows in every Paget96 Garage app.' },
     { title: 'Start a run', draw: A.runArt, note: 'Only on closed roads or a strip. Never in traffic.',
         text: 'Stop the car on a closed road or strip. Datalog shows READY when the car has stood still for a second.\n\n' +
             'Go full throttle. The time starts the moment the car moves, so your reaction is shown on its own and not counted.\n\n' +

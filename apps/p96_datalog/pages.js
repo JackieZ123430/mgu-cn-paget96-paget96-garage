@@ -28,15 +28,22 @@ const E = need('./garage_engine', '../../lib/engine');
 
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
-const TABS = ['Now', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Log'];
+// Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Log'];
+/** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
+function hasWarmup(m) {
+    const p = m.car ? m.car() : null;
+    return !(p && p.engine === false) && ['oil', 'gearbox', 'coolant'].some((k) => m.has(k));
+}
 /**
  * The tabs this car gets (owner rule, 2026-11-26 18:21: show only what the car supports): Dyno needs torque,
  * Correction an air value, Tyres the tyre sensors, Boost the manifold and outside pressure, Temps a temperature,
- * Bottleneck the engine unit's torque or boost (what it judges under load).
+ * Bottleneck the engine unit's torque or boost (what it judges under load), Warm-up an engine temperature.
  * Now, Runs and Log need only the speed. The demo shows all of them.
  */
 function tabsFor(m) {
     const need = {
+        'Warm-up': () => hasWarmup(m),
         Dyno: () => m.has('torque'), Correction: () => m.has('intake') || m.has('outside') || m.has('charge') || m.has('kPa'),
         Tyres: () => m.has('tyres'), Boost: () => m.has('boost'),
         Temps: () => ['oil', 'coolant', 'gearbox', 'intake', 'charge', 'egt'].some((k) => m.has(k)),
@@ -980,6 +987,69 @@ function pageTemps(cv, m) {
         seq: m.seq10, slots: 120, every: 5000, minSpan: U.tempSpan });
 }
 
+/* ---------- Warm-up (T43, D34: every number from lib/warmup.js through m.warmup()) ---------- */
+
+const WARM_NAME = { oil: 'Engine oil', coolant: 'Coolant', gearbox: 'Gearbox oil' };
+const HOLDS = { oil: 'the engine oil', gearbox: 'the gearbox oil', coolant: 'the coolant (no oil value)' };
+/** The minutes words: 0 warm, a number "in about N min", null not warming yet. */
+const etaWords = (e) => (e === 0 ? 'warm' : isNum(e) ? 'warm in about ' + e + ' min' : 'not warming yet');
+function pageWarmup(cv, m, t) {
+    const U = units(m), st = m.warmup(), W = M.W, eta = st.eta || {}, parts = st.parts;
+    const hh = UI.hh(), RP = 48, rr = Math.min(150, Math.round(hh * 0.3)), cx = L + RP + rr - 22, cy = T + Math.round(hh / 2), x0 = L + 2 * (RP + rr);
+    /* the ring: the safe limit now, the red part up to the redline not allowed yet */
+    const sv = UI.glide('dlwu|red', st.rpm, null, 16), a = (v) => -135 + 270 * Math.max(0, Math.min(1, v / st.max));
+    UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: st.max, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
+        color: st.cold ? 'warm' : 'ok', scale: { step: 1000, decimals: 0 }, target: st.redline, info: INFO.warmLimit });
+    if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
+    const why = st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
+    if (why) UI.fitText(cv, why, cx, cy + 76, 18, st.cold ? C.amber : C.green, { font: 'bold', align: 'center', literal: true }, 2 * rr - 30);
+    cv.text('redline ' + rpmText(st.redline) + ' rpm', cx, Math.min(cy + rr + 46, T + hh - 6), 15, C.dim, { align: 'center', literal: true });
+    /* one card for each part this car reports */
+    const gap = 18, ks = ['oil', 'coolant', 'gearbox'].filter((k) => parts[k]), th = Math.floor((hh - 14) * 0.56), bh = hh - 14 - th;
+    const cw = ks.length ? Math.floor((R - x0 - (ks.length - 1) * gap) / ks.length) : 0;
+    ks.forEach((k, i) => {
+        const p = parts[k], x = x0 + i * (cw + gap), y = T, col = p.warm ? C.green : C.amber, e = eta[k];
+        UI.card(cv, x, y, cw, th, WARM_NAME[k], { info: INFO.warmPart });
+        const val = U.temp(UI.glide('dlwu|' + k, p.c)), vs = String(Math.round(val));
+        cv.text(vs, x + 22, y + 94, 52, C.text, { font: 'num', literal: true });
+        cv.text(U.tempU, x + 30 + cv.textWidth(vs, 52, { font: 'num' }), y + 94, 18, C.dim, { literal: true });
+        rtext(cv, Math.round(p.f * 100) + ' % warm', x + cw - 22, y + 90, 18, col, 'bold');
+        UI.bar(cv, x + 22, y + 112, cw - 44, 10, p.f, p.warm ? 'ok' : 'warm', 'dlwu' + k);
+        ltext(cv, Math.round(U.temp(W.FROM[k])) + ' ' + U.tempU, x + 22, y + 142, 13, C.dim);
+        rtext(cv, 'warm at ' + Math.round(U.temp(W.WARM[k])) + ' ' + U.tempU, x + cw - 22, y + 142, 13, C.dim);
+        const role = st.by === k ? 'holds the rev limit now' : k === 'coolant' ? 'warms first; the revs follow the oils' : p.warm ? 'warm' : 'the revs follow it too';
+        ltext(cv, role, x + 22, y + 170, 15, st.by === k ? C.amber : C.soft, 'label', cw - 44);
+        ltext(cv, etaWords(e), x + 22, y + th - 18, 19, e === 0 ? C.green : isNum(e) ? C.amber : C.dim, 'bold', cw - 44);
+    });
+    /* full revs: when both oils are warm */
+    const by = T + th + 14, fw = Math.floor((R - x0 - gap) * 0.55), aw = R - x0 - gap - fw;
+    UI.card(cv, x0, by, fw, bh, 'Full revs', { info: INFO.warmEta });
+    // the parts that free the revs: the oils, or the coolant on a car that reports neither oil
+    const gates = ['oil', 'gearbox'].filter((k) => parts[k]), gk = gates.length ? gates : ['coolant'].filter((k) => parts[k]);
+    const cold = gk.filter((k) => !parts[k].warm), left = cold.map((k) => eta[k]);
+    let big, bc;
+    if (!st.cold) { big = 'allowed now'; bc = C.green; }
+    else if (!cold.length || left.some((e) => !isNum(e))) { big = 'not known yet'; bc = C.dim; }
+    else { big = 'in about ' + Math.max.apply(null, left) + ' min'; bc = C.amber; }
+    ltext(cv, big, x0 + 22, by + 82, 34, bc, 'bold', fw - 44);
+    const sub = !st.cold ? 'Warm: the redline, ' + rpmText(st.redline) + ' rpm.'
+        : rpmText(st.redline) + ' rpm once ' + gk.map((k) => 'the ' + WARM_NAME[k].toLowerCase() + ' is at ' + Math.round(U.temp(W.WARM[k])) + ' ' + U.tempU).join(' and ') + '.';
+    UI.wrap(cv, sub, 16, fw - 44).slice(0, 2).forEach((ln, i) => ltext(cv, ln, x0 + 22, by + 114 + i * 22, 16, C.soft));
+    if (st.cold) ltext(cv, 'A guess from the last two minutes of warming.', x0 + 22, by + bh - 14, 14, C.dim, 'label', fw - 44);
+    /* the safe advice, as many as fit */
+    const ax = x0 + fw + gap;
+    UI.card(cv, ax, by, aw, bh, 'While it warms', { info: INFO.warmAdvice });
+    let ly = by + 70;
+    W.ADVICE.some((s) => {
+        const lines = UI.wrap(cv, s, 15, aw - 70);
+        if (ly + (lines.length - 1) * 20 > by + bh - 12) return true;
+        cv.circle(ax + 30, ly - 5, 3, C.soft);
+        lines.forEach((ln, i) => ltext(cv, ln, ax + 44, ly + i * 20, 15, C.soft));
+        ly += lines.length * 20 + 10;
+        return false;
+    });
+}
+
 /* ---------- Log ---------- */
 
 function pageLog(cv, m) {
@@ -1112,14 +1182,14 @@ function pageCompare(cv, m) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, Log: pageLog, Compare: pageCompare };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, Log: pageLog, Compare: pageCompare };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {
     const ui = m.ui;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
-        const topics = TOPICS.filter((tp) => !tp.needs || m.has(tp.needs)).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
+        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
         if (ui.topic >= topics.length) ui.topic = 0;
         UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });

@@ -412,12 +412,46 @@ test('only what the car reports: tabs, and remembered per car', () => {
     assert.deepStrictEqual(P.tabsFor(m), ['Now', 'Runs', 'Log'], 'a car with only speed and rpm');
     m.live.oil = 90; m.live.manifold = 1.2; m.live.ambient = 0.99; m.live.torque = 300;
     m.tick(1100);
-    assert.deepStrictEqual(P.tabsFor(m), ['Now', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Boost', 'Temps', 'Log']);
+    assert.deepStrictEqual(P.tabsFor(m), ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Boost', 'Temps', 'Log']);
     assert(!m.has('egt') && !m.has('tyres'), 'never reported, never shown');
     const again = new Model({ settings, dataDir: dir, demo: () => false });
     assert(again.has('torque') && again.has('boost'), 'remembered for this car');
     const demo = new Model({ settings, demo: () => true });
     assert.strictEqual(P.tabsFor(demo).length, P.TABS.length, 'the demo shows everything');
+});
+
+test('Warm-up: the shared model (lib/warmup.js), its page only for a car that reports a fluid', () => {
+    const { Model } = require(path.join(APP, 'model'));
+    const P = require(path.join(APP, 'pages'));
+    const { Recorder } = require(path.join(ROOT, 'kit', 'runtime', 'record'));
+    assert.strictEqual(M.ZONES.oil.cold, 90, 'Temps calls the oil ready where the warm-up model does');
+    assert.strictEqual(M.ZONES.coolant.cold, M.W.WARM.coolant);
+    assert.strictEqual(M.ZONES.gearbox.cold, M.W.WARM.gearbox);
+    const vals = { demo: 'on' }, m = new Model({ settings: { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } }, demo: () => true });
+    m.tick(1000);
+    assert.strictEqual(P.tabsFor(m)[1], 'Warm-up', 'second, under Now');
+    m.v.oil = 30; m.v.coolant = 30; m.v.gearbox = 20;
+    const cold = m.warmup();
+    assert(cold.cold && cold.rpm < cold.redline, 'cold: a limit under the redline (' + cold.rpm + ')');
+    assert(cold.rpm >= 3000, 'never below the cold floor');
+    m.v.oil = 100; m.v.coolant = 95; m.v.gearbox = 70;
+    const warm = m.warmup();
+    assert(warm.warm && warm.rpm === warm.redline, 'warm: the full revs');
+    m.ui.page = 'Warm-up';
+    const rec = new Recorder(1920, 720);
+    P.draw(rec, m, 1);
+    assert(rec.words().length > 0, 'the page draws');
+    // a car that reports only the coolant, cold: the page names the coolant, never an empty list
+    const only = new Model({ settings: { get: (k) => vals[k], set: () => {} }, demo: () => true });
+    only.tick(1000); only.v.oil = null; only.v.gearbox = null; only.v.coolant = 30; only.ui.page = 'Warm-up';
+    const r2 = new Recorder(1920, 720), drawn = [], text = r2.text;
+    r2.text = function (s) { drawn.push(String(s)); return text.apply(this, arguments); };
+    P.draw(r2, only, 1);
+    const said = drawn.join(' ');
+    assert(said.indexOf('once .') < 0 && said.indexOf('the coolant is at') >= 0, 'coolant only: the part named');
+    const ev = new Model({ settings: { get: (k) => (k === 'demoCar' ? 'ev' : vals[k]), set: () => {} }, demo: () => true });
+    ev.tick(1000);
+    if (ev.car() && ev.car().engine === false) assert(P.tabsFor(ev).indexOf('Warm-up') < 0, 'no warm-up for an EV');
 });
 
 test('Log: a tap on a run row opens the run, not the card\'s info', () => {

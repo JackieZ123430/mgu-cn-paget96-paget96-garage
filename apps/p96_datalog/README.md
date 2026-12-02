@@ -7,7 +7,8 @@ Your car's strip day in one app. Datalog times 201 m, 402 m and 1/2 mile runs fr
 on different days compare fairly. Next to that: a dyno sheet from a full throttle pull, Bottleneck (what holds the car
 back under hard load and what to upgrade first), the boost and the wastegate, the three air
 temperatures from the mirror to the throttle, the tyres from cold to hot, the fluids, a log of every run and two runs
-side by side.
+side by side. After a cold start, Warm-up shows how far you may rev while the oil warms, which fluid holds the
+limit, when full revs are allowed and what to do meanwhile.
 
 Datalog shows only what your car reports: a page, card, chart line or setting appears once your car has sent that
 value (remembered for this car). Demo data shows everything a car of the chosen Demo car has.
@@ -19,6 +20,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Page | Screenshot |
 |---|---|
 | Now: boost, the air, the run, oil and gearbox | ![](../../docs/media/p96_datalog/now.png) |
+| Warm-up: the safe rpm while the oils warm, how long until full revs, what to do meanwhile | ![](../../docs/media/p96_datalog/warm-up.png) |
 | Runs: the last run and every run today | ![](../../docs/media/p96_datalog/runs.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
