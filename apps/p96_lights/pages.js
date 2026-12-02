@@ -25,6 +25,7 @@ const PF = require('./profiles');
 const CVW = require('./carview');
 const { drawCarView, MAX_PITCH, MAX_ROLL } = require('./carview');
 const LIN = require('./lin');
+const SC = require('./scenes');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 const lit = { literal: true };
 const TITLE = 'LIGHTS';
@@ -46,6 +47,8 @@ const REGIONS = [
 ];
 // a name of each region's lights, so colourOf finds the region's own colour for the rendered cabin
 const REGION_NAME = { dash: 'Dash', frontDoors: 'front door line', rearDoors: 'rear door line', pockets: 'pocket', handles: 'handle', console: 'Console', seats: 'seat back', pillars: 'B-pillar', roof: 'Roof' };
+// where each region sits, 0 the dash to 1 the rear doors, for the effects that move through the cabin
+const REGION_Y = { dash: 0.05, console: 0.25, frontDoors: 0.32, handles: 0.38, pockets: 0.42, pillars: 0.5, roof: 0.55, seats: 0.62, rearDoors: 0.78 };
 function regionOf(light) { const n = (light && light.name) || ''; const r = REGIONS.filter((q) => q[2].test(n))[0]; return r ? r[0] : 'other'; }
 /** The regions this car has: [[key, label]], All first. lights: the body controller's list (none yet: All only). */
 function regionsOf(lights) {
@@ -137,15 +140,20 @@ function pageAmbient(cv, v, st, t, act) {
     UI.card(cv, L, T, lw, UI.hh(), 'Ambient light', { info: INFO.ambient });
     // the cabin seen through, every ambient light at its place in the colour it shows, turnable (owner, 2026-11-27
     // 00:40: rotate the car and see where which colour is): the car's own lights when it listed them, else BMW's set
-    const glow = s.kind === 'breathing' ? 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(t * 1.6)) : 1;
     const shown = v.ambient && v.ambient.lights && v.ambient.lights.length ? v.ambient.lights : LIN.sample();
     const rc = v.regionColours || {};
     const colourOf = (light) => {
         const own = rc[regionOf(light)];
         if (own) return { rgb: own.rgb, bright: own.bright };
         if (s.own) return null;
-        const rgb = s.kind === 'rainbow' || s.kind === 'wave' ? hsv((t * 40 + (light.y || 0) * 120) % 360) : up.rgb;
-        return { rgb: rgb, bright: Math.round(up.bright * glow) };
+        // the effect exactly as the car runs it (scenes.js lightAt, the same code that writes the lights), each region
+        // at its place front to back, so Wave rolls through the cabin and Breathe and Rainbow move as on the car
+        // (owner 2026-12-02 02:16 and 02:50: the preview showed no effect as it really is)
+        if (s.kind && s.kind !== 'solid') {
+            const y = light.y != null ? light.y : REGION_Y[regionOf(light)] != null ? REGION_Y[regionOf(light)] : 0.5;
+            return SC.lightAt(Object.assign({}, s, { upper: up, lower: s.lower || up }), { part: light.part || 'upper', name: light.name, y: y }, t * 1000);
+        }
+        return { rgb: up.rgb, bright: up.bright };
     };
     const view = v.view || { pitch: 0, roll: 0 };
     if (car3d().hasSet && car3d().hasSet('cabin')) {
