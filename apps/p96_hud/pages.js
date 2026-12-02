@@ -72,8 +72,13 @@ function pageHud(cv, f, st, act) {
     const s = st.settings, lw = UI.pw(760), hh = UI.hh();
     UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
     PV.draw(cv, L + 20, T + 56, lw - 40, hh - 106, Object.assign({}, f, { layout: s.hudOn === 'test' ? f.layout : s.hudLayout }), placeOf(s));
-    // sending to the glass is the next part (T42): until then On and Test say so rather than pretend
-    const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim] : ['Shown here only: sending to the HUD comes in the next version', C.amber];
+    // what the HUD says now (glass.js: cluster-render's target state)
+    const g = String(st.glass || 'off');
+    const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
+        : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
+        : /yield/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
+        : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
+        : ['HUD: ' + g, C.amber];
     cv.text(on[0], L + 20, T + hh - 20, 14, on[1], lit);
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Layout', { info: INFO.layout });

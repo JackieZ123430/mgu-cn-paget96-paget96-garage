@@ -33,3 +33,10 @@ P.LAYOUTS.forEach((l) => [0, 1].forEach((tab) => {
     assert.ok(rec.targets.length > 3, l[0] + ' tab ' + tab + ': has targets');
 }));
 console.log('ok   p96_hud pages');
+// the glass: the picture's place on the 800 x 480 scene, kept inside it; the test pattern draws the whole scene
+const G = require('../apps/p96_hud/glass');
+assert.deepStrictEqual(G.rectOf({ size: 100, x: 0, y: 0 }), { x: 120, y: 120, w: 560, h: 240 });
+const big = G.rectOf({ size: 140, x: 300, y: 300 });
+assert.ok(big.x + big.w <= 800 && big.y + big.h <= 480 && big.x >= 0 && big.y >= 0, 'the picture stays on the scene');
+assert.strictEqual(G.testPattern(G.rectOf({})).w, 800);
+console.log('ok   p96_hud glass');

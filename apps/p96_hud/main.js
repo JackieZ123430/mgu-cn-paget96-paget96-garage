@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * HUD: the app's wiring. The car's driving signals (kit car.js: revs, gear, temperatures) make the HUD frame, the
- * pages (pages.js) show it as the driver will see it. This version draws on the app's own screen only; sending the
- * picture to the HUD through cluster-render, giving way to calls, messages and the steering wheel's lists, and the
- * map are the next parts (T42). Reads only, writes nothing to the car.
+ * HUD: the app's wiring. The car's driving signals (kit car.js: revs, gear, temperatures) make the HUD frame; the
+ * pages (pages.js) show it as the driver will see it and glass.js puts it on the head-up display through
+ * cluster-render, which steps it aside for calls, messages and the steering wheel's lists. The next turn and the map
+ * are the next parts (T42). Reads only, writes nothing to the car.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -19,6 +19,7 @@ const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
 const D = require('./demo');
+const { Glass } = require('./glass');
 
 mgu.run({
     async start(ctx) {
@@ -63,6 +64,15 @@ mgu.run({
             };
         }
 
+        /* ---------- the glass: 15 times a second whether the app's screen shows or not ---------- */
+        const glass = new Glass(log);
+        setInterval(() => {
+            const t = now(), live = car.carPresent() && !usingDemo();
+            const mode = val('hudOn') === 'test' ? 'test' : val('hudOn') === 'on' && (live || usingDemo()) ? 'on' : 'off';
+            const f = Object.assign(frame(t), { layout: val('hudLayout') });
+            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY') }, f, t); } catch (e) { log.warn('hud: ' + e); }
+        }, 66);
+
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
         st.report = Report.forApp(ctx);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; };
@@ -90,7 +100,7 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim';
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.state;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
             P.draw(cv, frame(t), st, (t - t0) / 1000, act);
