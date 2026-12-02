@@ -149,7 +149,10 @@ test('hold: OPEN sent again every hold period while armed, stops on CAR', async 
     const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, holdMs: 15 });
     c.setUnits([{ addr: 0x12, el: true }]);
     await c.set('both', 'OPEN', true);
-    await new Promise((r) => setTimeout(r, 50));
+    // Wait for the repeats rather than a fixed 50 ms: Windows timers tick about every 15.6 ms,
+    // so a 15 ms hold may fire only twice in 50 ms. Two seconds is the give-up point.
+    const t0 = Date.now();
+    while (link.sent.length < 3 && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
     const n = link.sent.length;
     assert.ok(n >= 3, 'held ' + n);
     await c.set('both', 'OEM', true);

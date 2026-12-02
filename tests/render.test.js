@@ -12,6 +12,13 @@ const os = require('os');
 const path = require('path');
 const assert = require('assert');
 
+if (process.platform === 'win32') {
+    // Node on Windows takes a listen path as a named pipe, so a unix socket file in the temp folder
+    // fails with EACCES. The head unit is Linux; this test runs there and in Docker or CI.
+    console.log('skip render.test.js: unix sockets need Linux or macOS');
+    process.exit(0);
+}
+
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96rd-'));
 const OURS = path.join(dir, 'p96.sock'), STORE = path.join(dir, 'store.sock'), COMMUNITY = path.join(dir, 'community.sock');
 process.env.P96_RENDERD_SOCKET = OURS;
