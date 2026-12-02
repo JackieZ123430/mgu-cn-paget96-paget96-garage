@@ -294,7 +294,7 @@ function home(cv, S, V, A, t) {
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
     const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
-    UI.fitText(cv, why + (vw && vw.simulated ? ', simulated' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
+    UI.fitText(cv, why + (vw && vw.simulated ? ', demo' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
     UI.infoTarget(cv, X0, TOP, 520, wy + ws + 12 - TOP, info('flapCard'));
     // the reason line opens the rules
     // the car, from behind and a little to the side, right of the words: the same rendered G20 as in every app

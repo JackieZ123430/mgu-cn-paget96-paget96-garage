@@ -40,3 +40,14 @@ const big = G.rectOf({ size: 140, x: 300, y: 300 });
 assert.ok(big.x + big.w <= 800 && big.y + big.h <= 480 && big.x >= 0 && big.y >= 0, 'the picture stays on the scene');
 assert.strictEqual(G.testPattern(G.rectOf({})).w, 800);
 console.log('ok   p96_hud glass');
+// only what changed goes to the HUD: two frames a few hundred rpm apart differ in small boxes
+{
+    const D2 = require('../apps/p96_hud/demo');
+    const a = new Canvas(H.IW, H.IH), b = new Canvas(H.IW, H.IH);
+    H.draw(a, Object.assign(D2.frameAt(1000), { layout: 'drive' })); H.draw(b, Object.assign(D2.frameAt(1033), { layout: 'drive' }));
+    const rs = G.changedBoxes(a.d, b.d, H.IW, H.IH), px = rs.reduce((n, r) => n + r.w * r.h, 0);
+    assert.ok(px < H.IW * H.IH / 2, 'a small change sends a small part (' + px + ' of ' + H.IW * H.IH + ')');
+    assert.strictEqual(G.packRects(b.d, H.IW, rs).length, px * 4);
+    assert.strictEqual(G.changedBoxes(a.d, a.d, H.IW, H.IH).length, 0);
+    console.log('ok   p96_hud changed boxes: ' + px + ' px of ' + H.IW * H.IH);
+}
