@@ -23,6 +23,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sponsors/Paget96"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
   <a href="https://paypal.me/Paget96"><img alt="Donate with PayPal" src="https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white"></a>
   <a href="https://www.buymeacoffee.com/Paget96"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -73,7 +74,7 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 [paget96projects.com](https://paget96projects.com) ·
 [GitHub](https://github.com/Paget96)
 
-**Free, and staying free.** If the apps are worth something to you, you can [support the work](#support-the-work): PayPal or Buy me a coffee, or scan the QR code in any app's Settings, About.
+**Free, and staying free.** If the apps are worth something to you, you can [support the work](#support-the-work): GitHub Sponsors, PayPal or Buy me a coffee, or scan the QR code in any app's Settings, About.
 
 ## Contents
 
@@ -744,6 +745,7 @@ Every app here is free and open source, built and tested on a real car in the ev
 
 | | |
 |---|---|
+| GitHub Sponsors, monthly or once | [github.com/sponsors/Paget96](https://github.com/sponsors/Paget96) |
 | PayPal | [paypal.me/Paget96](https://paypal.me/Paget96) |
 | Buy me a coffee | [buymeacoffee.com/Paget96](https://www.buymeacoffee.com/Paget96) |
 | Both, on one page | [paget96projects.com/donate](https://paget96projects.com/donate) |
