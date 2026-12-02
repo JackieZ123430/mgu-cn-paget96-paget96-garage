@@ -246,14 +246,19 @@ function exhaustSmoke(cv, car, shown, rpm, t) {
         if (!ex || !hl || !hr) return;
         pf = { x: ex.x + (hl.x - ex.x) * 0.62, y: ex.y + 6 }; po = { x: ex.x + (hr.x - ex.x) * 0.62, y: ex.y + 6 };
     }
+    // no engine running (no revs, or under 300: the signal reads ~160 with the engine off), no gas, no smoke
+    // (owner 2026-12-02 02:36); the pipes and the flap's ring stay
+    const running = typeof rpm === 'number' && rpm >= 300;
     const r = Math.max(0, Math.min(1, ((rpm || 900) - 700) / 5000));
     // the flap's pipe carries gas when the flap is open (by hand, or by a rule, or the car's own above 3 000 rpm);
     // the other pipe always. A flap that moves fades its smoke in or out over about a second, as a real one swings
     const open = shown === 'OPEN' || (shown !== 'CLOSED' && (rpm || 0) > 3000);
     const dt = SMOKE.t == null ? 0 : Math.max(0, Math.min(0.2, t - SMOKE.t));
     SMOKE.t = t;
-    SMOKE.flap += ((open ? 1 : 0) - SMOKE.flap) * Math.min(1, dt * 2.2);
-    SMOKE.other += (1 - SMOKE.other) * Math.min(1, dt * 2.2);
+    SMOKE.flap += ((open && running ? 1 : 0) - SMOKE.flap) * Math.min(1, dt * 2.2);
+    SMOKE.other += ((running ? 1 : 0) - SMOKE.other) * Math.min(1, dt * 2.2);
+    if (SMOKE.flap < 0.02 && !running) SMOKE.flap = 0;
+    if (SMOKE.other < 0.02 && !running) SMOKE.other = 0;
     const speed = 0.3 + r * 0.8, amt = 0.55 + r * 0.45, n = 14;
     const puffs = (tp, level, dir, seed) => {
         if (level < 0.02) return;
@@ -271,7 +276,7 @@ function exhaustSmoke(cv, car, shown, rpm, t) {
     puffs(po, SMOKE.other, po.x >= pf.x ? 1 : -1, 0);
     puffs(pf, SMOKE.flap, pf.x > po.x ? 1 : -1, 0.37);
     // the flap's pipe ringed in its state's colour (open green, shut amber); the other pipe is a plain pipe
-    const col = SMOKE.flap > 0.5 ? C.green : C.amber, hx = (c) => { const v = parseInt(String(c).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const col = open ? C.green : C.amber, hx = (c) => { const v = parseInt(String(c).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
     const cc = hx(col);
     [[9, 0.18], [5.5, 0.35]].forEach((q) => cv.circle(pf.x, pf.y, q[0], cc.concat([Math.round(255 * q[1])])));
 }

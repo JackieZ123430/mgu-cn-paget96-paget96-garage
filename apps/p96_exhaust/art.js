@@ -137,8 +137,11 @@ function exhaustPath(cv, x0, x1, cy, o) {
     // the gas and the turbo run on phases that add speed x time each frame (owner, 2026-11-26 20:17: "trokira"):
     // time x speed jumped whenever a new rpm came in. A new speed eases in over 300 ms.
     const key = o.key || 'p96ex|' + Math.round(x0) + '|' + Math.round(cy), now = t * 1000;
-    const gas = UI.phase(key + '|gas', byRpm ? UI.flowRate(o.rpm) : 0.25 * Math.max(0.2, flow), now);
-    const spin = UI.phase(key + '|spin', byRpm ? UI.turboRate(o.rpm, o.boost) : 2.5 * Math.max(0.3, flow), now);
+    // the engine off (or no revs from the car): no gas moves and the turbo stands (owner 2026-12-02 02:36); the
+    // explanations (no rpm given) keep their fixed flow
+    const off = byRpm && !(typeof o.rpm === 'number' && o.rpm >= 300);
+    const gas = UI.phase(key + '|gas', off ? 0 : byRpm ? UI.flowRate(o.rpm) : 0.25 * Math.max(0.2, flow), now);
+    const spin = UI.phase(key + '|spin', off ? 0 : byRpm ? UI.turboRate(o.rpm, o.boost) : 2.5 * Math.max(0.3, flow), now);
     const px0 = parts[0].x - 30 * sc, px1 = x1 - 30 * sc, S = (v) => v * sc;
     const two = pipeRows(p, o.setup) === 2, k = two ? 0.58 : 1, rows = two ? [cy - S(30), cy + S(30)] : [cy];
     const nFlaps = !p || !p.fuel ? ((o.setup || {}).flaps === '2' ? 2 : 1) : Math.max(1, p.flaps || 1);
