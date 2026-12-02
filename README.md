@@ -1,4 +1,4 @@
-<h1 align="center">Paget96 Garage: BMW iDrive 7 (MGU) apps</h1>
+<h1 align="center">Paget96 Garage: BMW iDrive 7 and 8 apps</h1>
 
 <p align="center">
   <img src="docs/brand/banner.png" alt="Paget96 Garage">
@@ -6,13 +6,13 @@
 
 <p align="center">
   <b>Custom BMW iDrive apps: live engine data, a full car health check, the exhaust flap under your control, a calm clock and the car's lights.</b><br>
-  One modern look after BMW's own newest system (Operating System X), drawn by the GPU at 60 fps, installed and updated from the MGU Store.
+  One modern look after BMW's own newest system (Operating System X), drawn by the GPU at up to 60 fps (only while something moves), installed and updated from the MGU Store.
 </p>
 
 <p align="center">
-  <img alt="BMW iDrive 7 MGU" src="https://img.shields.io/badge/BMW-iDrive%207%20MGU-e4002b?style=for-the-badge">
+  <img alt="BMW iDrive 7 and 8" src="https://img.shields.io/badge/BMW-iDrive%207%20and%208-e4002b?style=for-the-badge">
   <img alt="Tested on a car" src="https://img.shields.io/badge/tested%20on-a%20real%20car-2ea44f?style=for-the-badge">
-  <img alt="60 fps" src="https://img.shields.io/badge/frame%20rate-60%20fps-ff7a1a?style=for-the-badge">
+  <img alt="up to 60 fps" src="https://img.shields.io/badge/frame%20rate-up%20to%2060%20fps-ff7a1a?style=for-the-badge">
   <img alt="5 apps" src="https://img.shields.io/badge/apps-5-1c6dd0?style=for-the-badge">
 </p>
 <p align="center">
@@ -23,9 +23,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/garage-live.gif" alt="Datalog, Exhaust, Health and Standby running live in the iDrive 7 screen" width="100%">
+  <img src="docs/media/garage-live.gif" alt="Datalog, Lights, Exhaust, Health and Standby running live in the iDrive screen" width="100%">
 </p>
-<p align="center"><sub>Live in the iDrive 7 screen (1920 x 720): Datalog, Exhaust, Health and Standby, demo values marked DEMO.</sub></p>
+<p align="center"><sub>Live in the iDrive 7 and 8 screen (1920 x 720): Datalog (with its Cockpit editor), Lights, Exhaust, Health and Standby, demo values marked DEMO.</sub></p>
 
 <p align="center">
   <img src="docs/media/p96_lights/lights.gif" alt="Lights: the turning cabin, the Flow show and a smooth show on a 3D G20" width="100%">
@@ -41,9 +41,9 @@
 | A calm **clock** with outside temperature, battery and range for waiting and night drives | Standby |
 | **Ambient light** by region, and **light shows** over the outside lamps, ready made or your own | Lights |
 
-> **Status, November 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
-> (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. Lights is new: it works at once,
-> and has not been tried on a car yet. Still a preview: report what you see with
+> **Status, December 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
+> (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. They are offered for iDrive 8
+> too, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Still a preview: report what you see with
 > **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
 > resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
 

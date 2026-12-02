@@ -165,4 +165,10 @@ UI.closeInfo(); run(400);
 m.ui.view = 'help'; m.ui.topic = 0;
 const nHelp = frames('help', 12, 10000, (ms) => { m.ui.topic = Math.min(7, Math.floor(ms / 1250)); });
 m.ui.view = 'main';
+// for the README's live GIF: Now, the Cockpit with its sets, the tile editor, Boost
+const livePlan = [[0, go('now')], [2500, go('cockpit')], [5000, () => { m.ui.cedit = 0; }], [8000, () => { m.ui.cedit = null; }], [8500, go('boost')]];
+next = 0;
+const plan2 = livePlan;
+const nLive = frames('live', 12, 11000, (ms) => { while (next < plan2.length && plan2[next][0] <= ms) { plan2[next][1](); next++; } });
+console.log('live %d', nLive);
 console.log('%s: %d screenshots; frames in %s (demo %d, popup-boost %d, help %d)', media, pages.length + 10, framesDir, nDemo, nPop, nHelp);
