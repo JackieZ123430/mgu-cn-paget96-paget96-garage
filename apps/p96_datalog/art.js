@@ -12,7 +12,9 @@ function lib() {
 }
 const UI = lib();
 const C = UI.C;
-const GREY = '#9fb0c8', DIMLINE = '#6e7480', TRACK = '#2a3f63';
+// the art's own colours, read when drawn: the blues turn with the page when it follows the ambient light
+// (lib/ui.js tint), the theme's ones (C) follow a theme change
+const K = { get GREY() { return UI.tint('#9fb0c8'); }, DIMLINE: '#6e7480', get TRACK() { return UI.tint('#2a3f63'); } };
 const lbl = (cv, s, x, y, c, size, bold) => cv.text(s, x, y, size || 14, c || C.dim, { align: 'center', literal: true, font: bold ? 'bold' : 'label' });
 const ease = (f) => f * f * (3 - 2 * f);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,7 +30,7 @@ function cylDots(cv, cx, cy, w, h) {
     const pitch = Math.min(18, (w - 16) / per), r = Math.max(3, Math.min(7, pitch * 0.38));
     for (let b = 0; b < rows; b++) for (let k = 0; k < Math.min(per, n - b * per); k++) {
         const yy = rows === 2 ? cy - h * 0.22 + b * h * 0.44 : cy - h * 0.16;
-        cv.arc(cx - (per - 1) * pitch / 2 + k * pitch, yy, r * 0.7, r, 0, 360, DIMLINE);
+        cv.arc(cx - (per - 1) * pitch / 2 + k * pitch, yy, r * 0.7, r, 0, 360, K.DIMLINE);
     }
 }
 
@@ -42,30 +44,30 @@ function airPath(focus) {
     return function (cv, x, y, w, h, t) {
         const cy = y + h / 2 + 10, x0 = x + 80, x1 = x + w - 60;
         const at = (f) => x0 + (x1 - x0) * f;
-        cv.line(x0, cy, at(0.9), cy, 26, TRACK);
+        cv.line(x0, cy, at(0.9), cy, 26, K.TRACK);
         // filter
-        cv.strokeRoundRect(at(0.1) - 25, cy - 35, 50, 70, 10, 3, GREY);
-        for (let k = 0; k < 4; k++) cv.line(at(0.1) - 17 + k * 11, cy - 28, at(0.1) - 17 + k * 11, cy + 28, 2, DIMLINE);
+        cv.strokeRoundRect(at(0.1) - 25, cy - 35, 50, 70, 10, 3, K.GREY);
+        for (let k = 0; k < 4; k++) cv.line(at(0.1) - 17 + k * 11, cy - 28, at(0.1) - 17 + k * 11, cy + 28, 2, K.DIMLINE);
         // turbo, spinning (two turbos: one above the other, each fed by its own bank or exhaust half)
         const tys = twinTurbo() ? [cy - 26, cy + 26] : [cy], tr = twinTurbo() ? 24 : 36;
         tys.forEach((ty, i) => {
-            if (twinTurbo()) cv.line(at(0.33) - 30, ty, at(0.33) + 30, ty, 14, TRACK);
+            if (twinTurbo()) cv.line(at(0.33) - 30, ty, at(0.33) + 30, ty, 14, K.TRACK);
             cv.circle(at(0.33), ty, tr + 2, '#16181c');
-            cv.arc(at(0.33), ty, tr, tr + 3, 0, 360, GREY);
+            cv.arc(at(0.33), ty, tr, tr + 3, 0, 360, K.GREY);
             for (let k = 0; k < 5; k++) {
                 const a = t * 12 + k * 1.2566 + i * 0.6;
-                cv.line(at(0.33), ty, at(0.33) + (tr - 10) * Math.cos(a), ty + (tr - 10) * Math.sin(a), 3, GREY);
+                cv.line(at(0.33), ty, at(0.33) + (tr - 10) * Math.cos(a), ty + (tr - 10) * Math.sin(a), 3, K.GREY);
             }
         });
         // intercooler
-        cv.strokeRoundRect(at(0.56) - 35, cy - 45, 70, 90, 10, 3, GREY);
-        for (let k = 0; k < 6; k++) cv.line(at(0.56) - 29, cy - 36 + k * 14, at(0.56) + 29, cy - 36 + k * 14, 2, '#5a8cc8');
+        cv.strokeRoundRect(at(0.56) - 35, cy - 45, 70, 90, 10, 3, K.GREY);
+        for (let k = 0; k < 6; k++) cv.line(at(0.56) - 29, cy - 36 + k * 14, at(0.56) + 29, cy - 36 + k * 14, 2, UI.tint('#5a8cc8'));
         // throttle, opening and closing a little
         const th = 0.5 + 0.5 * Math.sin(t * 1.3);
-        cv.line(at(0.75) - 14 * th, cy - 18, at(0.75) + 14 * th, cy + 18, 4, GREY);
-        cv.circle(at(0.75), cy, 6, GREY);
+        cv.line(at(0.75) - 14 * th, cy - 18, at(0.75) + 14 * th, cy + 18, 4, K.GREY);
+        cv.circle(at(0.75), cy, 6, K.GREY);
         // engine
-        cv.strokeRoundRect(at(0.93) - 40, cy - 45, 80, 90, 14, 3, GREY);
+        cv.strokeRoundRect(at(0.93) - 40, cy - 45, 80, 90, 14, 3, K.GREY);
         cylDots(cv, at(0.93), cy, 80, 90);
         // the air: cool before the turbo, hot after it, cooler after the intercooler
         for (let i = 0; i < 16; i++) {
@@ -88,7 +90,7 @@ function airPath(focus) {
             lbl(cv, s[4], s[1], s[2] - 20, s[3], 14, on);
         });
         // the mirror: a little housing at the top left, the outside air around it
-        cv.strokeRoundRect(x0 - 60, y + 30, 40, 30, 10, 2.5, GREY);
+        cv.strokeRoundRect(x0 - 60, y + 30, 40, 30, 10, 2.5, K.GREY);
         [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].forEach((p) => lbl(cv, p[1], at(p[0]), cy + 72, C.dim, 13));
         lbl(cv, 'air in', x0 - 30, cy + 5, C.blue, 13);
     };
@@ -98,7 +100,7 @@ function airPath(focus) {
 
 function miniGauge(cv, cx, cy, r, v, min, max, col, name, scale) {
     const a0 = -135, span = 270, ang = (val) => a0 + span * clamp((val - min) / (max - min), 0, 1);
-    cv.arc(cx, cy, r - 7, r + 7, a0, a0 + span, TRACK, { round: true });
+    cv.arc(cx, cy, r - 7, r + 7, a0, a0 + span, K.TRACK, { round: true });
     cv.arc(cx, cy, r - 7, r + 7, a0, ang(v), col, { round: true });
     scale.forEach((s) => {
         const a = ang(s) * Math.PI / 180, px = cx + Math.sin(a) * (r + 24), py = cy - Math.cos(a) * (r + 24);
@@ -132,10 +134,10 @@ function boostArt(cv, x, y, w, h, t) {
         cv.circle(px, ty, 4.5, C.orange);
     }
     cv.circle(tc, ty, 32, '#1a1c22');
-    cv.arc(tc, ty, 30, 33, 0, 360, GREY);
+    cv.arc(tc, ty, 30, 33, 0, 360, K.GREY);
     for (let k = 0; k < 5; k++) {
         const a = spin + k * 1.2566;
-        cv.line(tc, ty, tc + 22 * Math.cos(a), ty + 22 * Math.sin(a), 3, GREY);
+        cv.line(tc, ty, tc + 22 * Math.cos(a), ty + 22 * Math.sin(a), 3, K.GREY);
     }
     lbl(cv, 'outside air', (tx0 + tc - 32) / 2, ty + 40, C.blue, 14);
     lbl(cv, 'turbo', tc, ty + 52, C.dim, 14);
@@ -198,12 +200,12 @@ function wastegateArt(cv, x, y, w, h, t) {
     // the path: engine, pipe, turbine, pipe out; the bypass over the turbine with the flap at its foot
     const py = y + 132, ex = x + 120, out = x + w - 26, tx = x + w * 0.56, tr = 42;
     const bx0 = tx - 104, bx1 = tx + 104, by = y + 54;
-    cv.strokeRoundRect(x + 24, py - 52, 96, 104, 16, 3, GREY);
+    cv.strokeRoundRect(x + 24, py - 52, 96, 104, 16, 3, K.GREY);
     cylDots(cv, x + 72, py + 4, 96, 104);
     if (twinTurbo()) lbl(cv, 'two turbos: each has its own wastegate, both work like this', x + w / 2, y + 14, C.dim, 13);
     lbl(cv, 'engine', x + 72, py + 30, C.dim, 13);
-    cv.line(ex, py, out, py, 26, TRACK);
-    cv.line(bx0, py, bx0, by, 22, TRACK); cv.line(bx0, by, bx1, by, 22, TRACK); cv.line(bx1, by, bx1, py, 22, TRACK);
+    cv.line(ex, py, out, py, 26, K.TRACK);
+    cv.line(bx0, py, bx0, by, 22, K.TRACK); cv.line(bx0, by, bx1, by, 22, K.TRACK); cv.line(bx1, by, bx1, py, 22, K.TRACK);
     // the gas: hot until it gives its energy to the turbine; through the flap it stays hot
     const A = [[ex, py], [out, py]], B = [[ex, py], [bx0, py], [bx0, by], [bx1, by], [bx1, py], [out, py]];
     const pk = 'dl|wgArt|' + Math.round(x) + '|' + Math.round(y);
@@ -217,9 +219,9 @@ function wastegateArt(cv, x, y, w, h, t) {
     }
     // the turbine, faster with more gas through it
     cv.circle(tx, py, tr, '#1a1c22');
-    cv.arc(tx, py, tr - 2, tr + 1, 0, 360, GREY);
+    cv.arc(tx, py, tr - 2, tr + 1, 0, 360, K.GREY);
     const spin = turn;
-    for (let k = 0; k < 6; k++) { const a = spin + k * 1.0472; cv.line(tx, py, tx + 30 * Math.cos(a), py + 30 * Math.sin(a), 3, GREY); }
+    for (let k = 0; k < 6; k++) { const a = spin + k * 1.0472; cv.line(tx, py, tx + 30 * Math.cos(a), py + 30 * Math.sin(a), 3, K.GREY); }
     lbl(cv, 'turbine', tx, py + tr + 20, C.dim, 13);
     // the flap: hinged at the left of the bypass foot, flat when shut, standing up when open
     const fy = py - 15, fx = bx0 - 12, a = (wg / 100) * 75 * Math.PI / 180;
@@ -236,7 +238,7 @@ function wastegateArt(cv, x, y, w, h, t) {
     cv.line(gx + Math.sin(ta) * 36, gy - Math.cos(ta) * 36, gx + Math.sin(ta) * 60, gy - Math.cos(ta) * 60, 3, C.amber);
     const bx = x + w * 0.52, bw = w * 0.42, bry = gy - 6;
     lbl(cv, 'wastegate ' + Math.round(wg) + ' % open', bx + bw / 2, bry - 22, C.green, 16, true);
-    cv.roundRect(bx, bry, bw, 14, 7, TRACK);
+    cv.roundRect(bx, bry, bw, 14, 7, K.TRACK);
     if (wg > 1) cv.roundRect(bx, bry, Math.max(14, bw * wg / 100), 14, 7, C.green);
     cv.text('closed', bx, bry + 34, 12, C.dim, { literal: true });
     cv.text('open', bx + bw, bry + 34, 12, C.dim, { align: 'right', literal: true });
@@ -248,16 +250,16 @@ function wastegateArt(cv, x, y, w, h, t) {
 function runArt(cv, x, y, w, h, t) {
     const p = (t % 5) / 5, ph = clamp((p - 0.22) / 0.7, 0, 1), pos = ph * ph;
     const tx0 = x + 42, tx1 = x + w - 46, ty = y + h - 86;
-    cv.line(tx0, ty, tx1, ty, 4, TRACK);
+    cv.line(tx0, ty, tx1, ty, 4, K.TRACK);
     ['0', '100 m', '201 m', '300 m', '402 m'].forEach((l, k) => {
         const lx = tx0 + (tx1 - tx0) * k / 4;
-        cv.line(lx, ty - 8, lx, ty + 8, 2, '#566883');
+        cv.line(lx, ty - 8, lx, ty + 8, 2, UI.tint('#566883'));
         cv.text(l, lx, ty + 30, 13, C.dim, { align: 'center', literal: true });
     });
     const cx = tx0 + (tx1 - tx0) * pos, by = ty - 36;
-    cv.roundRect(cx - 34, by + 4, 68, 26, 12, GREY);
-    cv.roundRect(cx - 18, by - 12, 34, 20, 8, '#7d8fab');
-    [cx - 20, cx + 20].forEach((wx) => { cv.circle(wx, by + 31, 9, GREY); cv.circle(wx, by + 31, 7, '#1e2026'); });
+    cv.roundRect(cx - 34, by + 4, 68, 26, 12, K.GREY);
+    cv.roundRect(cx - 18, by - 12, 34, 20, 8, UI.tint('#7d8fab'));
+    [cx - 20, cx + 20].forEach((wx) => { cv.circle(wx, by + 31, 9, K.GREY); cv.circle(wx, by + 31, 7, '#1e2026'); });
     if (ph > 0 && ph < 1) for (let k = 0; k < 3; k++) cv.line(cx - 44 - k * 14, by + 12 + k * 6, cx - 56 - k * 14, by + 12 + k * 6, 3, C.orange);
     const armed = p < 0.16, throttle = p >= 0.16 && ph === 0;
     const state = armed ? 'READY' : throttle ? 'THROTTLE' : ph < 1 ? 'RUNNING' : 'DONE';
@@ -272,7 +274,7 @@ function splitsArt(cv, x, y, w, h, t) {
     const px = x + 70, py = y + 40, pw = w - 110, ph = h - 110, T = 13, V = 180;
     for (let i = 0; i <= 3; i++) {
         const gy = py + ph * i / 3;
-        cv.fillRect(px, gy, pw, 1, i === 3 ? '#33496d' : '#262a32');
+        cv.fillRect(px, gy, pw, 1, i === 3 ? UI.tint('#33496d') : '#262a32');
         cv.text(String(V - i * 60), px - 10, gy + 5, 12, C.dim, { align: 'right', literal: true });
     }
     cv.text('km/h', px - 10, py - 14, 12, C.dim, { align: 'right', literal: true });
@@ -298,7 +300,7 @@ function correctionArt(cv, x, y, w, h, t) {
     const boxes = [['standard air', '25 °C  99 kPa', 1.0, C.dim], ['your air now', '21 °C  97.9 kPa', 0.95, C.blue]];
     boxes.forEach((b, i) => {
         const bx = x + 20 + i * (bw + 20);
-        cv.strokeRoundRect(bx, by, bw, bh, 16, 2, '#33496d');
+        cv.strokeRoundRect(bx, by, bw, bh, 16, 2, UI.tint('#33496d'));
         lbl(cv, b[0], bx + bw / 2, by - 14, b[3], 15, true);
         lbl(cv, b[1], bx + bw / 2, by + bh + 24, C.dim, 14);
         const n = Math.round(40 * b[2]);
@@ -306,7 +308,7 @@ function correctionArt(cv, x, y, w, h, t) {
             const r1 = Math.sin(k * 12.9898) * 43758.5453, r2 = Math.sin(k * 78.233) * 12345.6789;
             const fx = r1 - Math.floor(r1), fy = r2 - Math.floor(r2);
             const dx = Math.sin(t * 1.5 + k) * 6, dy = Math.cos(t * 1.2 + k * 2) * 6;
-            cv.circle(bx + 18 + fx * (bw - 36) + dx, by + 18 + fy * (bh - 36) + dy, 5, i ? C.blue : '#7d8fab');
+            cv.circle(bx + 18 + fx * (bw - 36) + dx, by + 18 + fy * (bh - 36) + dy, 5, i ? C.blue : UI.tint('#7d8fab'));
         }
     });
     const f = 0.5 + 0.5 * Math.sin(t * 1.2);
@@ -321,10 +323,10 @@ function pressureArt(cv, x, y, w, h, t) {
     const hill = (f) => base - Math.max(0, Math.sin(f * Math.PI)) * (h - 150);
     const pts = [];
     for (let i = 0; i <= 40; i++) pts.push([x + 30 + (w - 60) * i / 40, hill(i / 40)]);
-    UI.curve(cv, pts, 4, '#566883');
+    UI.curve(cv, pts, 4, UI.tint('#566883'));
     const f = (t % 8) / 8, cf = f < 0.5 ? f * 2 : 2 - f * 2, carX = x + 30 + (w - 60) * cf * 0.5, carY = hill(cf * 0.5);
-    cv.roundRect(carX - 22, carY - 22, 44, 16, 7, GREY);
-    cv.circle(carX - 12, carY - 6, 6, GREY); cv.circle(carX + 12, carY - 6, 6, GREY);
+    cv.roundRect(carX - 22, carY - 22, 44, 16, 7, K.GREY);
+    cv.circle(carX - 12, carY - 6, 6, K.GREY); cv.circle(carX + 12, carY - 6, 6, K.GREY);
     const height = Math.round(Math.sin(cf * 0.5 * Math.PI) * 1800), hPa = 1013 * Math.pow(1 - height / 44330, 5.255);
     cv.text(Math.round(hPa) + ' hPa', x + w - 40, y + 50, 40, C.blue, { align: 'right', font: 'num', literal: true });
     cv.text('at ' + height + ' m', x + w - 40, y + 78, 15, C.dim, { align: 'right', literal: true });
@@ -391,7 +393,7 @@ function logArt(cv, x, y, w, h, t) {
 
 function dynoArt(cv, x, y, w, h, t) {
     const px = x + 60, py = y + 50, pw = w - 120, ph = h - 120, k = Math.min(1, (t % 6) / 4.5);
-    cv.fillRect(px, py + ph, pw, 1, '#33496d');
+    cv.fillRect(px, py + ph, pw, 1, UI.tint('#33496d'));
     for (let r = 2; r <= 6; r++) cv.text(String(r), px + pw * (r - 2) / 4.5, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
     cv.text('x 1 000 rpm', px + pw / 2, py + ph + 44, 13, C.dim, { align: 'center', literal: true });
     const tq = (r) => (r < 3000 ? 488 - 68 * Math.pow((3000 - r) / 1000, 2) : 488 - 0.025 * (r - 3000) - 0.0000115 * (r - 3000) * (r - 3000));
@@ -411,7 +413,7 @@ function dynoArt(cv, x, y, w, h, t) {
 
 function compareArt(cv, x, y, w, h, t) {
     const px = x + 50, py = y + 50, pw = w - 100, ph = h - 140;
-    cv.fillRect(px, py + ph, pw, 1, '#33496d');
+    cv.fillRect(px, py + ph, pw, 1, UI.tint('#33496d'));
     const k = Math.min(1, (t % 6) / 4.5);
     const curve = (tau, end, col, name, row) => {
         const pts = [];
@@ -435,23 +437,23 @@ function heatSoakArt(cv, x, y, w, h, t) {
     const ix = x + w * 0.28, iy = y + 60, iw = 150, ih = 110;
     const col = [Math.round(90 + 165 * soak), Math.round(140 - 40 * soak), Math.round(200 - 150 * soak)];
     cv.roundRect(ix - iw / 2, iy, iw, ih, 12, [col[0], col[1], col[2], 60]);
-    cv.strokeRoundRect(ix - iw / 2, iy, iw, ih, 12, 3, GREY);
+    cv.strokeRoundRect(ix - iw / 2, iy, iw, ih, 12, 3, K.GREY);
     for (let i = 0; i < 7; i++) cv.line(ix - iw / 2 + 8, iy + 10 + i * 15, ix + iw / 2 - 8, iy + 10 + i * 15, 2, [col[0], col[1], col[2], 255]);
     cv.text('intercooler', ix, iy + ih + 24, 15, C.dim, { align: 'center', literal: true });
     cv.text(soak < 0.4 ? 'cool: takes the turbo heat out' : soak < 0.8 ? 'warming: takes less out' : 'soaked: hot air goes in', ix, iy + ih + 46, 15, soak < 0.4 ? C.green : C.amber, { font: 'bold', align: 'center', literal: true });
     // air in (from the turbo, hot) and out (to the engine)
-    cv.line(ix - iw / 2 - 70, iy + ih / 2, ix - iw / 2, iy + ih / 2, 14, TRACK);
-    cv.line(ix + iw / 2, iy + ih / 2, ix + iw / 2 + 70, iy + ih / 2, 14, TRACK);
+    cv.line(ix - iw / 2 - 70, iy + ih / 2, ix - iw / 2, iy + ih / 2, 14, K.TRACK);
+    cv.line(ix + iw / 2, iy + ih / 2, ix + iw / 2 + 70, iy + ih / 2, 14, K.TRACK);
     cv.text('from turbo', ix - iw / 2 - 70, iy + ih / 2 - 16, 13, C.dim, { literal: true });
     cv.text('to engine', ix + iw / 2 + 4, iy + ih / 2 - 16, 13, C.dim, { literal: true });
     // three runs in a row: intake flat, charge air climbing
     const bx = x + w * 0.58, bw = w * 0.36, by = y + 190, bh = 150, runs = [[20, 27], [20, 36], [21, 44]];
-    cv.line(bx, by, bx + bw, by, 1, DIMLINE);
+    cv.line(bx, by, bx + bw, by, 1, K.DIMLINE);
     runs.forEach((r, i) => {
         const cx = bx + (i + 0.5) * bw / 3, on = k * 3 >= i;
         const hi = (v) => v / 50 * bh;
-        cv.roundRect(cx - 26, by - hi(r[0]), 22, hi(r[0]), 4, on ? C.green : TRACK);
-        cv.roundRect(cx + 4, by - hi(r[1]), 22, hi(r[1]), 4, on ? (r[1] - r[0] >= 15 ? C.amber : C.blue) : TRACK);
+        cv.roundRect(cx - 26, by - hi(r[0]), 22, hi(r[0]), 4, on ? C.green : K.TRACK);
+        cv.roundRect(cx + 4, by - hi(r[1]), 22, hi(r[1]), 4, on ? (r[1] - r[0] >= 15 ? C.amber : C.blue) : K.TRACK);
         if (on) cv.text(r[1] + ' °C', cx + 15, by - hi(r[1]) - 8, 14, C.text, { align: 'center', literal: true });
         cv.text('run ' + (i + 1), cx, by + 22, 14, C.dim, { align: 'center', literal: true });
     });

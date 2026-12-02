@@ -11,7 +11,9 @@ function need(local, repo) {
 }
 const UI = need('./garage_ui', '../../lib/ui');
 const C = UI.C;
-const GRID = '#22365a', DIM = C.dim, LINE = '#33496d', GREY = '#9fb0c8';
+// the art's own colours, read when drawn: the blues turn with the page when it follows the ambient light
+// (lib/ui.js tint), the theme's ones (C) follow a theme change
+const K = { get GRID() { return UI.tint('#22365a'); }, get DIM() { return C.dim; }, get LINE() { return UI.tint('#33496d'); }, get GREY() { return UI.tint('#9fb0c8'); } };
 const ease = (p) => p * p * (3 - 2 * p);
 const loop = (t, s) => (t % s) / s;
 
@@ -19,8 +21,8 @@ const loop = (t, s) => (t % s) / s;
 function axes(cv, x, y, w, h, lo, hi, step, unit) {
     for (let v = lo; v <= hi + 1e-6; v += step) {
         const yy = y + h - (v - lo) / (hi - lo) * h;
-        cv.fillRect(x, Math.round(yy), w, 1, GRID);
-        cv.text(v.toFixed(step < 1 ? 1 : 0) + (v + step > hi + 1e-6 && unit ? ' ' + unit : ''), x - 10, yy + 5, 13, DIM, { align: 'right', literal: true });
+        cv.fillRect(x, Math.round(yy), w, 1, K.GRID);
+        cv.text(v.toFixed(step < 1 ? 1 : 0) + (v + step > hi + 1e-6 && unit ? ' ' + unit : ''), x - 10, yy + 5, 13, K.DIM, { align: 'right', literal: true });
     }
 }
 
@@ -40,8 +42,8 @@ function rest(cv, x, y, w, h, t) {
     const last = pts[pts.length - 1] || [px, py];
     cv.circle(last[0], last[1], 7, C.green);
     cv.text(V(p).toFixed(2) + ' V', x + w / 2, y + 42, 30, C.text, { font: 'bold', align: 'center', literal: true });
-    ['stop', '1 h', '2 h', '4 h', '6 h'].forEach((s, i) => cv.text(s, px + pw * [0, 0.17, 0.33, 0.67, 1][i], py + ph + 24, 13, DIM, { align: 'center', literal: true }));
-    cv.text('engine off: the voltage settles, then it is the resting voltage', x + w / 2, y + h - 22, 14, DIM, { align: 'center', literal: true });
+    ['stop', '1 h', '2 h', '4 h', '6 h'].forEach((s, i) => cv.text(s, px + pw * [0, 0.17, 0.33, 0.67, 1][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
+    cv.text('engine off: the voltage settles, then it is the resting voltage', x + w / 2, y + h - 22, 14, K.DIM, { align: 'center', literal: true });
 }
 
 /** The start dip: the starter pulls the voltage down for a moment, then the alternator lifts it above 14 V. */
@@ -60,7 +62,7 @@ function start(cv, x, y, w, h, t) {
         cv.circle(dx, dy, 7, C.orange);
         cv.text('lowest 10.4 V', dx + 14, dy + 22, 15, C.orange, { font: 'bold', literal: true });
     }
-    ['resting', 'cranking', 'charging'].forEach((s, i) => cv.text(s, px + pw * [0.12, 0.3, 0.75][i], py + ph + 24, 13, DIM, { align: 'center', literal: true }));
+    ['resting', 'cranking', 'charging'].forEach((s, i) => cv.text(s, px + pw * [0.12, 0.3, 0.75][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
 }
 
 /** The score ring filling to its value, with the six checks lighting up under it. */
@@ -70,34 +72,34 @@ function score(cv, x, y, w, h, t) {
     cv.arc(cx, cy, r - 7, r + 7, -135, 135, C.track, { round: true });
     if (p > 0.01) cv.arc(cx, cy, r - 7, r + 7, -135, -135 + 270 * v / 100, C.green, { round: true });
     cv.text(String(v), cx, cy + 22, 64, C.text, { font: 'num', align: 'center', literal: true });
-    cv.text('of 100', cx, cy + 50, 16, DIM, { align: 'center', literal: true });
-    const checks = [['Faults', C.amber], ['12 V', C.green], ['Oil', C.green], ['Service', C.green], ['Tyres', C.amber], ['Check Control', '#33496d']];
+    cv.text('of 100', cx, cy + 50, 16, K.DIM, { align: 'center', literal: true });
+    const checks = [['Faults', C.amber], ['12 V', C.green], ['Oil', C.green], ['Service', C.green], ['Tyres', C.amber], ['Check Control', UI.tint('#33496d')]];
     checks.forEach((c, i) => {
         const on = p > (i + 1) / 7, cx2 = x + 50 + (i % 3) * (w - 80) / 3, cy2 = y + h - 76 + Math.floor(i / 3) * 36;
-        cv.circle(cx2, cy2, 8, on ? c[1] : '#2a3f63');
-        cv.text(c[0], cx2 + 18, cy2 + 6, 15, on ? C.text : DIM, { literal: true });
+        cv.circle(cx2, cy2, 8, on ? c[1] : UI.tint('#2a3f63'));
+        cv.text(c[0], cx2 + 18, cy2 + 6, 15, on ? C.text : K.DIM, { literal: true });
     });
 }
 
 /** A scan: the head unit asks every unit at once, the answers come back, two units hold a fault. */
 function faults(cv, x, y, w, h, t) {
     const hx = x + 90, hy = y + h / 2;
-    cv.roundRect(hx - 50, hy - 34, 100, 68, 14, '#2a3f63');
+    cv.roundRect(hx - 50, hy - 34, 100, 68, 14, UI.tint('#2a3f63'));
     cv.text('Health', hx, hy + 6, 16, C.text, { font: 'bold', align: 'center', literal: true });
     const units = [['DME', 1], ['BDC', 1], ['EGS', 0], ['DSC', 0], ['ACSM', 0], ['FLE', 0]];
     const p = loop(t, 4);
     units.forEach((u, i) => {
         const ux = x + w - 110, uy = y + 50 + i * (h - 100) / 5;
         const back = p > 0.45 + i * 0.05;
-        cv.line(hx + 50, hy, ux - 54, uy, 2, LINE);
+        cv.line(hx + 50, hy, ux - 54, uy, 2, K.LINE);
         // the question going out, then the answer coming back
         const q = Math.min(1, p / 0.4), a = Math.max(0, Math.min(1, (p - 0.45 - i * 0.05) / 0.3));
         if (q < 1) cv.circle(hx + 50 + (ux - 54 - hx - 50) * q, hy + (uy - hy) * q, 5, C.blue);
         if (a > 0 && a < 1) cv.circle(ux - 54 - (ux - 54 - hx - 50) * a, uy - (uy - hy) * a, 5, u[1] ? C.amber : C.green);
         cv.roundRect(ux - 54, uy - 20, 108, 40, 20, back ? (u[1] ? '#4a3a1e' : '#1e3a2a') : '#24272e');
-        cv.text(u[0], ux, uy + 6, 15, back ? (u[1] ? C.amber : C.green) : DIM, { font: 'bold', align: 'center', literal: true });
+        cv.text(u[0], ux, uy + 6, 15, back ? (u[1] ? C.amber : C.green) : K.DIM, { font: 'bold', align: 'center', literal: true });
     });
-    cv.text(p > 0.8 ? '2 units hold a fault' : 'asking every unit', hx, hy + 70, 15, p > 0.8 ? C.amber : DIM, { align: 'center', literal: true });
+    cv.text(p > 0.8 ? '2 units hold a fault' : 'asking every unit', hx, hy + 70, 15, p > 0.8 ? C.amber : K.DIM, { align: 'center', literal: true });
 }
 
 /** A car from above with four tyres; the rear left one slowly loses air. */
@@ -127,9 +129,9 @@ function warm(cv, x, y, w, h, t) {
     }
     if (cool.length > 1) UI.curve(cv, cool, 4, C.blue);
     if (oil.length > 1) UI.curve(cv, oil, 4, C.green);
-    ['0', '2', '4', '6', '8', '10 min'].forEach((s, i) => cv.text(s, px + pw * i / 5, py + ph + 22, 13, DIM, { align: 'center', literal: true }));
-    cv.roundRect(px, y + h - 30, 20, 6, 3, C.green); cv.text('oil', px + 28, y + h - 22, 14, DIM, { literal: true });
-    cv.roundRect(px + 120, y + h - 30, 20, 6, 3, C.blue); cv.text('coolant', px + 148, y + h - 22, 14, DIM, { literal: true });
+    ['0', '2', '4', '6', '8', '10 min'].forEach((s, i) => cv.text(s, px + pw * i / 5, py + ph + 22, 13, K.DIM, { align: 'center', literal: true }));
+    cv.roundRect(px, y + h - 30, 20, 6, 3, C.green); cv.text('oil', px + 28, y + h - 22, 14, K.DIM, { literal: true });
+    cv.roundRect(px + 120, y + h - 30, 20, 6, 3, C.blue); cv.text('coolant', px + 148, y + h - 22, 14, K.DIM, { literal: true });
 }
 
 /** A service item counting down by distance, then reset after the work: the bar fills again. */
@@ -141,7 +143,7 @@ function cbs(cv, x, y, w, h, t) {
     cv.text(UI_thousands(km) + ' km left', bx + bw, by - 26, 18, f < 0.2 ? C.amber : C.text, { align: 'right', literal: true });
     UI.bar(cv, bx, by, bw, 14, f, f < 0.2 ? 'warm' : 'ok');
     const said = p < 0.6 ? 'the car counts down as you drive' : p < 0.7 ? 'service done, engine off' : 'reset: the car starts again';
-    cv.text(said, x + w / 2, by + 60, 16, p >= 0.6 && p < 0.7 ? C.amber : DIM, { align: 'center', literal: true });
+    cv.text(said, x + w / 2, by + 60, 16, p >= 0.6 && p < 0.7 ? C.amber : K.DIM, { align: 'center', literal: true });
 }
 function UI_thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 
@@ -157,7 +159,7 @@ function qr(cv, x, y, w, h, t) {
     if (p < 0.62) cv.line(qx - 4, ly, qx + s + 4, ly, 3, C.red);
     const px = x + w - 210, py = y + 30;
     cv.roundRect(px, py, 160, h - 60, 24, '#24272e');
-    cv.strokeRoundRect(px, py, 160, h - 60, 24, 2, LINE);
+    cv.strokeRoundRect(px, py, 160, h - 60, 24, 2, K.LINE);
     const lines = ['Health 86 of 100', 'Faults: 2 stored', '12 V: 12.62 V', 'Oil: OK', 'Tyres: RL low'];
     lines.forEach((l, i) => { if (p > 0.62 + i * 0.06) cv.text(l, px + 16, py + 50 + i * 30, 14, i ? C.text : C.green, { literal: true }); });
 }
@@ -165,7 +167,7 @@ function qr(cv, x, y, w, h, t) {
 /** The engine oil in the sump with the sensor reading its level. */
 function oil(cv, x, y, w, h, t) {
     const sx = x + w / 2 - 150, sy = y + 70, sw = 300, sh = 200;
-    cv.strokeRoundRect(sx, sy, sw, sh, 30, 3, LINE);
+    cv.strokeRoundRect(sx, sy, sw, sh, 30, 3, K.LINE);
     const lvl = 0.55 + 0.03 * Math.sin(t * 2), top = sy + sh - sh * lvl;
     const pts = [];
     for (let i = 0; i <= 20; i++) pts.push([sx + 6 + i * (sw - 12) / 20, top + 4 * Math.sin(t * 3 + i * 0.6)]);
@@ -173,10 +175,10 @@ function oil(cv, x, y, w, h, t) {
     UI.curve(cv, pts, 3, C.green);
     [['max', 0.85], ['min', 0.3]].forEach((m) => {
         const my = sy + sh - sh * m[1];
-        cv.line(sx + sw + 10, my, sx + sw + 40, my, 3, m[0] === 'min' ? C.amber : GREY);
-        cv.text(m[0], sx + sw + 48, my + 5, 14, DIM, { literal: true });
+        cv.line(sx + sw + 10, my, sx + sw + 40, my, 3, m[0] === 'min' ? C.amber : K.GREY);
+        cv.text(m[0], sx + sw + 48, my + 5, 14, K.DIM, { literal: true });
     });
-    cv.line(sx + 60, sy + sh, sx + 60, sy + sh - 70, 6, GREY);
+    cv.line(sx + 60, sy + sh, sx + 60, sy + sh - 70, 6, K.GREY);
     cv.circle(sx + 60, sy + sh - 74, 8, C.blue);
     cv.text('level sensor', sx + 76, sy + sh - 70, 14, C.blue, { literal: true });
     cv.text('0.55 l above minimum', x + w / 2, y + h - 22, 16, C.text, { align: 'center', literal: true });
@@ -185,9 +187,9 @@ function oil(cv, x, y, w, h, t) {
 /** The cluster with a Check Control message popping up. */
 function cc(cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2;
-    cv.strokeRoundRect(cx - 200, cy - 90, 400, 180, 40, 3, LINE);
-    cv.arc(cx - 110, cy, 56, 62, -135, 135, '#2a3f63', { round: true });
-    cv.arc(cx + 110, cy, 56, 62, -135, 135, '#2a3f63', { round: true });
+    cv.strokeRoundRect(cx - 200, cy - 90, 400, 180, 40, 3, K.LINE);
+    cv.arc(cx - 110, cy, 56, 62, -135, 135, UI.tint('#2a3f63'), { round: true });
+    cv.arc(cx + 110, cy, 56, 62, -135, 135, UI.tint('#2a3f63'), { round: true });
     const p = loop(t, 4), on = p > 0.3;
     if (on) {
         const a = Math.min(1, (p - 0.3) / 0.15);
@@ -206,8 +208,8 @@ function ready(cv, x, y, w, h, t) {
     const p = loop(t, 7), drive = Math.min(1, p / 0.82), cleared = p > 0.86;
     // the road with the car on it
     const rx = x + 40, rw = w - 80, ry = y + 56;
-    UI.curve(cv, [[rx, ry], [rx + rw, ry]], 6, '#2a3f63');
-    ['cold start', 'town', 'steady', 'idle'].forEach((s, i) => cv.text(s, rx + rw * (0.06 + i * 0.29), ry + 30, 13, DIM, { align: 'center', literal: true }));
+    UI.curve(cv, [[rx, ry], [rx + rw, ry]], 6, UI.tint('#2a3f63'));
+    ['cold start', 'town', 'steady', 'idle'].forEach((s, i) => cv.text(s, rx + rw * (0.06 + i * 0.29), ry + 30, 13, K.DIM, { align: 'center', literal: true }));
     const cx = rx + rw * (cleared ? 0 : drive);
     cv.roundRect(cx - 18, ry - 13, 36, 20, 8, C.orange);
     cv.circle(cx - 9, ry + 8, 5, '#141414'); cv.circle(cx + 9, ry + 8, 5, '#141414');
@@ -221,7 +223,7 @@ function ready(cv, x, y, w, h, t) {
         cv.text(on ? 'READY' : 'NOT READY', mx + (w - 80) / 2 - 32, my + 27, 13, on ? C.green : C.amber, { font: 'bold', align: 'right', literal: true });
     });
     cv.text(cleared ? 'engine unit cleared: all back to not ready' : drive >= 0.8 ? 'all ready' : 'driving: each self-test runs when its conditions come',
-        x + w / 2, y + h - 22, 14, cleared ? C.amber : drive >= 0.8 ? C.green : DIM, { align: 'center', literal: true });
+        x + w / 2, y + h - 22, 14, cleared ? C.amber : drive >= 0.8 ? C.green : K.DIM, { align: 'center', literal: true });
 }
 
 const ART = { ready: ready, rest: rest, start: start, score: score, faults: faults, tyre: tyre, warm: warm, cbs: cbs, qr: qr, oil: oil, cc: cc };
@@ -248,27 +250,27 @@ function cylAnim(kind) {
         const slotW = Math.min(110, (w - 120) / Math.max(1, banks[0].cylinders.length));
         banks.forEach((b, bi) => {
             const by = rowsY[bi], x0 = x + w / 2 - slotW * b.cylinders.length / 2;
-            if (banks.length === 2) cv.text('BANK ' + b.bank, x0 - 16, by + 40, 13, DIM, { font: 'bold', align: 'right', literal: true });
+            if (banks.length === 2) cv.text('BANK ' + b.bank, x0 - 16, by + 40, 13, K.DIM, { font: 'bold', align: 'right', literal: true });
             b.cylinders.forEach((c, i) => {
                 const cx = x0 + slotW * (i + 0.5), k = order.indexOf(c);
                 const up = 0.5 + 0.5 * Math.cos(2 * Math.PI * (phase * 2 - k * 2 / n));
                 const cyh = banks.length === 2 ? 90 : 130, pw = slotW * 0.62;
-                cv.strokeRoundRect(cx - pw / 2 - 4, by, pw + 8, cyh, 10, 3, GREY);
+                cv.strokeRoundRect(cx - pw / 2 - 4, by, pw + 8, cyh, 10, 3, K.GREY);
                 const py = by + 14 + (1 - up) * (cyh - 50);
                 cv.roundRect(cx - pw / 2, py, pw, 22, 8, '#6e7480');
-                cv.line(cx, py + 22, cx, by + cyh + 14, 4, LINE);
+                cv.line(cx, py + 22, cx, by + cyh + 14, 4, K.LINE);
                 if (c === firing && c !== bad) cv.circle(cx, by + 12, 10, kind === 'ignition' && c === order[1] ? C.amber : C.orange);
                 if (c === firing && c === bad) cv.arc(cx, by + 12, 8, 11, 0, 360, C.amber);
-                cv.text(String(c), cx, by + cyh + 34, 15, c === bad ? C.amber : DIM, { align: 'center', literal: true });
+                cv.text(String(c), cx, by + cyh + 34, 15, c === bad ? C.amber : K.DIM, { align: 'center', literal: true });
             });
         });
         if (kind === 'rough') {
             const px = x + 80, pw = w - 160, py = y + h - 46, pts = [];
             for (let i = 0; i <= 60; i++) { const f = i / 60; pts.push([px + f * pw, py - Math.sin(f * Math.PI * 2 * n / 2 - t * 6) * (8 + (Math.floor(f * n) === 2 ? 10 : 0))]); }
             UI.curve(cv, pts, 3, C.green);
-            cv.text('crankshaft speed: an even wave is a smooth engine', x + w / 2, y + h - 10, 14, DIM, { align: 'center', literal: true });
+            cv.text('crankshaft speed: an even wave is a smooth engine', x + w / 2, y + h - 10, 14, K.DIM, { align: 'center', literal: true });
         } else cv.text(kind === 'misfire' ? 'cylinder ' + bad + ' misses a stroke now and then: the engine unit counts it' : kind === 'ignition' ? 'each cylinder\'s spark timing; one pulled back: knock control at work' : p.cylinders + ' cylinders, firing in turn',
-            x + w / 2, y + h - 14, 15, kind === 'misfire' ? C.amber : DIM, { align: 'center', literal: true });
+            x + w / 2, y + h - 14, 15, kind === 'misfire' ? C.amber : K.DIM, { align: 'center', literal: true });
     };
 }
 ART.misfire = cylAnim('misfire');
@@ -292,7 +294,7 @@ ART.driveCheck = function (cv, x, y, w, h, t) {
     UI.curve(cv, tgt, 2, [150, 158, 170, 200]);
     UI.curve(cv, act, 3, C.green);
     [0.22, 0.52, 0.8].forEach((c, k) => { const xx = px + c * pw; cv.circle(xx, top + ph * (1 - want(c) + 0.22), 9, [255, 70, 60, 120]); cv.text(String(k + 1), xx, top + ph * (1 - want(c) + 0.22) - 14, 14, C.red, { font: 'bold', align: 'center', literal: true }); });
-    cv.text('grey: what the engine unit asks.   green: what the car does.   red: out of step', x + w / 2, y + h - 54, 14, DIM, { align: 'center', literal: true });
+    cv.text('grey: what the engine unit asks.   green: what the car does.   red: out of step', x + w / 2, y + h - 54, 14, K.DIM, { align: 'center', literal: true });
     cv.text('the third time it comes back, it is a finding', x + w / 2, y + h - 28, 15, C.amber, { align: 'center', literal: true });
 };
 const BY_INFO = {

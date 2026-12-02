@@ -15,8 +15,9 @@ const M = require('./model');
 const C = UI.C;
 // the parts in the page's blues (owner 2026-12-02 00:06: near black boxes with grey frames did not go with the rest):
 // a deep blue body, a light blue frame and inner lines, the gas still coloured by its heat
-const DIM = C.dim, LINE = '#33496d', GREY = '#8ec2ef', PIPE = '#1d4a80', GRID = '#22365a';
-const BODY = '#0a2d58', INNER = '#1d4f86', DOT = '#7fb0de', DOT2 = '#a8cdf0';
+// the art's own colours, read when drawn: the blues turn with the page when it follows the ambient light
+// (lib/ui.js tint), the theme's ones (C) follow a theme change
+const K = { get DIM() { return C.dim; }, get LINE() { return UI.tint('#33496d'); }, get GREY() { return UI.tint('#8ec2ef'); }, get PIPE() { return UI.tint('#1d4a80'); }, get GRID() { return UI.tint('#22365a'); }, get BODY() { return UI.tint('#0a2d58'); }, get INNER() { return UI.tint('#1d4f86'); }, get DOT() { return UI.tint('#7fb0de'); }, get DOT2() { return UI.tint('#a8cdf0'); } };
 const ease = (p) => p * p * (3 - 2 * p);
 const loop = (t, s) => (t % s) / s;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -88,9 +89,9 @@ function tempAt(f, temps) {
 
 /** The flap seen from the side: a ring and its blade, open (flat, green), closed (across, amber) or the car's (dim). */
 function flapGlyph(cv, x, y, r, state, a) {
-    cv.arc(x, y, r - 3, r, 0, 360, GREY);
+    cv.arc(x, y, r - 3, r, 0, 360, K.GREY);
     const ang = a != null ? a : state === 'OPEN' ? 0 : state === 'CLOSED' ? 90 : 45;
-    const c = state === 'OPEN' ? C.green : state === 'CLOSED' ? C.amber : DIM;
+    const c = state === 'OPEN' ? C.green : state === 'CLOSED' ? C.amber : K.DIM;
     const dx = Math.cos(ang * Math.PI / 180) * (r - 4), dy = Math.sin(ang * Math.PI / 180) * (r - 4);
     cv.line(x - dx, y - dy, x + dx, y + dy, 5, c);
 }
@@ -101,8 +102,8 @@ function flapGlyph(cv, x, y, r, state, a) {
  */
 function engineBlock(cv, X, cy, S, p, rows, hot) {
     const two = rows.length === 2, hh = two ? S(52) : S(50);
-    cv.roundRect(X - S(60), cy - hh, S(120), hh * 2, S(16), BODY);
-    cv.strokeRoundRect(X - S(60), cy - hh, S(120), hh * 2, S(16), 3, GREY);
+    cv.roundRect(X - S(60), cy - hh, S(120), hh * 2, S(16), K.BODY);
+    cv.strokeRoundRect(X - S(60), cy - hh, S(120), hh * 2, S(16), 3, K.GREY);
     const n = p && p.cylinders ? p.cylinders : 0;
     if (!n) return;
     const banks = p.banks === 2 ? 2 : 1, per = Math.ceil(n / banks);
@@ -111,10 +112,10 @@ function engineBlock(cv, X, cy, S, p, rows, hot) {
         const pitch = Math.min(S(24), S(96) / Math.max(1, m)), r = Math.max(3, Math.min(S(8), pitch * 0.36));
         for (let k = 0; k < m; k++) {
             const xx = X - (m - 1) * pitch / 2 + k * pitch;
-            cv.arc(xx, yy, r * 0.7, r, 0, 360, hot ? DOT2 : DOT);
+            cv.arc(xx, yy, r * 0.7, r, 0, 360, hot ? K.DOT2 : K.DOT);
         }
     }
-    if (banks === 2) cv.line(X - S(44), cy, X + S(44), cy, 2, INNER);
+    if (banks === 2) cv.line(X - S(44), cy, X + S(44), cy, 2, K.INNER);
 }
 
 /**
@@ -142,11 +143,11 @@ function exhaustPath(cv, x0, x1, cy, o) {
     const two = pipeRows(p, o.setup) === 2, k = two ? 0.58 : 1, rows = two ? [cy - S(30), cy + S(30)] : [cy];
     const nFlaps = !p || !p.fuel ? ((o.setup || {}).flaps === '2' ? 2 : 1) : Math.max(1, p.flaps || 1);
     const rearP = parts.filter((q) => q.key === 'rear')[0], valved = !!(rearP && rearP.flaps), boxL = valved ? rearP.x - rearP.w / 2 : px1;
-    rows.forEach((ry) => cv.line(px0, ry, valved ? boxL : px1, ry, Math.max(8, S(22) * (two ? 0.7 : 1)), PIPE));
-    if (two) cv.line(parts[0].x, rows[0], parts[0].x, rows[1], Math.max(8, S(16)), PIPE);
+    rows.forEach((ry) => cv.line(px0, ry, valved ? boxL : px1, ry, Math.max(8, S(22) * (two ? 0.7 : 1)), K.PIPE));
+    if (two) cv.line(parts[0].x, rows[0], parts[0].x, rows[1], Math.max(8, S(16)), K.PIPE);
     parts.forEach((q, i) => {
         const X = q.x, tc = q.key === 'cat' ? (o.temps || {}).cat : q.key === 'opf' ? (o.temps || {}).opf : null;
-        const col = tc != null ? heat(tc) : GREY;
+        const col = tc != null ? heat(tc) : K.GREY;
         if (q.key === 'engine') engineBlock(cv, X, cy, S, p, rows, flow > 0.5);
         rows.forEach((ry, ri) => {
             const K = (v) => S(v) * k;
@@ -154,7 +155,7 @@ function exhaustPath(cv, x0, x1, cy, o) {
             if (q.key === 'turbo') {
                 if (two && p && p.turbos !== 2 && ri === 1) return;          // one turbo, two pipes after it: drawn once
                 const ty = two && p && p.turbos !== 2 ? cy : ry;
-                cv.circle(X, ty, K(34), BODY);
+                cv.circle(X, ty, K(34), K.BODY);
                 cv.arc(X, ty, K(31), K(35), 0, 360, col);
                 const a = spin * 6.2832 + ri * 0.7;
                 for (let j = 0; j < 5; j++) { const aa = a + j * 1.2566; cv.line(X, ty, X + K(24) * Math.cos(aa), ty + K(24) * Math.sin(aa), 3, col); }
@@ -163,57 +164,57 @@ function exhaustPath(cv, x0, x1, cy, o) {
                     // one pipe, two flaps: it splits after the rear silencer into two tail pipes, a flap in each
                     const r0 = Math.max(10, K(20)), dy = Math.max(r0 + 6, S(26));
                     [-1, 1].forEach((d, fi) => {
-                        cv.line(X - S(56), ry, X - S(24), ry + d * dy, Math.max(6, S(14)), PIPE);
-                        cv.line(X - S(24), ry + d * dy, px1, ry + d * dy, Math.max(6, S(14)), PIPE);
-                        cv.circle(X, ry + d * dy, r0, BODY);
+                        cv.line(X - S(56), ry, X - S(24), ry + d * dy, Math.max(6, S(14)), K.PIPE);
+                        cv.line(X - S(24), ry + d * dy, px1, ry + d * dy, Math.max(6, S(14)), K.PIPE);
+                        cv.circle(X, ry + d * dy, r0, K.BODY);
                         flapGlyph(cv, X, ry + d * dy, r0, fi === 1 && o.flap2 ? o.flap2 : o.flap, fi === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle);
                     });
                     return;
                 }
                 if (ri >= nFlaps) return;
-                cv.circle(X, ry, Math.max(10, K(20)), BODY);
+                cv.circle(X, ry, Math.max(10, K(20)), K.BODY);
                 flapGlyph(cv, X, ry, Math.max(10, K(20)), ri === 1 && o.flap2 ? o.flap2 : o.flap, ri === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle);
             } else if (q.key === 'rear' && q.flaps && q.before) {
                 // the flap before the silencer: the pipe in splits, a bypass with the flap goes round the box straight to
                 // its own tail pipe, the other branch through the chambers to theirs (a G80)
                 const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yb = ry + K(22), dir = two && ri === 1 ? 1 : -1;
                 const Lb = L - S(46), yBy = ry + dir * K(two ? 50 : 56), r0 = Math.max(8, K(14));
-                cv.line(Lb, ry, Lb + S(18), yBy, Math.max(5, K(12)), PIPE);
-                cv.line(Lb + S(18), yBy, px1, yBy, Math.max(5, K(12)), PIPE);
-                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), PIPE);
-                cv.roundRect(L, ry - K(40), w, K(80), K(18), BODY);
+                cv.line(Lb, ry, Lb + S(18), yBy, Math.max(5, K(12)), K.PIPE);
+                cv.line(Lb + S(18), yBy, px1, yBy, Math.max(5, K(12)), K.PIPE);
+                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), K.PIPE);
+                cv.roundRect(L, ry - K(40), w, K(80), K(18), K.BODY);
                 cv.strokeRoundRect(L, ry - K(40), w, K(80), K(18), small || two ? 3 : 4, col);
-                cv.line(X - w * 0.12, ry - K(36), X - w * 0.12, ry + K(14), 3, GREY);
-                cv.line(X + w * 0.2, ry - K(14), X + w * 0.2, ry + K(40), 3, GREY);
+                cv.line(X - w * 0.12, ry - K(36), X - w * 0.12, ry + K(14), 3, K.GREY);
+                cv.line(X + w * 0.2, ry - K(14), X + w * 0.2, ry + K(40), 3, K.GREY);
                 if (q.flaps !== 'removed') {
                     const fx = Lb + S(40);
-                    cv.circle(fx, yBy, r0, BODY);
+                    cv.circle(fx, yBy, r0, K.BODY);
                     flapGlyph(cv, fx, yBy, r0, ri === 1 && o.flap2 ? o.flap2 : o.flap, ri === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle);
                 }
             } else if (q.key === 'rear' && q.flaps) {
                 // the valved rear silencer cut open: perforated tube on top to the flap (or flaps), baffles below it,
                 // the chambers' own tail pipe at the bottom
                 const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yt = ry - K(18), yb = ry + K(22);
-                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), PIPE);
+                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), K.PIPE);
                 const outs = q.flaps === 2 && !two ? [yt - K(8), yt + K(8)] : [yt];
-                outs.forEach((oy) => cv.line(Rr, oy, px1, oy, Math.max(5, K(12)), PIPE));
-                cv.roundRect(L, ry - K(40), w, K(80), K(18), BODY);
+                outs.forEach((oy) => cv.line(Rr, oy, px1, oy, Math.max(5, K(12)), K.PIPE));
+                cv.roundRect(L, ry - K(40), w, K(80), K(18), K.BODY);
                 cv.strokeRoundRect(L, ry - K(40), w, K(80), K(18), small || two ? 3 : 4, col);
-                cv.line(L + S(10), yt, Rr - S(4), yt, Math.max(5, K(12)), INNER);
-                for (let j = 0; j < 7; j++) cv.circle(L + S(18) + j * (w - S(36)) / 6, yt + K(8), Math.max(1.5, S(2)), DOT);
-                cv.line(X - w * 0.12, ry - K(2), X - w * 0.12, ry + K(30), 3, GREY);
-                cv.line(X + w * 0.2, ry + K(6), X + w * 0.2, ry + K(40), 3, GREY);
+                cv.line(L + S(10), yt, Rr - S(4), yt, Math.max(5, K(12)), K.INNER);
+                for (let j = 0; j < 7; j++) cv.circle(L + S(18) + j * (w - S(36)) / 6, yt + K(8), Math.max(1.5, S(2)), K.DOT);
+                cv.line(X - w * 0.12, ry - K(2), X - w * 0.12, ry + K(30), 3, K.GREY);
+                cv.line(X + w * 0.2, ry + K(6), X + w * 0.2, ry + K(40), 3, K.GREY);
                 if (q.flaps !== 'removed') outs.forEach((oy, fi) => {
                     const fx = Rr + S(26), r0 = Math.max(8, K(14));
-                    cv.circle(fx, oy, r0, BODY);
+                    cv.circle(fx, oy, r0, K.BODY);
                     const st = fi === 1 && o.flap2 ? o.flap2 : ri === 1 && o.flap2 ? o.flap2 : o.flap, an = fi === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle;
                     flapGlyph(cv, fx, oy, r0, st, an);
                 });
             } else if (!q.pipeOnly) {
                 const w = q.w * (two ? 0.86 : 1);
-                cv.roundRect(X - w / 2, ry - K(34), w, K(68), K(18), BODY);
+                cv.roundRect(X - w / 2, ry - K(34), w, K(68), K(18), K.BODY);
                 cv.strokeRoundRect(X - w / 2, ry - K(34), w, K(68), K(18), small || two ? 3 : 4, q.key === 'scr' ? C.blue : col);
-                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - K(22), xx, ry + K(22), 2, q.key === 'scr' ? '#3c6c96' : tc != null ? heat(tc - 120) : '#4f7fb4'); }
+                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - K(22), xx, ry + K(22), 2, q.key === 'scr' ? UI.tint('#3c6c96') : tc != null ? heat(tc - 120) : UI.tint('#4f7fb4')); }
                 if (q.key === 'scr' && ri === 0) {
                     // the AdBlue dosing: a small blue drop just before it, dripping in time
                     const dx = X - w / 2 - S(18), dy = ry - K(34) - S(8), f = (t * 1.2) % 1;
@@ -223,7 +224,7 @@ function exhaustPath(cv, x0, x1, cy, o) {
             }
         });
         const top = rows[0], bot = rows[rows.length - 1], off = two ? S(34) * k : 0;
-        if (o.labels !== false) cv.text(q.name, X, bot + off + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, DIM, { align: 'center', literal: true });
+        if (o.labels !== false) cv.text(q.name, X, bot + off + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
         if (o.numbers !== false && tc != null) cv.text(Math.round(tc) + ' °C', X, top - off - (small ? (i % 2 ? 40 : 62) * Math.max(0.75, sc) : two ? 12 : 52), small ? 16 : 19, C.text, { font: 'bold', align: 'center', literal: true });
     });
     // the gas, in each pipe
@@ -280,8 +281,8 @@ function wave(cv, x, y, w, a, t, c) {
 function axes(cv, x, y, w, h, lo, hi, step, unit) {
     for (let v = lo; v <= hi + 1e-6; v += step) {
         const yy = y + h - (v - lo) / (hi - lo) * h;
-        cv.fillRect(x, Math.round(yy), w, 1, GRID);
-        cv.text(String(Math.round(v)) + (v + step > hi + 1e-6 && unit ? ' ' + unit : ''), x - 10, yy + 5, 13, DIM, { align: 'right', literal: true });
+        cv.fillRect(x, Math.round(yy), w, 1, K.GRID);
+        cv.text(String(Math.round(v)) + (v + step > hi + 1e-6 && unit ? ' ' + unit : ''), x - 10, yy + 5, 13, K.DIM, { align: 'right', literal: true });
     }
 }
 /** A curve drawn up to progress p (0..1) of f(0..1) -> value, in a box with lo..hi. */
@@ -303,23 +304,23 @@ const ART = {
         const f = (k) => (k < 0.5 ? 120 + 500 * (1 - Math.exp(-k * 6)) : k < 0.75 ? 620 + 180 * ease((k - 0.5) / 0.25) : 800 - 160 * ease((k - 0.75) / 0.25));
         const last = grow(cv, px, py, pw, ph, 0, 800, f, p, C.amber);
         if (last) { cv.circle(last[0], last[1], 7, heat(f(p))); cv.text(Math.round(f(p)) + ' °C', x + w / 2, y + 36, 28, C.text, { font: 'bold', align: 'center', literal: true }); }
-        ['start', 'cruise', 'full load', 'cruise'].forEach((s, i) => cv.text(s, px + pw * [0.02, 0.3, 0.62, 0.9][i], py + ph + 24, 13, DIM, { align: 'center', literal: true }));
+        ['start', 'cruise', 'full load', 'cruise'].forEach((s, i) => cv.text(s, px + pw * [0.02, 0.3, 0.62, 0.9][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
     },
     load(cv, x, y, w, h, t) {
         // the filter: soot dots filling it, at the mark they burn off (a regeneration), the ash stays
         const p = loop(t, 6), fill = p < 0.7 ? p / 0.7 : 1 - (p - 0.7) / 0.3 * 0.75;
         const bx = x + 70, by = y + 70, bw = w - 140, bh = h - 170;
-        cv.roundRect(bx, by, bw, bh, 26, BODY);
-        cv.strokeRoundRect(bx, by, bw, bh, 26, 4, GREY);
-        for (let k = 1; k < 9; k++) cv.line(bx + k * bw / 9, by + 12, bx + k * bw / 9, by + bh - 12, 2, INNER);
+        cv.roundRect(bx, by, bw, bh, 26, K.BODY);
+        cv.strokeRoundRect(bx, by, bw, bh, 26, 4, K.GREY);
+        for (let k = 1; k < 9; k++) cv.line(bx + k * bw / 9, by + 12, bx + k * bw / 9, by + bh - 12, 2, K.INNER);
         const nSoot = Math.round(60 * fill);
         for (let i = 0; i < nSoot; i++) cv.circle(bx + 18 + ((i * 37) % (bw - 36)), by + bh - 18 - Math.floor(i / 9) * 14 % (bh - 36), 5, '#5a5048');
-        for (let i = 0; i < 8; i++) cv.circle(bx + 20 + i * (bw - 40) / 7, by + bh - 10, 4, DOT2);
+        for (let i = 0; i < 8; i++) cv.circle(bx + 20 + i * (bw - 40) / 7, by + bh - 10, 4, K.DOT2);
         UI.bar(cv, bx, y + h - 72, bw, 12, fill * 0.85, p < 0.7 ? C.green : C.amber);
         const mx = bx + bw * 0.8;
         cv.line(mx, y + h - 82, mx, y + h - 50, 3, C.amber);
         cv.text(p < 0.7 ? 'soot builds up' : 'regeneration: the soot burns off', x + w / 2, y + 44, 18, p < 0.7 ? C.text : C.amber, { font: 'bold', align: 'center', literal: true });
-        cv.text('grey: ash, it stays', x + w / 2, y + h - 22, 14, DIM, { align: 'center', literal: true });
+        cv.text('grey: ash, it stays', x + w / 2, y + h - 22, 14, K.DIM, { align: 'center', literal: true });
     },
     flap(cv, x, y, w, h, t) {
         // the rear silencer cut open (owner, 2026-11-26 23:51: draw how it really works). The inlet pipe goes on through
@@ -329,18 +330,18 @@ const ART = {
         // goes straight through the tube and out, the shortest way, loud.
         const p = loop(t, 6), open = p < 0.5, a = open ? lerp(90, 0, ease(Math.min(1, p / 0.12))) : lerp(0, 90, ease(Math.min(1, (p - 0.5) / 0.12)));
         const cx = x + w / 2, cy = y + h / 2 - 20, S = Math.min(1, w / 640), X = (v) => cx + v * S, Y = (v) => cy + v * S;
-        cv.line(X(-300), Y(-34), X(-218), Y(-34), 18 * S, PIPE);
-        cv.line(X(218), Y(-34), X(292), Y(-34), 16 * S, PIPE);
-        cv.line(X(218), Y(48), X(292), Y(48), 16 * S, PIPE);
-        cv.roundRect(X(-220), Y(-80), 440 * S, 170 * S, 30 * S, BODY);
-        cv.strokeRoundRect(X(-220), Y(-80), 440 * S, 170 * S, 30 * S, 4, GREY);
+        cv.line(X(-300), Y(-34), X(-218), Y(-34), 18 * S, K.PIPE);
+        cv.line(X(218), Y(-34), X(292), Y(-34), 16 * S, K.PIPE);
+        cv.line(X(218), Y(48), X(292), Y(48), 16 * S, K.PIPE);
+        cv.roundRect(X(-220), Y(-80), 440 * S, 170 * S, 30 * S, K.BODY);
+        cv.strokeRoundRect(X(-220), Y(-80), 440 * S, 170 * S, 30 * S, 4, K.GREY);
         // the perforated tube, its holes, and the baffle walls of the chambers under it
-        cv.line(X(-218), Y(-34), X(218), Y(-34), 18 * S, INNER);
-        for (let i = -180; i <= 180; i += 24) cv.circle(X(i), Y(-24), 2.2 * S, DOT);
-        cv.line(X(-80), Y(-14), X(-80), Y(52), 4, GREY);
-        cv.line(X(60), Y(14), X(60), Y(86), 4, GREY);
+        cv.line(X(-218), Y(-34), X(218), Y(-34), 18 * S, K.INNER);
+        for (let i = -180; i <= 180; i += 24) cv.circle(X(i), Y(-24), 2.2 * S, K.DOT);
+        cv.line(X(-80), Y(-14), X(-80), Y(52), 4, K.GREY);
+        cv.line(X(60), Y(14), X(60), Y(86), 4, K.GREY);
         flapGlyph(cv, X(256), Y(-34), 22 * S, open ? 'OPEN' : 'CLOSED', a);
-        cv.text('flap', X(256), Y(-66), 14, DIM, { align: 'center', literal: true });
+        cv.text('flap', X(256), Y(-66), 14, K.DIM, { align: 'center', literal: true });
         // the gas: dots along the ways it takes now. Open, the flap's tube is the easy way and takes most of it, but the
         // chambers and the second tail pipe stay open too, so some still goes that way (owner 2026-12-01 21:57: not only
         // where the flap is). Closed, all of it winds through the chambers to the second tail pipe.
@@ -368,7 +369,7 @@ const ART = {
         cv.arc(cx, cy, r - 8, r + 8, -135, 135, C.track, { round: true });
         cv.arc(cx, cy, r - 8, r + 8, -135, -135 + 270 * p, C.orange, { round: true });
         cv.text(R2(7000 * p), cx, cy + 18, 54, C.text, { font: 'num', align: 'center', literal: true });
-        cv.text('rpm', cx, cy + 48, 16, DIM, { align: 'center', literal: true });
+        cv.text('rpm', cx, cy + 48, 16, K.DIM, { align: 'center', literal: true });
         cv.text('load ' + Math.round(30 + 60 * p) + ' %', cx, y + 40, 20, C.text, { font: 'bold', align: 'center', literal: true });
     },
     rules(cv, x, y, w, h, t) {
@@ -383,15 +384,15 @@ const ART = {
             cv.roundRect(x + 30, yy, w - 60, 58, 18, lit ? [70, 210, 130, 40] : [255, 255, 255, 10]);
             if (lit) cv.strokeRoundRect(x + 30, yy, w - 60, 58, 18, 1.5, [70, 210, 130, 120]);
             // the name, and under it what the rule does now (beside it, the two ran into each other on a narrow card)
-            cv.text((i + 1) + '  ' + r[0], x + 54, yy + 26, 19, h1 ? C.text : DIM, { font: 'bold', literal: true });
-            cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 54, yy + 49, 15, lit ? C.green : DIM, { literal: true });
+            cv.text((i + 1) + '  ' + r[0], x + 54, yy + 26, 19, h1 ? C.text : K.DIM, { font: 'bold', literal: true });
+            cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 54, yy + 49, 15, lit ? C.green : K.DIM, { literal: true });
             UI.pill(cv, x + w - 160, yy + 14, r[1], r[2], false);
         });
-        cv.text('the top rule that holds decides', x + w / 2, y + h - 20, 15, DIM, { align: 'center', literal: true });
+        cv.text('the top rule that holds decides', x + w / 2, y + h - 20, 15, K.DIM, { align: 'center', literal: true });
     },
     week(cv, x, y, w, h, t) {
         const p = ease(Math.min(1, loop(t, 5) * 1.6)), bx = x + 60, bw = (w - 120) * p, by = y + h / 2 - 30;
-        const parts = [[0.34, C.green, 'open'], [0.21, C.amber, 'closed'], [0.45, '#4f7fb4', 'the car']];
+        const parts = [[0.34, C.green, 'open'], [0.21, C.amber, 'closed'], [0.45, UI.tint('#4f7fb4'), 'the car']];
         let xx = bx;
         parts.forEach((q) => {
             const ww = bw * q[0];
@@ -401,11 +402,11 @@ const ART = {
         });
     },
     changes(cv, x, y, w, h, t) {
-        const items = [['18:12', 'CLOSE', C.amber, 'Quiet start'], ['18:30', 'OPEN', C.green, 'Sport mode'], ['18:41', 'CAR', DIM, 'no rule matched'], ['18:42', 'OPEN', C.green, 'Above 3 000 rpm']];
+        const items = [['18:12', 'CLOSE', C.amber, 'Quiet start'], ['18:30', 'OPEN', C.green, 'Sport mode'], ['18:41', 'CAR', K.DIM, 'no rule matched'], ['18:42', 'OPEN', C.green, 'Above 3 000 rpm']];
         const n = Math.min(items.length, Math.floor(loop(t, 6) * 6));
         items.slice(0, n).forEach((it, i) => {
             const yy = y + 60 + i * 74;
-            cv.text(it[0], x + 50, yy + 26, 18, DIM, { font: 'bold', literal: true });
+            cv.text(it[0], x + 50, yy + 26, 18, K.DIM, { font: 'bold', literal: true });
             UI.pill(cv, x + 130, yy + 6, it[1], it[2], false);
             cv.text(it[3], x + 250, yy + 26, 19, C.text, { literal: true });
         });
@@ -422,8 +423,8 @@ const ART = {
         grow(cv, px, py, pw, ph, 0, top, sf, p, C.green);
         for (let g = 0; g <= top + 1e-6; g += 2.5 * q) cv.text(g + (g >= top - 1e-6 ? ' g' : ''), px + pw + 10, py + ph - g / top * ph + 5, 13, C.green, { literal: true });
         cv.text(hot ? 'regenerating: filter hot, soot falling' : p < 0.25 ? 'filter warm, soot steady' : 'done: soot burnt off', x + w / 2, y + 40, 19, hot ? C.amber : C.text, { font: 'bold', align: 'center', literal: true });
-        cv.roundRect(px, py + ph + 30, 20, 6, 3, C.red); cv.text('filter temperature', px + 28, py + ph + 37, 14, DIM, { literal: true });
-        cv.roundRect(px + 220, py + ph + 30, 20, 6, 3, C.green); cv.text('soot ' + sf(p).toFixed(1) + ' g' + (burn > 0 && burn < 1 ? ', burning' : ''), px + 248, py + ph + 37, 14, DIM, { literal: true });
+        cv.roundRect(px, py + ph + 30, 20, 6, 3, C.red); cv.text('filter temperature', px + 28, py + ph + 37, 14, K.DIM, { literal: true });
+        cv.roundRect(px + 220, py + ph + 30, 20, 6, 3, C.green); cv.text('soot ' + sf(p).toFixed(1) + ' g' + (burn > 0 && burn < 1 ? ', burning' : ''), px + 248, py + ph + 37, 14, K.DIM, { literal: true });
     },
     drives(cv, x, y, w, h, t) {
         const counts = [5, 4, 2, 1, 0], labels = ['< 5', '5 - 10', '10 - 20', '20 - 40', '> 40 min'], p = ease(Math.min(1, loop(t, 5) * 1.5));
@@ -431,7 +432,7 @@ const ART = {
         counts.forEach((n, i) => {
             const bh = n * 48 * p, bx = x + 80 + i * bw;
             if (bh > 4) cv.roundRect(bx + 10, base - bh, bw - 20, bh, 14, i < 2 ? C.amber : C.green);
-            cv.text(labels[i], bx + bw / 2, base + 26, 14, DIM, { align: 'center', literal: true });
+            cv.text(labels[i], bx + bw / 2, base + 26, 14, K.DIM, { align: 'center', literal: true });
         });
         cv.text('under 10 minutes: too short to clean', x + w / 2, y + 40, 18, C.amber, { font: 'bold', align: 'center', literal: true });
     },
@@ -441,9 +442,9 @@ const ART = {
         const fy = py + ph - 45 / 60 * ph;
         cv.line(px, fy, px + pw, fy, 2, C.red);
         cv.text('about full', px + pw, fy - 8, 13, C.red, { align: 'right', literal: true });
-        grow(cv, px, py, pw * 0.55, ph, 0, 60, (k) => 14 * k, p, GREY);
+        grow(cv, px, py, pw * 0.55, ph, 0, 60, (k) => 14 * k, p, K.GREY);
         if (p > 0.9) for (let i = 0; i < 12; i++) { const k = i / 11; cv.circle(px + pw * (0.55 + 0.45 * k), py + ph - (14 + 31 * k) / 60 * ph, 2.5, C.green); }
-        ['0', '48k km', '150k km'].forEach((s, i) => cv.text(s, px + pw * [0, 0.55, 1][i], py + ph + 22, 13, DIM, { align: 'center', literal: true }));
+        ['0', '48k km', '150k km'].forEach((s, i) => cv.text(s, px + pw * [0, 0.55, 1][i], py + ph + 22, 13, K.DIM, { align: 'center', literal: true }));
     },
     warmup(cv, x, y, w, h, t) {
         const px = x + 90, pw = w - 130, py = y + 60, ph = h - 130, p = Math.min(1, loop(t, 5) * 1.25);
@@ -461,21 +462,21 @@ const ART = {
         const s = Math.min(160, Math.floor(loop(t, 6) * 200));
         cv.text(Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2), x + w / 2, y + h / 2 + 10, 84, s >= 160 ? C.green : C.text, { font: 'num', align: 'center', literal: true });
         UI.bar(cv, x + 80, y + h / 2 + 50, w - 160, 12, s / 160, s >= 160 ? C.green : C.amber);
-        cv.text(s >= 160 ? 'catalyst ready' : 'warming up', x + w / 2, y + h - 40, 18, DIM, { align: 'center', literal: true });
+        cv.text(s >= 160 ? 'catalyst ready' : 'warming up', x + w / 2, y + h - 40, 18, K.DIM, { align: 'center', literal: true });
     },
     sound(cv, x, y, w, h, t) {
         const parts = exhaustPath(cv, x + 10, x + w - 10, y + h / 2 + 50, { t: t, flap: 'OPEN', labels: false, numbers: false, temps: { cat: 640, opf: 560 } });
         const lv = M.sound(M.SETUP_DEFAULT, 'OPEN');
         parts.forEach((p) => { const lvl = M.levelAt(lv, p.key), l = lvl != null ? lvl : 0.2; wave(cv, p.x, y + 90, 50, l * 0.9, t); });
-        cv.text('loud at the engine, quiet at the tail pipe', x + w / 2, y + h - 24, 15, DIM, { align: 'center', literal: true });
+        cv.text('loud at the engine, quiet at the tail pipe', x + w / 2, y + h - 24, 15, K.DIM, { align: 'center', literal: true });
     },
     tips(cv, x, y, w, h, t) {
         const items = ['Flap open', 'Exhaust warm', 'Filter fresh', 'Revs 3 000 to 5 000', 'Sport mode'], n = Math.floor(loop(t, 6) * 7);
         items.forEach((s, i) => {
             const yy = y + 60 + i * 60, on = i < n, ok = i !== 2;
-            cv.circle(x + 70, yy, 14, on ? (ok ? C.green : C.amber) : '#2a3f63');
+            cv.circle(x + 70, yy, 14, on ? (ok ? C.green : C.amber) : UI.tint('#2a3f63'));
             if (on) cv.text(ok ? 'v' : '!', x + 70, yy + 6, 16, C.dark, { font: 'bold', align: 'center', literal: true });
-            cv.text(s, x + 100, yy + 7, 20, on ? C.text : DIM, { font: 'bold', literal: true });
+            cv.text(s, x + 100, yy + 7, 20, on ? C.text : K.DIM, { font: 'bold', literal: true });
         });
     },
     score(cv, x, y, w, h, t) {
@@ -483,7 +484,7 @@ const ART = {
         cv.arc(cx, cy, r - 8, r + 8, -135, 135, C.track, { round: true });
         if (v > 0) cv.arc(cx, cy, r - 8, r + 8, -135, -135 + 270 * v / 100, C.orange, { round: true });
         cv.text(String(v), cx, cy + 20, 64, C.text, { font: 'num', align: 'center', literal: true });
-        cv.text('an estimate', cx, cy + 52, 16, DIM, { align: 'center', literal: true });
+        cv.text('an estimate', cx, cy + 52, 16, K.DIM, { align: 'center', literal: true });
     },
     hist(cv, x, y, w, h, t) {
         const px = x + 80, pw = w - 120, py = y + 50, ph = h - 120, p = Math.min(1, loop(t, 6) * 1.3);
@@ -492,7 +493,7 @@ const ART = {
         cv.line(px, my, px + pw, my, 2, C.amber);
         const shape = [10, 30, 55, 78, 20, 40, 62, 80, 25, 45, 70, 38];
         grow(cv, px, py, pw, ph, 0, 100, (k) => { const f = k * 11, i = Math.min(10, Math.floor(f)); return lerp(shape[i], shape[i + 1], f - i); }, p, C.green);
-        ['-8 w', '-4 w', 'now'].forEach((s, i) => cv.text(s, px + pw * i / 2, py + ph + 22, 13, DIM, { align: 'center', literal: true }));
+        ['-8 w', '-4 w', 'now'].forEach((s, i) => cv.text(s, px + pw * i / 2, py + ph + 22, 13, K.DIM, { align: 'center', literal: true }));
     },
     setup(cv, x, y, w, h, t) {
         const steps = [M.SETUP_DEFAULT, Object.assign({}, M.SETUP_DEFAULT, { mid: 'none' }), Object.assign({}, M.SETUP_DEFAULT, { flaps: '2' })];
@@ -508,30 +509,30 @@ function withA(c, a) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 
 /** An electric car: a motor and a battery, current flowing between them, and no tail pipe. */
 ART.noEngine = function (cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2;
-    cv.roundRect(cx - 320, cy - 46, 220, 92, 22, BODY);
+    cv.roundRect(cx - 320, cy - 46, 220, 92, 22, K.BODY);
     cv.strokeRoundRect(cx - 320, cy - 46, 220, 92, 22, 4, C.blue);
-    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 + k * 32, cy - 26, 22, 52, 8, k < 4 ? '#2c4c6c' : '#2a3f63');
-    cv.text('battery', cx - 210, cy + 74, 15, DIM, { align: 'center', literal: true });
-    cv.circle(cx + 210, cy, 54, BODY);
+    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 + k * 32, cy - 26, 22, 52, 8, k < 4 ? UI.tint('#2c4c6c') : UI.tint('#2a3f63'));
+    cv.text('battery', cx - 210, cy + 74, 15, K.DIM, { align: 'center', literal: true });
+    cv.circle(cx + 210, cy, 54, K.BODY);
     cv.arc(cx + 210, cy, 50, 55, 0, 360, C.blue);
     const a = t * 3;
     for (let k = 0; k < 3; k++) { const aa = a + k * 2.094; cv.line(cx + 210, cy, cx + 210 + 38 * Math.cos(aa), cy + 38 * Math.sin(aa), 5, C.blue); }
-    cv.text('motor', cx + 210, cy + 74, 15, DIM, { align: 'center', literal: true });
-    cv.line(cx - 96, cy, cx + 152, cy, 6, PIPE);
+    cv.text('motor', cx + 210, cy + 74, 15, K.DIM, { align: 'center', literal: true });
+    cv.line(cx - 96, cy, cx + 152, cy, 6, K.PIPE);
     for (let i = 0; i < 8; i++) { const f = (t * 0.6 + i / 8) % 1; cv.circle(cx - 96 + f * 248, cy, 5, C.blue); }
     // where a tail pipe would be: crossed out, in grey
     const px = cx + 300;
-    cv.line(px, cy - 20, px + 60, cy - 20, 4, GREY);
-    cv.line(px + 4, cy - 38, px + 56, cy - 2, 4, DIM);
-    cv.text('no tail pipe', px + 30, cy + 74, 15, DIM, { align: 'center', literal: true });
+    cv.line(px, cy - 20, px + 60, cy - 20, 4, K.GREY);
+    cv.line(px + 4, cy - 38, px + 56, cy - 2, 4, K.DIM);
+    cv.text('no tail pipe', px + 30, cy + 74, 15, K.DIM, { align: 'center', literal: true });
 };
 /** The SCR catalyst: AdBlue drops sprayed into the gas, the nitrogen oxides (amber) leave as clean gas (green). */
 ART.scr = function (cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2 - 10;
-    cv.line(x + 40, cy, x + w - 40, cy, 18, PIPE);
-    cv.roundRect(cx - 40, cy - 60, 240, 120, 30, BODY);
+    cv.line(x + 40, cy, x + w - 40, cy, 18, K.PIPE);
+    cv.roundRect(cx - 40, cy - 60, 240, 120, 30, K.BODY);
     cv.strokeRoundRect(cx - 40, cy - 60, 240, 120, 30, 4, C.blue);
-    for (let k = 0; k < 7; k++) cv.line(cx - 10 + k * 30, cy - 40, cx - 10 + k * 30, cy + 40, 2, '#3c6c96');
+    for (let k = 0; k < 7; k++) cv.line(cx - 10 + k * 30, cy - 40, cx - 10 + k * 30, cy + 40, 2, UI.tint('#3c6c96'));
     cv.circle(cx - 120, cy - 70, 14, C.blue);
     cv.line(cx - 120, cy - 56, cx - 120, cy - 22, 4, C.blue);
     for (let i = 0; i < 14; i++) {
