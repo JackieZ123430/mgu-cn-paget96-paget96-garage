@@ -246,7 +246,11 @@ function pageParty(cv, v, st, t, act) {
             const GRP = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars', roof: 'roof' };
             Object.keys(GRP).forEach((rg) => { const b = CVW.flowAt(0.28 + 0.44 * REGION_Y[rg], w); if (b > 0.04) al[GRP[rg]] = rgb.concat([Math.min(2.4, b * 2.6)]); });
         } else if (amb && ambB >= 5) ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars', 'roof'].forEach((g) => { al[g] = amb.concat([Math.min(1.6, ambB / 60)]); });
-        C3.drawCar(cv, vb, { yaw: (v.view && v.view.yaw) || 0, pitch: 72 }, { lamps: on, fit: true, lit: al, pools: true });
+        // the see-through cabin from 45 degrees up, as the 2D drawing showed a show from above (owner 2026-12-02 02:56): both
+        // ends and the cabin in view at once, every lamp of the beat glowing where it is; the side view at rest (yaw 100)
+        // is the cabin's 60, from the front left with the rear in view
+        if (C3.hasSet('cab45')) C3.drawCar(cv, vb, { yaw: (((v.view && v.view.yaw) || 0) - 40 + 360) % 360, elev: 45 }, { cabin: true, dots: on, fit: true, lit: al, pools: true, floor: false });
+        else C3.drawCar(cv, vb, { yaw: (v.view && v.view.yaw) || 0, pitch: 72 }, { lamps: on, fit: true, lit: al, pools: true });
     } else if (p.kind === 'flow') {
         const w = PF.flowW(v.beatF != null ? v.beatF : v.beat || 0), rgb = (v.ambient && v.ambient.scene && v.ambient.scene.upper && v.ambient.scene.upper.rgb) || [120, 200, 255];
         drawCarView(cv, t, vb, cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
