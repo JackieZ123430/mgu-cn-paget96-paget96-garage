@@ -11,11 +11,14 @@ Development tool, needs Pillow. GitHub takes the picture by hand: Settings, Soci
 """
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1280, 640
-SHOTS = ['p96_datalog/now.png', 'p96_exhaust/home.png', 'p96_health/overview.png', 'p96_standby/clock.png']
+SHOTS = ['p96_lights/ambient.png', 'p96_datalog/cockpit.png', 'p96_exhaust/home.png', 'p96_health/overview.png']
+# the screens come from docs/media, or the folder given (media drawn elsewhere first)
+import sys
+MEDIA = sys.argv[1] if len(sys.argv) > 1 else None
 
 
 def main():
@@ -23,7 +26,7 @@ def main():
     d = ImageDraw.Draw(im)
     for y in range(H):
         t = y / (H - 1)
-        d.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip((23, 66, 124), (5, 12, 28))))
+        d.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip((18, 98, 182), (10, 63, 134))))
     banner = Image.open(os.path.join(ROOT, 'docs', 'brand', 'banner.png')).convert('RGB')
     # the banner's empty margin above and below the mark goes, so the screens get the room
     banner = banner.crop((0, int(banner.height * 0.17), banner.width, int(banner.height * 0.86)))
@@ -33,7 +36,14 @@ def main():
     cw = (W - 3 * gap) // 2
     ch = (H - top - 2 * gap) // 2
     for i, name in enumerate(SHOTS):
-        shot = Image.open(os.path.join(ROOT, 'docs', 'media', name)).convert('RGB')
+        shot = Image.open(os.path.join(MEDIA, name.replace('/', '_')) if MEDIA else os.path.join(ROOT, 'docs', 'media', name)).convert('RGB')
+        # the empty page above the content (the room the car's own title bar takes) goes: the screens get the space
+        g = shot.convert('L').filter(ImageFilter.FIND_EDGES)
+        cut = 0
+        for yy in range(0, shot.height // 2, 4):
+            if g.crop((40, yy, shot.width - 40, yy + 4)).getextrema()[1] > 60:
+                cut = max(0, yy - 16); break
+        shot = shot.crop((0, cut, shot.width, shot.height))
         k = min(cw / shot.width, ch / shot.height)
         shot = shot.resize((int(shot.width * k), int(shot.height * k)), Image.LANCZOS)
         x = gap + (i % 2) * (cw + gap) + (cw - shot.width) // 2
