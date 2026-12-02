@@ -385,6 +385,7 @@ mgu.run({
         const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88, rest: 15000, tour: 18000 });
         let outDrag = false;
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
+            UI.frameWake();      // a finger on the screen: draw at once (D36)
             const t = now();
             if (phase === 1 && st.page === 'main' && st.tab === 2) {
                 const ob = P.outBox();
@@ -449,9 +450,13 @@ mgu.run({
             st.demo = usingDemo(); st.now = t;
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             if (lamps && !lamps.running && V.playAt != null && armed()) V.playAt = null;      // the car ended it (time, gate)
+            // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V], ['view', 'live']);
+            if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
             P.draw(cv, values(t), st, (t - t0) / 1000, act);
+            UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }
         ctx.loop('MAIN', 10, render);

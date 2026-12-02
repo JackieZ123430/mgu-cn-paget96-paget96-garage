@@ -67,7 +67,9 @@ mgu.run({
         function frame(t) {
             const r = rev();
             const demo = D.frameAt(t - t0, usingDemo() ? E.revScale(E.demoCar(val('demoCar'))) : r);
-            if (usingDemo() || !car.carPresent()) return Object.assign(demo, { example: !usingDemo() });
+            // no car and no demo: one still example (the page rests, D36); the demo drives it
+            if (!usingDemo() && !car.carPresent()) return Object.assign(D.frameAt(3600, r), { example: true });
+            if (usingDemo()) return demo;
             const d = car.data(), redline = r.redline, shift = r.shift;
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
             const temp = (label, x) => ({ label: label, value: n(x) == null ? null : String(Math.round(x)), unit: '°C', tone: n(x) != null && x < 60 ? 'cold' : null });
@@ -85,6 +87,8 @@ mgu.run({
         setInterval(() => {
             const t = now(), live = car.carPresent() && !usingDemo();
             const mode = val('hudOn') === 'test' ? 'test' : val('hudOn') === 'on' && (live || usingDemo()) ? 'on' : 'off';
+            // nothing on the HUD: no frame made at all (D36)
+            if (mode === 'off') { if (glass.mode !== 'off') glass.show('off'); return; }
             // while a route runs and its turn can be read, the Turn layout (setting: the next turn while a route runs)
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             const f = Object.assign(frame(t), { layout: nv ? 'turn' : val('hudLayout') });
@@ -119,9 +123,14 @@ mgu.run({
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.state;
+            if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
+            // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass]);
+            if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
             P.draw(cv, frame(t), st, (t - t0) / 1000, act);
+            UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }
         ctx.loop('MAIN', 10, render);

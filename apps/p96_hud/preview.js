@@ -36,43 +36,64 @@ function roadOf(w, h) {
 function draw(cv, x, y, w, h, f, place) {
     const k = cv.k || 1, pw = Math.max(80, Math.round(w * k)), ph = Math.max(60, Math.round(h * k));
     const p = place || { cx: 0.5, cy: 0.62, s: 0.62 };
-    const key = pw + 'x' + ph + '|' + JSON.stringify(f) + '|' + p.cx + ',' + p.cy + ',' + p.s;
+    const pkey = pw + 'x' + ph + '|' + p.cx + ',' + p.cy + ',' + p.s, key = pkey + '|' + JSON.stringify(f);
     if (key !== lastKey) {
         lastKey = key;
-        if (!road || road.w !== pw || road.h !== ph) { road = roadOf(pw, ph); out = new Canvas(pw, ph); }
+        if (pkey !== geo.key) layout(pw, ph, p, pkey);
         if (!hudCv) hudCv = new Canvas(H.IW, H.IH);
         H.draw(hudCv, f);
-        out.d.set(road.d);
-        // the picture as light: each pixel added onto the road (screen blend), scaled to its place
-        const dw = Math.round(pw * p.s), dh = Math.round(dw * H.IH / H.IW), dx = Math.round(pw * p.cx - dw / 2), dy = Math.round(ph * p.cy - dh / 2);
-        const s = hudCv.d, o = out.d;
-        for (let yy = 0; yy < dh; yy++) {
-            const ty = dy + yy;
-            if (ty < 0 || ty >= ph) continue;
-            const sy = Math.min(H.IH - 1, Math.floor(yy * H.IH / dh));
-            for (let xx = 0; xx < dw; xx++) {
-                const tx = dx + xx;
-                if (tx < 0 || tx >= pw) continue;
-                const si = (sy * H.IW + Math.min(H.IW - 1, Math.floor(xx * H.IW / dw))) * 4, oi = (ty * pw + tx) * 4;
-                for (let c = 0; c < 3; c++) { const a = o[oi + c], b = s[si + c] * 0.95; o[oi + c] = 255 - (255 - a) * (255 - b) / 255; }
-            }
+        // the faded road, then the picture as light where it has any: each lit pixel added onto the road (screen
+        // blend) and faded like the road under it (D36: only the lit pixels are worked on, the rest is one copy)
+        const o = out.d, s = hudCv.d, r = road.d, M = geo;
+        o.set(M.faded);
+        for (let n = 0; n < M.n; n++) {
+            const si = M.si[n];
+            if (!(s[si] | s[si + 1] | s[si + 2])) continue;
+            const oi = M.oi[n], q = M.q[n];
+            for (let c = 0; c < 3; c++) { const bb = s[si + c] * 0.95; o[oi + c] = (255 - (255 - r[oi + c]) * (255 - bb) / 255) * q; }
         }
-        // OS X has no hard frame: the glass fades into the card at its edges
-        for (let yy = 0; yy < ph; yy++) {
-            for (let xx = 0; xx < pw; xx++) {
-                const dx = (xx + 0.5 - pw / 2) / (pw / 2), dy = (yy + 0.5 - ph / 2) / (ph / 2);
-                const r = Math.sqrt(dx * dx * 0.7 + dy * dy * 0.75);
-                if (r > 0.72) {
-                    // premultiplied, as the renderer blends images (kit canvas.js drawImage)
-                    const a = Math.max(0, 1 - (r - 0.72) / 0.3), q = a * a * (3 - 2 * a), i = (yy * pw + xx) * 4;
-                    out.d[i] *= q; out.d[i + 1] *= q; out.d[i + 2] *= q; out.d[i + 3] = Math.round(255 * q);
-                }
-            }
-        }
-        REC.setImage(ID, pw, ph, out.d);
+        REC.setImage(ID, pw, ph, o);
     }
     if (cv.image) cv.image(ID, x, y, w, h);
     else cv.drawImage(out.d, pw, ph, x, y, w, h);
+}
+
+/*
+ * What stays while only the frame changes, worked out once per size and place: the road, the road faded into the
+ * card at its edges (OS X has no hard frame; premultiplied, as the renderer blends images: kit canvas.js drawImage),
+ * and for every screen pixel the picture covers, which picture pixel it shows and how faded it is.
+ */
+const geo = { key: '', faded: null, oi: null, si: null, q: null, n: 0 };
+function layout(pw, ph, p, pkey) {
+    road = roadOf(pw, ph); out = new Canvas(pw, ph);
+    const fade = new Float32Array(pw * ph);
+    for (let yy = 0; yy < ph; yy++) {
+        for (let xx = 0; xx < pw; xx++) {
+            const dx = (xx + 0.5 - pw / 2) / (pw / 2), dy = (yy + 0.5 - ph / 2) / (ph / 2), rr = Math.sqrt(dx * dx * 0.7 + dy * dy * 0.75);
+            const a = rr > 0.72 ? Math.max(0, 1 - (rr - 0.72) / 0.3) : 1;
+            fade[yy * pw + xx] = a * a * (3 - 2 * a);
+        }
+    }
+    const faded = new Uint8Array(road.d.length);
+    for (let i = 0, j = 0; i < fade.length; i++, j += 4) {
+        const q = fade[i];
+        faded[j] = road.d[j] * q; faded[j + 1] = road.d[j + 1] * q; faded[j + 2] = road.d[j + 2] * q; faded[j + 3] = Math.round(255 * q);
+    }
+    const dw = Math.round(pw * p.s), dh = Math.round(dw * H.IH / H.IW), dx = Math.round(pw * p.cx - dw / 2), dy = Math.round(ph * p.cy - dh / 2);
+    const oi = new Int32Array(dw * dh), si = new Int32Array(dw * dh), q = new Float32Array(dw * dh);
+    let n = 0;
+    for (let yy = 0; yy < dh; yy++) {
+        const ty = dy + yy;
+        if (ty < 0 || ty >= ph) continue;
+        const sy = Math.min(H.IH - 1, Math.floor(yy * H.IH / dh));
+        for (let xx = 0; xx < dw; xx++) {
+            const tx = dx + xx;
+            if (tx < 0 || tx >= pw) continue;
+            const t = ty * pw + tx;
+            oi[n] = t * 4; si[n] = (sy * H.IW + Math.min(H.IW - 1, Math.floor(xx * H.IW / dw))) * 4; q[n] = fade[t]; n++;
+        }
+    }
+    Object.assign(geo, { key: pkey, faded: faded, oi: oi, si: si, q: q, n: n });
 }
 
 module.exports = { draw };

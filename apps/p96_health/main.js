@@ -866,6 +866,9 @@ mgu.run({
             const now = Date.now(), fps = Number(settings.get('fps')) || 60;
             if (now - lastFrame < 1000 / fps - 2) return;
             lastFrame = now;
+            // draw only what changed (D36): the page's state (V without its values) and the model's version
+            const sig = UI.frameSig([V, version], ['values']);
+            if (S && !UI.frameDue(sig, now)) return;
             S = build();
             V.values = S.values;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
@@ -878,6 +881,7 @@ mgu.run({
             }
             VIEW.draw(cv, S, V, A, (now - t0) / 1000);
             drawnVersion = version;
+            UI.frameDrawn(cv, sig, now);
             await ui.image('MAIN_GFX', cv);
         }
         if (ctx.onTab) ctx.onTab((i) => {

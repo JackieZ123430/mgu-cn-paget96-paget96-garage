@@ -518,6 +518,9 @@ mgu.run({
             lastFrame = now;
             S = build();
             V.values = values();
+            // draw only what changed (D36): the page's state (V without its values); moving values and animations keep drawing
+            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held], ['values', 'carView']);
+            if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);
             if (cv.chrome) cv.chrome.tabs = UI.groupMenu(M.groupsFor(S.caps, S.engine), V.page, V.mode);
@@ -528,6 +531,7 @@ mgu.run({
             }
             V.carView = TURN.view(now);
             VIEW.draw(cv, S, V, A, (now - t0) / 1000);
+            UI.frameDrawn(cv, sig, now);
             await ui.image('MAIN_GFX', cv);
         }
         const pagesNow = () => M.pagesFor(S ? S.caps : caps(), S ? S.engine : null);

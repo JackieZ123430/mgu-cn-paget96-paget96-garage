@@ -152,23 +152,26 @@ function turn(cv, f) {
 }
 
 /** The rim fade: every pixel's light times an ellipse that is 1 in the middle and 0 at the picture's edge. */
-let MASK = null;
+let MASK = null, EDGE = null;
 function fade(cv) {
     const w = cv.w, h = cv.h, d = cv.d;
     if (!MASK || MASK.length !== w * h) {
         MASK = new Uint8Array(w * h);
+        const edge = [];
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const dx = (x + 0.5 - w / 2) / (w / 2), dy = (y + 0.5 - h / 2) / (h / 2);
                 const r = Math.sqrt(dx * dx * 0.88 + dy * dy * 0.45);
                 const a = r < 0.82 ? 1 : r > 1.0 ? 0 : 1 - (r - 0.82) / 0.18;
                 MASK[y * w + x] = Math.round(255 * a * a * (3 - 2 * a));
+                if (MASK[y * w + x] !== 255) edge.push(y * w + x);
             }
         }
+        // only the rim is touched each frame (D36): the middle stays as drawn
+        EDGE = Int32Array.from(edge);
     }
-    for (let i = 0, p = 0; i < MASK.length; i++, p += 4) {
-        const m = MASK[i];
-        if (m === 255) continue;
+    for (let k = 0; k < EDGE.length; k++) {
+        const i = EDGE[k], m = MASK[i], p = i * 4;
         d[p] = d[p] * m / 255; d[p + 1] = d[p + 1] * m / 255; d[p + 2] = d[p + 2] * m / 255; d[p + 3] = d[p + 3] * m / 255;
     }
 }

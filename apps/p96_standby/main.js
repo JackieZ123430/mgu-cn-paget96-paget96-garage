@@ -245,10 +245,15 @@ mgu.run({
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
             st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(t)) ? 1 : 0, 1500);
+            // draw only what changed (D36): the page's state; values that move show within REST_MS, then keep drawing
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo]);
+            if (!UI.frameDue(sig, t)) return;
+            const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs and routes their taps to ctx.onTab (F10)
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
-            P.draw(cv, values(t), st, (t - t0) / 1000, act);
+            P.draw(cv, v, st, (t - t0) / 1000, act);
+            UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }
         ctx.loop('MAIN', 10, render);

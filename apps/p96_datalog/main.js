@@ -161,6 +161,9 @@ mgu.run({
             const fps = Number(settings.get('fps')) || 60, now = Date.now();
             if (now - last < 1000 / fps - 4) return null;
             last = now;
+            // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
+            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over]);
+            if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs in its header too and routes their taps to ctx.onTab
             if (cv.chrome) {
@@ -169,6 +172,7 @@ mgu.run({
                 cv.chrome.tabs = UI.menu(pages, pages.indexOf(m.ui.page), m.ui.view);
             }
             P.draw(cv, m, (now - t0) / 1000);
+            UI.frameDrawn(cv, sig, now);
             return ui.image(SCREEN + '_GFX', cv);
         };
         // a tab of the kit's header (tapped, or the iDrive knob turned onto it and pressed)
@@ -188,6 +192,7 @@ mgu.run({
             }
         };
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
+            UI.frameWake();      // a finger on the screen: draw at once (D36)
             const CK = P.CK, now = Date.now(), inR = (r) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
             if (m.ui.view !== 'main' || m.ui.page !== 'Cockpit' || m.ui.carr || m.ui.cname) { press = null; CK.drag = null; return false; }
             const overIdx = () => {
