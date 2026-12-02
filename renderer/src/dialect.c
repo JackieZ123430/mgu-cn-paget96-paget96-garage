@@ -93,6 +93,27 @@ int hello_p96(const uint8_t *p, uint32_t len)
     return version;
 }
 
+int hello_p96_draw(const uint8_t *p, uint32_t len)
+{
+    size_t at = 0;
+    while (at < len && p[at])
+        at++;
+    const size_t tl = sizeof P96_DRAW_TOKEN - 1;
+    int draw = -1;
+    for (at++; at < len;) {
+        size_t end = at;
+        while (end < len && p[end])
+            end++;
+        if (end - at > tl && !memcmp(p + at, P96_DRAW_TOKEN, tl)) {
+            size_t vl = end - at - tl;
+            if (vl == 7 && !memcmp(p + at + tl, "partial", 7)) draw = 1;
+            else if (vl == 5 && !memcmp(p + at + tl, "whole", 5)) draw = 0;
+        }
+        at = end + 1;
+    }
+    return draw;
+}
+
 const char *dialect_name(int d)
 {
     switch (d) {

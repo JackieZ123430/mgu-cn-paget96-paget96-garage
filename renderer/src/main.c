@@ -168,6 +168,7 @@ typedef struct client {
     /* watchdog: an app on screen that stops talking (hung) is hidden until it talks again */
     uint64_t last_msg; int stale;
     int p96;                     /* P9 version the client asked for in HELLO (proto.h), 0 = none */
+    int draw_partial;            /* HELLO's p96draw: 1 partial redraw, 0 whole frames, -1 the conf's partial_redraw */
     int layer_on;                /* the layer was last made visible, on top of the screen (apply_visibility) */
     uint64_t back_t; int backs;  /* the layer taken off while shown: the current window's start, how often since */
     /* touch claims, logical px (CLAIM) */
@@ -881,10 +882,13 @@ static void partial_init(void) {
 static uint32_t env_layer(void *u, uint32_t id, int *w, int *h) { return gfx_layer_ver(&((client *)u)->g, id, w, h); }
 static uint32_t env_image(void *u, uint32_t id) { return gfx_image_ver(&((client *)u)->g, id); }
 
+/* partial redraw for c: what its app asked for in HELLO, else the conf (replay --partial: always) */
+static int replay_partial;
+static int partial_on(const client *c) { return replay_partial || (c && c->draw_partial >= 0 ? c->draw_partial : cfg.partial_redraw); }
 /* the damage of c's frame against its frame drawn before (fd); 0 when partial redraw does not apply (fd: whole) */
 static int damage_of(client *c, int w, int h, int mode, dmg_rect *fd) {
     *fd = (dmg_rect){ 0, 0, w, h };
-    if (!cfg.partial_redraw || c->dialect == DIALECT_DBR || c->g.videos) { dmg_reset(&c->dmg); return 0; }
+    if (!partial_on(c) || c->dialect == DIALECT_DBR || c->g.videos) { dmg_reset(&c->dmg); return 0; }
     if (c->dmg_mode != mode) { dmg_reset(&c->dmg); c->dmg_mode = mode; }
     dmg_env env = { env_layer, env_image, c, c->g.upstream_ops };
     dmg_scan(&c->dmg, w, h, c->xf.s, c->xf.ox, c->xf.oy, c->frame, c->frame_words, &env);
@@ -1014,7 +1018,7 @@ static void render_embed(void) {
     if (embed_can_commit()) {
         embed_gl_resolve();
         /* the compositor is told what changed since the frame it has (another app's frame before: all of it) */
-        if (cfg.partial_redraw && !edmg_full && edmg_owner == ecommitted) {
+        if (partial_on(c) && !edmg_full && edmg_owner == ecommitted) {
             if (edmg.w <= 0 || edmg.h <= 0) edmg = (dmg_rect){ 0, 0, 1, 1 };
             embed_set_damage(edmg.x, edmg.y, edmg.w, edmg.h);
         }
@@ -1247,7 +1251,9 @@ static void hello(client *c, const uint8_t *p, uint32_t len) {
     int native = hello_parse(p, len, c->app, sizeof c->app);
     if (native) c->dialect = DIALECT_NATIVE;
     c->p96 = hello_p96(p, len);
-    log_info("%s: connected (uid %u%s%s)", c->app, c->uid, native ? ", mgu-render/1" : "", c->p96 ? ", P9" : "");
+    c->draw_partial = hello_p96_draw(p, len);
+    log_info("%s: connected (uid %u%s%s%s)", c->app, c->uid, native ? ", mgu-render/1" : "", c->p96 ? ", P9" : "",
+             c->draw_partial == 1 ? ", partial redraw" : c->draw_partial == 0 ? ", whole frames" : "");
     send_ready(c);
 }
 
@@ -1779,6 +1785,7 @@ static void accept_client(void) {
     int sz = 4 << 20; setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &sz, sizeof sz);
     client *c = calloc(1, sizeof *c);
     c->fd = fd; c->slot = slot; c->xf.s = 1; c->es = EGL_NO_SURFACE; c->mode = MODE_LAYER; c->uid = UINT32_MAX; c->g.name = c->app;
+    c->draw_partial = -1;
     { static uint64_t ids; c->id = ++ids; }
     dmg_init(&c->dmg);
     struct ucred cr; socklen_t cl = sizeof cr;
@@ -1790,7 +1797,6 @@ static void accept_client(void) {
 /* --partial: every frame is drawn whole (the reference) and, into a second framebuffer that keeps the frame before,
    only its damage (damage.h); the two must be the same pixel for pixel. Prints how much was drawn again and how long
    each took; exit 1 on a difference. */
-static int replay_partial;
 static int replay(const char *in, const char *out, const char *raw, uint32_t uid) {
     setenv("EGL_PLATFORM", "surfaceless", 0);
     if (egl_setup(EGL_DEFAULT_DISPLAY, 1) < 0) return 1;

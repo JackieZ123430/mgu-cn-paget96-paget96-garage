@@ -20,6 +20,8 @@ int hello_parse(const uint8_t *p, uint32_t len, char *app, size_t appsz);
 
 /* HELLO: the P9 version the client asks for ("p96=<n>" among the fields after the app id, proto.h), or 0. */
 int hello_p96(const uint8_t *p, uint32_t len);
+/* HELLO's "p96draw=" field: 1 partial, 0 whole, -1 not given (the conf decides) */
+int hello_p96_draw(const uint8_t *p, uint32_t len);
 
 const char *dialect_name(int d);
 

@@ -165,6 +165,9 @@ enum {
  */
 #define P96_TOKEN "p96="
 #define P96_VERSION 1
+/* "p96draw=partial" or "p96draw=whole" beside it in HELLO: partial redraw (damage.h) for this app's surface, set from
+ * the app's own Settings (Display, Draw only what changed); without the field the conf's partial_redraw holds */
+#define P96_DRAW_TOKEN "p96draw="
 enum {
     P9_READY = 0x50390101,  /* daemon -> client: u32 P9 version, u32 caps (P9CAP_*) */
 };

@@ -11,7 +11,7 @@
     "ID7"
   ],
   "requires": {
-    "p96-renderd": "0.2.1",
+    "p96-renderd": "0.2.2",
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0"
   },

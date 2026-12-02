@@ -103,6 +103,17 @@ int main(void) {
     static const char p9bad[] = "x\0p96=1x";
     CHECK(hello_p96((const uint8_t *)p9bad, sizeof p9bad - 1) == 0, "P9 bad version");
 
+    /* "p96draw=": the app's own choice of partial redraw (Settings, Display); absent = the conf decides */
+    static const char dp[] = "p96_lights\0proto=mgu-render/1\0p96=1\0p96draw=partial";
+    static const char dw[] = "p96_lights\0proto=mgu-render/1\0p96=1\0p96draw=whole";
+    static const char dx[] = "p96_lights\0p96draw=maybe";
+    CHECK(hello_p96_draw((const uint8_t *)dp, sizeof dp - 1) == 1, "draw: partial");
+    CHECK(hello_p96_draw((const uint8_t *)dw, sizeof dw - 1) == 0, "draw: whole");
+    CHECK(hello_p96_draw((const uint8_t *)p9, sizeof p9 - 1) == -1, "draw: not given");
+    CHECK(hello_p96_draw((const uint8_t *)dx, sizeof dx - 1) == -1, "draw: unknown value ignored");
+    CHECK(hello_p96_draw((const uint8_t *)"p96draw=partial", 15) == -1, "draw token in the id does not count");
+    CHECK(hello_p96((const uint8_t *)dp, sizeof dp - 1) == 1 && hello_parse((const uint8_t *)dp, sizeof dp - 1, app, sizeof app) == 1, "draw field leaves P9 and native intact");
+
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "ok  ", checks, fails);
     return fails != 0;
 }

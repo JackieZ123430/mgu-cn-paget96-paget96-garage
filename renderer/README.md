@@ -155,7 +155,9 @@ docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -w /w -e LIBGL_ALWAYS_SOFTWARE=1
 
 ## Partial redraw
 
-With `partial_redraw = 1` (off by default, and kept off until a car test) a frame redraws only what changed.
+Each app asks for it for its own surface: Settings, Display, "Draw only what changed (beta)", On by default
+(owner 2026-12-02 03:25), puts `p96draw=partial` in its HELLO (`lib/render.js`); Off leaves the field out and
+`partial_redraw` in the conf decides (0, whole frames). With it a frame redraws only what changed.
 `src/damage.c` hashes every 32 px tile from the ops that touch it (their words, the transform, opacity, clip
 and the version of any layer or image they draw) and compares it with the frame before. A video, a new size or
 an atlas or ramp message redraws the whole frame. The changed tiles become one rectangle; the renderer asks EGL
