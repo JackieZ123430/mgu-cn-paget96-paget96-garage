@@ -28,7 +28,11 @@ const col = (n) => AMB.filter((a) => a[0] === n)[0][1];
 // BimmerLight's groups (owner's screenshots, 2026-11-27): hazard with every light, the taillight shows, strobes
 // the flow: where the wave is on a beat (a little before the nose to a little past the tail), and the lamps it lights
 const flowW = (beat) => -0.1 + 1.2 * beat / (BEATS - 1);
-const flowBeats = () => mk((i) => ALL.filter((fn) => CV.lampPoints(fn).some((p) => CV.flowAt(CV.flowU(p), flowW(i)) > 0.45)));
+// only the functions that light one end of the car: the parking lights and the indicators switch the front and the
+// rear together (one output on the body controller), so in a flow they lit the nose and the tail at once and the wave
+// seemed to run back to front (owner 2026-12-02 02:55)
+const ONE_END = (fn) => { const ps = CV.lampPoints(fn), u = ps.map((p) => CV.flowU(p)); return ps.length && (Math.max.apply(null, u) < 0.3 || Math.min.apply(null, u) > 0.7); };
+const flowBeats = () => mk((i) => ALL.filter((fn) => ONE_END(fn) && CV.lampPoints(fn).some((p) => CV.flowAt(CV.flowU(p), flowW(i)) > 0.45)));
 const GROUPS = [['Flash', 'Flash'], ['Party', 'Party'], ['Taillight', 'Rear'], ['Strobe', 'Strobe']];
 const READY = [
     ...PR.DEFAULTS.map((d, i) => ({ id: 'r' + i, name: d.name, group: 'Party', beatMs: d.beatMs, beats: d.beats.map((b) => b.slice()),
