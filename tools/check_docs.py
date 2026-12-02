@@ -36,6 +36,8 @@ def main():
     ids = sorted(d for d in os.listdir(apps) if os.path.isfile(os.path.join(apps, d, 'app.json'))) if os.path.isdir(apps) else []
     for i in ids:
         spec = json.load(open(os.path.join(apps, i, 'app.json'), encoding='utf-8'))
+        if spec.get('draft'):
+            continue   # an app still being built: no Store listing, no docs yet (it gets them when draft goes)
         name = spec.get('name') or spec.get('title') or i
         if ('### ' + name) not in readme and ('<a id="%s">' % i) not in readme:
             errors.append('%s: no section in README.md (### %s)' % (i, name))

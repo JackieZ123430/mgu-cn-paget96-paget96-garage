@@ -1,0 +1,269 @@
+{
+  "id": "p96_hud",
+  "title": "HUD",
+  "draft": true,
+  "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "PGH1",
+  "iconGlyph": "eye",
+  "mguHmi": [
+    "ID7"
+  ],
+  "requires": {
+    "p96-renderd": "0.2.0",
+    "idrive7-renderd": "2.1.18",
+    "mgu-inputgate": "1.1.0"
+  },
+  "signals": {
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "embed": true,
+      "settings": true,
+      "title": "HUD",
+      "buttons": [
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_PREV",
+          "Previous page"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "GPU"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
+    },
+    {
+      "key": "fps",
+      "label": "Frame rate",
+      "type": "choice",
+      "default": 60,
+      "options": [
+        [
+          15,
+          "15"
+        ],
+        [
+          30,
+          "30"
+        ],
+        [
+          60,
+          "60 fps"
+        ]
+      ]
+    },
+    {
+      "key": "layout",
+      "label": "Full screen",
+      "type": "choice",
+      "default": "full",
+      "options": [
+        [
+          "full",
+          "On"
+        ],
+        [
+          "standard",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "followAmbient",
+      "label": "Follow ambient lighting",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "demo",
+      "label": "Demo data",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On"
+        ]
+      ],
+      "aliases": {
+        "auto": "off"
+      }
+    },
+    {
+      "key": "hudOn",
+      "label": "Show on the HUD",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On"
+        ],
+        [
+          "test",
+          "Test pattern"
+        ]
+      ]
+    },
+    {
+      "key": "hudLayout",
+      "label": "Layout",
+      "type": "choice",
+      "default": "drive",
+      "options": [
+        [
+          "drive",
+          "Drive"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "turn",
+          "Turn"
+        ]
+      ]
+    },
+    {
+      "key": "navTurn",
+      "label": "The next turn while a route runs",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "hudSize",
+      "label": "Size",
+      "type": "number",
+      "default": 100
+    },
+    {
+      "key": "hudX",
+      "label": "Left and right",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "key": "hudY",
+      "label": "Up and down",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "key": "redline",
+      "label": "Redline",
+      "type": "choice",
+      "default": 6500,
+      "options": [
+        [
+          5000,
+          "5 000"
+        ],
+        [
+          5500,
+          "5 500"
+        ],
+        [
+          6000,
+          "6 000"
+        ],
+        [
+          6500,
+          "6 500"
+        ],
+        [
+          7000,
+          "7 000"
+        ],
+        [
+          7500,
+          "7 500"
+        ],
+        [
+          8000,
+          "8 000"
+        ]
+      ]
+    },
+    {
+      "key": "shiftAt",
+      "label": "Shift point",
+      "type": "choice",
+      "default": 6000,
+      "options": [
+        [
+          4500,
+          "4 500"
+        ],
+        [
+          5000,
+          "5 000"
+        ],
+        [
+          5500,
+          "5 500"
+        ],
+        [
+          6000,
+          "6 000"
+        ],
+        [
+          6500,
+          "6 500"
+        ],
+        [
+          7000,
+          "7 000"
+        ],
+        [
+          7500,
+          "7 500"
+        ]
+      ]
+    }
+  ]
+}

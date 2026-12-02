@@ -21,3 +21,15 @@ assert.strictEqual(H.segCol(1000, s), H.P.low);
 assert.strictEqual(H.segCol(5800, s), H.P.mid);
 assert.strictEqual(H.segCol(6500, s), H.P.high);
 console.log('ok   p96_hud: ' + H.LAYOUTS.length + ' layouts, rim clear, segment colours');
+// the app's own pages draw on the recorder (the head unit's path) with every layout and both tabs
+const { Recorder } = require('../kit/runtime/record');
+const UI = require('../lib/ui');
+const P = require('../apps/p96_hud/pages');
+const D = require('../apps/p96_hud/demo');
+const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, nudge() {}, recentre() {}, demoOff() {} };
+P.LAYOUTS.forEach((l) => [0, 1].forEach((tab) => {
+    const rec = UI.shotRec(Recorder);
+    P.draw(rec, D.frameAt(2000, {}), { page: 'main', tab, settings: Object.assign({}, P.DEFAULTS, { hudLayout: l[0] }), status: 'LIVE', statusColor: 'ok' }, 1, act);
+    assert.ok(rec.targets.length > 3, l[0] + ' tab ' + tab + ': has targets');
+}));
+console.log('ok   p96_hud pages');

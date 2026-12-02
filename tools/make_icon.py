@@ -161,9 +161,18 @@ def _lights(d, c, s, w, col, acc):
         y0 = c + dy * r; drop = s * 0.18 * (k + 1) / 2
         poly(d, [(cx + r * 0.85, y0), (c + s * 0.95, y0 + drop)], int(w * 0.85), acc)
 
+def _hud(d, c, s, w, col, acc):
+    # HUD: the windscreen's frame, and on it the slanted rev bar with the gear over it, as light
+    poly(d, [(c - s * 0.72, c - s * 0.78), (c + s * 0.72, c - s * 0.78), (c + s * 1.05, c + s * 0.72), (c - s * 1.05, c + s * 0.72), (c - s * 0.72, c - s * 0.78)], w, col)
+    bw = s * 0.16
+    for k in range(5):
+        x = c - s * 0.62 + k * (bw + s * 0.07)
+        d.polygon([(x + s * 0.06, c + s * 0.12), (x + bw + s * 0.06, c + s * 0.12), (x + bw, c + s * 0.36), (x, c + s * 0.36)], fill=acc if k < 3 else col)
+    poly(d, [(c - s * 0.1, c - s * 0.42), (c + s * 0.12, c - s * 0.42), (c - s * 0.02, c - s * 0.08)], int(w * 0.8), col)
+
 
 # name -> draw(d, centre, radius, stroke, ink, detail); add new apps' glyphs here
-GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights}
+GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud}
 
 
 def _draw(fn, s):

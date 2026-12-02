@@ -50,7 +50,9 @@ def apps():
     for name in sorted(os.listdir(os.path.join(ROOT, 'apps'))):
         f = os.path.join(ROOT, 'apps', name, 'app.json')
         if os.path.isfile(f):
-            out.append(json.load(open(f, encoding='utf-8')))
+            spec = json.load(open(f, encoding='utf-8'))
+            if not spec.get('draft'):   # an app still being built never reaches the Store
+                out.append(spec)
     return out
 
 
