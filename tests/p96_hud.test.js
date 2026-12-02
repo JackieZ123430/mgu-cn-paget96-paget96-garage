@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+// The HUD picture: every layout draws, black stays black at the rim (clear glass), Redline's colour rule holds.
+const assert = require('assert');
+const { Canvas } = require('../kit/runtime/canvas');
+const H = require('../apps/p96_hud/hud-draw');
+const f = { gear: 4, rpm: 6800, shift: 6000, redline: 6500, max: 7500, peak: 7000, blink: true, cue: { from: 4500, at: 6000, shift: true },
+    readouts: [{ label: 'Oil', value: '104', unit: '°C' }], lap: { time: '1:42.3', delta: 0.31 }, turn: { dir: 'LEFT', dist: '1.2', unit: 'km', road: 'A1' } };
+H.LAYOUTS.forEach((layout) => {
+    const cv = new Canvas(H.IW, H.IH);
+    H.draw(cv, Object.assign({ layout }, f));
+    let lit = 0;
+    for (let i = 0; i < cv.d.length; i += 4) if (cv.d[i] + cv.d[i + 1] + cv.d[i + 2] > 60) lit++;
+    assert.ok(lit > 2000, layout + ': draws something');
+    const corner = (x, y) => { const p = (y * H.IW + x) * 4; return cv.d[p] + cv.d[p + 1] + cv.d[p + 2]; };
+    assert.strictEqual(corner(0, 0) + corner(H.IW - 1, 0) + corner(0, H.IH - 1) + corner(H.IW - 1, H.IH - 1), 0, layout + ': the rim is clear glass');
+});
+const s = { shift: 6000, redline: 6500, cue: {} };
+assert.strictEqual(H.segCol(1000, s), H.P.low);
+assert.strictEqual(H.segCol(5800, s), H.P.mid);
+assert.strictEqual(H.segCol(6500, s), H.P.high);
+console.log('ok   p96_hud: ' + H.LAYOUTS.length + ' layouts, rim clear, segment colours');
