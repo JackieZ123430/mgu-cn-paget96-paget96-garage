@@ -23,6 +23,11 @@
 </p>
 
 <p align="center">
+  <a href="https://paypal.me/Paget96"><img alt="Donate with PayPal" src="https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white"></a>
+  <a href="https://www.buymeacoffee.com/Paget96"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+</p>
+
+<p align="center">
   <img src="docs/media/garage-live.gif" alt="Datalog, Lights, Exhaust, Health and Standby running live in the iDrive screen" width="100%">
 </p>
 <p align="center"><sub>Live in the iDrive 7 and 8 screen (1920 x 720): Datalog (with its Cockpit editor), Lights, Exhaust, Health and Standby, demo values marked DEMO.</sub></p>
@@ -68,6 +73,8 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 [paget96projects.com](https://paget96projects.com) ·
 [GitHub](https://github.com/Paget96)
 
+**Free, and staying free.** If the apps are worth something to you, you can [support the work](#support-the-work): PayPal or Buy me a coffee, or scan the QR code in any app's Settings, About.
+
 ## Contents
 
 - [Install](#install)
@@ -78,6 +85,7 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 - [Our renderer](#our-renderer)
 - [Building](#building)
 - [Contributing](#contributing)
+- [Support the work](#support-the-work)
 - [Follow](#follow)
 - [Credits](#credits)
 - [Disclaimer](#disclaimer)
@@ -729,6 +737,18 @@ Issues and pull requests are welcome here, for the apps and for the kit alike. A
    theme), a GIF or a short video for anything that moves, animates or reacts to touch.
 
 A pull request without these is not merged.
+
+## Support the work
+
+Every app here is free and open source, built and tested on a real car in the evenings. If they are worth something to you, a donation keeps them going:
+
+| | |
+|---|---|
+| PayPal | [paypal.me/Paget96](https://paypal.me/Paget96) |
+| Buy me a coffee | [buymeacoffee.com/Paget96](https://www.buymeacoffee.com/Paget96) |
+| Both, on one page | [paget96projects.com/donate](https://paget96projects.com/donate) |
+
+In the car: every app's Settings, About has a QR code to the same page; scan it with your phone.
 
 ## Follow
 
