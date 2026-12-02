@@ -88,7 +88,8 @@ def pack_set(meta, frames, d, size_name, blobs, off):
             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
         small.append((fr, s))
     x0, y0, x1, y1 = box
-    x0, y0, x1, y1 = max(0, x0 - 2), max(0, y0 - 2), min(W, x1 + 2), min(H, y1 + 2)
+    pad = 2 if frames[0][0]['elev'] >= 80 else 30   # room for the shadow's fade (below)
+    x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, y1 + pad)
     pxm = max(meta['w'], meta['h']) / (36 / 70 * 13.5) * k          # screen px per metre at the car (camera 70 mm, 13.5 m away)
     out = {'w': x1 - x0, 'h': y1 - y0, 'cx': W / 2 - x0, 'cy': H / 2 - y0, 'pxm': round(pxm, 2), 'groups': groups, 'frames': []}
 
@@ -115,7 +116,16 @@ def pack_set(meta, frames, d, size_name, blobs, off):
 
     for fr, s in small:
         rec = {'yaw': fr['yaw']}
-        rec['b'] = put(subfilter(np.asarray(s.crop((x0, y0, x1, y1))), clip=True, hard=fr['elev'] >= 80))   # RGBa: premultiplied bytes
+        body = np.asarray(s.crop((x0, y0, x1, y1)))
+        if fr['elev'] < 80:
+            # the floor's faint shadow reaches the picture's edge on some frames: it fades out over the last 28 px, so
+            # no renderer shows the edge as a cut (owner 2026-12-02 01:42, the slanted cabin's shadow cut off)
+            hh, ww = body.shape[:2], 28
+            ey = np.minimum(np.arange(hh[0]), np.arange(hh[0])[::-1])[:, None]
+            ex = np.minimum(np.arange(hh[1]), np.arange(hh[1])[::-1])[None, :]
+            f = np.clip(np.minimum(ey, ex) / ww, 0, 1)
+            body = (body.astype(np.float32) * (f * f * (3 - 2 * f))[..., None]).astype(np.uint8)
+        rec['b'] = put(subfilter(body, clip=True, hard=fr['elev'] >= 80))   # RGBa: premultiplied bytes
         m = gray(os.path.join(d, fr['name'] + '_paint.png'))
         if m is not None:
             rec['m'] = put(m)

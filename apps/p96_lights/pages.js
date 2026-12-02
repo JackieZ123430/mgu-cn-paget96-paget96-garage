@@ -157,7 +157,8 @@ function pageAmbient(cv, v, st, t, act) {
         });
         // with the slanted cabin renders: from above at the rear left, turning round and up and down by finger
         // (owner 2026-12-01 23:20); without them the picture from straight above, turned in its plane
-        if (car3d().hasSet('cab45')) car3d().drawCar(cv, viewBox(), cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true });
+        // a little closer than the box (owner 2026-12-02 01:42: "malo zumiras"): the shadow round it fades out anyway
+        if (car3d().hasSet('cab45')) { const b = viewBox(), z = 1.22; car3d().drawCar(cv, { x: b.x - b.w * (z - 1) / 2, y: b.y - b.h * (z - 1) / 2, w: b.w * z, h: b.h * z }, cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true }); }
         else car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true, spin: cabinSpin(v.view) });
     } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
