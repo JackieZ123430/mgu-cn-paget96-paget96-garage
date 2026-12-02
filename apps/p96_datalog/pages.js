@@ -961,7 +961,8 @@ function pageTemps(cv, m) {
     UI.card(cv, L, T, lw, UI.hh(), 'Temperatures', { info: INFO.temps });
     const rows = [['Engine oil', 'oil', v.oil], ['Coolant', 'coolant', v.coolant], ['Gearbox oil', 'gearbox', v.gearbox],
         ['Intake air', 'intake', v.intake], ['Charge air', 'charge', v.charge], ['Exhaust gas (EGT)', 'egt', v.egt]].filter((r) => m.has(r[1]));
-    const pitch = Math.min(56, (UI.hh() - 90) / Math.max(1, rows.length - 1));
+    // the last row's bar inside the card too (its bar sits 14 to 24 under the row's line)
+    const pitch = Math.min(56, (UI.hh() - 72 - 40) / Math.max(1, rows.length - 1));
     rows.forEach((r, i) => {
         const ry = T + 72 + i * pitch, z = M.ZONES[r[1]], lo = z.cold != null ? z.cold - 50 : 0;
         ltext(cv, r[0], L + 20, ry, 19, C.soft);
