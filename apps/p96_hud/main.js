@@ -10,7 +10,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const mgu = require('./kit/mgu');
-const { Car } = require('./kit/car');
+const Car = require('./kit/car');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
