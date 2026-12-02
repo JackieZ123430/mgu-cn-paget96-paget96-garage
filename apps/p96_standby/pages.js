@@ -67,6 +67,8 @@ const INFO = {
     drive: { label: 'This drive', title: 'The drive in numbers', draw: A.driveArt,
         text: 'A drive starts when the car moves and ends when it has stood for 3 minutes. The distance comes from the car\'s speed, added up many times a second. The average is the distance over the time from start to the last moment the car moved.\n\n' +
             'Fuel is the car\'s own trip computer average (trip 1), when the car sends it.' },
+    electric: { label: 'Battery', title: 'The high-voltage battery', draw: A.batteryArt,
+        text: 'A plug-in hybrid\'s or an electric car\'s battery: its charge, the electric range and, while it charges, the power going in and the time to the charge target. These come from the Paget96 Garage app Electric, when it is installed; Standby asks the car nothing for them.' },
     today: { label: 'Today', title: 'Every drive of the day', draw: A.dayArt,
         text: 'The distance driven today, drive after drive, from midnight. Drives are kept on the head unit, so a restart does not lose them; a new day starts empty.' },
 };
@@ -155,6 +157,7 @@ function pageClock(cv, v, st) {
     if (v.has('volts')) items.push([f(v.volts, 1) + ' V', 'battery', val]);
     else if (v.has('charge')) items.push([f(v.charge, 0) + ' %', 'battery', val]);
     if (v.has('range')) items.push([f(v.range, 0) + ' km', 'range', val]);
+    if (v.has('electric') && v.electric && isNum(v.electric.soc)) items.push([f(v.electric.soc, 0) + ' %', v.electric.charging ? 'charging' : 'battery charge', val]);
     const gap = 240, xs = cxs - (items.length - 1) * gap / 2;
     items.forEach((it, i) => {
         cv.text(it[0], xs + i * gap, 486 + clockDy, 24, it[2], { font: 'bold', align: 'center', literal: true });
@@ -208,7 +211,15 @@ function glanceCards(v) {
     } else if (v.has('charge')) {
         out.push({ kind: 'stat', g: { label: '12 V battery', value: v.charge, unit: '%', sub: 'the car\'s own charge figure', color: v.charge >= 70 ? 'ok' : 'warm', info: INFO.battery } });
     }
-    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: v.range, unit: 'km', sub: v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate', color: v.range < 60 ? 'warm' : 'ok', info: INFO.range } });
+    // a range warning per drive type (F69): under 60 km with a tank, under 50 km on an electric car (lib/engine.js)
+    const el = v.has('electric') && v.electric && isNum(v.electric.soc) ? v.electric : null, warnKm = E.rangeWarnKm(el ? el.kind : null);
+    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: v.range, unit: 'km', sub: v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate', color: v.range < warnKm ? 'warm' : 'ok', info: INFO.range } });
+    // the high-voltage battery (from the Electric app): charge, electric range, charging
+    if (el) {
+        const sub = el.charging ? 'charging' + (isNum(el.kw) ? ' ' + f(Math.abs(el.kw), 1) + ' kW' : '') + (isNum(el.eta) ? ', ' + hm(el.eta) + ' to ' + (el.target || 80) + ' %' : '')
+            : el.kind === 'phev' && isNum(el.range) ? 'electric range ' + f(el.range) + ' km' : 'not charging';
+        out.push({ kind: 'stat', g: { label: el.kind === 'phev' ? 'Hybrid battery' : 'Battery', value: el.soc, unit: '%', sub: sub, color: el.charging ? 'ok' : el.soc < 20 ? 'warm' : 'ok', info: INFO.electric } });
+    }
     if (v.has('doors')) {
         const open = (v.doors || []).slice();
         if (v.has('hood') && v.hood) open.push('bonnet');
@@ -258,7 +269,8 @@ function pageGlance(cv, v) {
         cv.text('Cards appear as the car sends their values.', UI.W / 2, T + 228, 16, C.dim, { align: 'center', literal: true });
         return;
     }
-    const cols = Math.min(3, cards.length), rows = Math.ceil(cards.length / 3), gap = 14;
+    // seven cards (a hybrid's battery beside the six): four across, still two rows
+    const per = cards.length > 6 ? 4 : 3, cols = Math.min(per, cards.length), rows = Math.ceil(cards.length / per), gap = 14;
     const cw = Math.floor((CW - (cols - 1) * gap) / cols), ch = rows === 1 ? Math.floor(UI.hh() / 2) - 7 : Math.floor((UI.hh() - gap) / 2);
     cards.forEach((c, i) => {
         const x = L + (i % cols) * (cw + gap), y = T + Math.floor(i / cols) * (ch + gap);

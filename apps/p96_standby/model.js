@@ -299,7 +299,8 @@ const Demo = {
             doors: [], hood: false, trunk: false, windows: { open: 0, of: 4 }, locked: true, lockedAt: null,
             seats: { DR: 2, PS: 1 }, wheel: true, climate: true, ac: false, blower: 3, night: null,
         };
-        if (car && car.engine === false) { delete v.fuelL; v.range = 362; }
+        if (car && car.engine === false) { delete v.fuelL; v.range = 362; v.electric = { kind: 'bev', soc: 64, range: 362, charging: false }; }
+        else if (car && car.hybrid) v.electric = { kind: 'phev', soc: 58, range: 22, charging: false };
         else if (car && car.diesel) { v.range = 780; v.fuelL = 52; }
         return v;
     },

@@ -338,6 +338,26 @@ test('the kit refuses a write before it reaches the car', () => {
     assert.throws(() => check(0x12, 0x14, [0xFF, 0xFF, 0xFF], false), /not allowed/);
 });
 
+test('dyno: a hybrid\'s engine stopping ends a pull, its restart is no pull; a petrol car as before (T47)', () => {
+    const pull = (pl, t0, from) => { let t = t0; for (let r = from; r <= 6200; r += 40, t += 50) pl.feed(t, { rpm: r, torque: 350, gear: 3, pedal: 100 }); pl.feed(t += 50, { rpm: 6100, torque: 20, gear: 3, pedal: 0 }); return t; };
+    // the engine starting at 2000 rpm right after it stood still: not a pull on a hybrid
+    const hy = new PullLog({ hybrid: () => true });
+    hy.feed(0, { rpm: 0, torque: 0, gear: 3, pedal: 100 });
+    let t = pull(hy, 100, 2000);
+    assert.strictEqual(hy.pulls.length, 1, 'samples after the 2 s hold still make a pull');
+    assert.ok(hy.last.from >= 2000 + 40 * Math.floor(1900 / 50) - 40, 'it starts only after the hold: ' + hy.last.from);
+    // the engine stops in the middle: the pull ends there
+    const hy2 = new PullLog({ hybrid: () => true });
+    for (let r = 2000; r <= 3000; r += 40) hy2.feed(t += 50, { rpm: r, torque: 350, gear: 3, pedal: 100 });
+    hy2.feed(t += 50, { rpm: 0, torque: 0, gear: 3, pedal: 100 });
+    assert.strictEqual(hy2.pulls.length, 0, 'a short piece before the stop is no pull');
+    // a petrol car: the same samples are one whole pull, as before
+    const pe = new PullLog({});
+    pe.feed(0, { rpm: 0, torque: 0, gear: 3, pedal: 100 });
+    pull(pe, 100, 2000);
+    assert.strictEqual(pe.pulls.length, 1);
+    assert.strictEqual(pe.last.from, 2000, 'a petrol car\'s pull starts where it did');
+});
 test('dyno: a pull in one gear, binned, corrected, peaks and power', () => {
     near(power(488, 3000), 205.6, 0.1, 'hp from Nm and rpm');
     const pl = new PullLog({ air: () => ({ intake: 25, kPa: 99 }) });

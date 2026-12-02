@@ -63,7 +63,9 @@ the bus; runs are still timed from the broadcasts.
   more past the target or stayed that much short of it (a wastegate stuck or slow shut, or open). Shown only when
   the engine reports it.
 - Dyno: a pull is full throttle in one gear (2nd or higher) with the rpm climbing over at least 1 500 rpm. Torque is
-  the engine unit's own figure; power = torque x rpm / 7 121 (hp). Both corrected to standard air.
+  the engine unit's own figure; power = torque x rpm / 7 121 (hp). Both corrected to standard air. On a plug-in
+  hybrid the engine stopping ends a pull and none starts in the 2 s after it comes on again (the electric motor's
+  share is not in the sheet: it shows the engine alone).
 - Bottleneck: every stretch of full throttle (pedal 85 % or more) held 3 s or longer is kept, over drives. Each is
   judged on turbo and boost (short of target with the wastegate shut: the turbo, or short all along: a leak), the
   charge air over outside (the intercooler), the intake air, knock, misfires, the fuel rail falling or lean at full

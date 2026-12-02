@@ -28,7 +28,10 @@ reads.
 - **Glance:** outside with the ice warning (possible below 3 °C, likely below 0 °C), the 12 V
   battery, range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per
   seat) and the steering wheel (a small wheel, orange while its heating is on, shown only when the car has
-  wheel heating), and the climate (on or off, A/C, fan).
+  wheel heating), and the climate (on or off, A/C, fan). On a plug-in hybrid or an electric car with
+  the Electric app installed, also its battery: the charge, the electric range and, while charging, the
+  power and the time to the charge target (Standby reads them from Electric and asks the car nothing).
+  The range turns amber under 60 km with a tank, under 50 km on an electric car.
 - **Last drive:** this drive, or the last one: distance, time, average, the trip computer's fuel
   figure and the outside temperature on the way. Today: every drive of the day on one line.
 

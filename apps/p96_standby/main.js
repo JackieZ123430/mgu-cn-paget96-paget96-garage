@@ -15,6 +15,8 @@
  *   DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus   doors (windows and lock when present)
  *   Climate.statusSeatHeatingDR / PS, SteeringWheelClimate.heatingState, ClimateMaster, Climate2   comfort states
  *   VehicleCondition.VehicleCondition                    locked and left: no request at all, so the car can sleep
+ * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
+ * range and charging. A petrol or diesel car has no such file: nothing changes for it.
  * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is DME 22 5853 through the kit's
  * ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
  * on the screen.
@@ -68,7 +70,7 @@ mgu.run({
 
         /* ---------- live values ---------- */
         const live = { outside: null, volts: null, charge: null, range: null, fuelL: null, fuelAvg: null, speed: null, carNight: null,
-            doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false };
+            doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, electric: null };
         const hist = { outside: [], volts: [], seq: 0 };
         let lastCar = 0;
         const put = (k, v) => { live[k] = v; if (v !== null && v !== undefined) { seen.mark(k); lastCar = now(); } };
@@ -179,7 +181,7 @@ mgu.run({
         }
 
         /* ---------- the clock: drives, histories, saving ---------- */
-        let demoDrives = null, histAt = 0;
+        let demoDrives = null, histAt = 0, shareAt = 0;
         const demoCar = () => E.demoCar(val('demoCar'));
         setInterval(() => {
             const t = now();
@@ -191,6 +193,8 @@ mgu.run({
                 hist.seq++;
             }
             readVolts();
+            // the Electric app's charge, range and charging (a plug-in hybrid or an electric car); never there on a petrol car
+            if (t - shareAt >= 10000) { shareAt = t; live.electric = E.electricShare(fs, t); if (live.electric) { seen.mark('electric'); lastCar = t; } }
         }, 250);
         setInterval(() => { if (drives.cur || drives.list.length) dirty = true; save(); }, 60000);
 

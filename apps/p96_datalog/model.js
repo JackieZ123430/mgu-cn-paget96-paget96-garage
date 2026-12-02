@@ -55,7 +55,7 @@ class Model {
             file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_runs.json') : null,
             length: () => this.setting('runLength'), air: () => this.v, log: this.o.log,
         });
-        this.realDyno = new PullLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_dyno.json') : null, air: () => this.v, log: this.o.log });
+        this.realDyno = new PullLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_dyno.json') : null, air: () => this.v, log: this.o.log, hybrid: () => !!this.car().hybrid });
         this.demoDyno = null;
         this.demoLog = null;
         this.demoLimits = null;

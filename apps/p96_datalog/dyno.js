@@ -25,6 +25,7 @@ const M = require('./maths');
 const HP = 7120.9;           // Nm x rpm / HP = mechanical hp (745.7 W)
 const BIN = 250;             // rpm per point of the sheet
 const MIN_SPAN = 1500;       // rpm a pull must cover
+const STOPPED_RPM = 400, HYBRID_HOLD_MS = 2000;   // a hybrid's engine stopped, and the time after it starts again
 const KEEP = 20;
 
 /** hp from torque (Nm) and rpm. */
@@ -54,6 +55,13 @@ class PullLog {
         if (typeof rpm !== 'number' || typeof nm !== 'number' || !isFinite(rpm) || !isFinite(nm)) return;
         if (nm > this.maxTorque) this.maxTorque = nm;
         const c = this.cur;
+        // a plug-in hybrid (T47): its engine stops while driving and starts again with a jump of revs that is no pull. A
+        // stopped engine ends a pull, and none starts in the HYBRID_HOLD_MS after it came on. Only on a car the engine
+        // profile calls a hybrid (opts.hybrid()), so a petrol or diesel car's pulls are as before.
+        if (this.o.hybrid && this.o.hybrid()) {
+            if (rpm < STOPPED_RPM) { this.stoppedAt = t; if (c) this._end(t); return; }
+            if (!c && this.stoppedAt != null && t - this.stoppedAt < HYBRID_HOLD_MS) return;
+        }
         const going = typeof gear === 'number' && gear >= 2 && this.full(nm, d.pedal);
         if (c && (!going || gear !== c.gear || rpm < c.top - 80)) { this._end(t); }
         if (!going) return;
