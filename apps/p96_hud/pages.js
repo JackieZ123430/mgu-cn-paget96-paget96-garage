@@ -23,7 +23,7 @@ const lit = { literal: true };
 const TITLE = 'HUD';
 const TABS = ['HUD', 'Position'];
 
-const LAYOUTS = [['drive', 'Drive', 'Gear, four values, the revs'], ['track', 'Track', 'Shift lights, lap and delta'], ['turn', 'Turn', 'The next turn, gear and revs']];
+const LAYOUTS = [['drive', 'Drive', 'Gear, values, revs'], ['track', 'Track', 'Shift lights, lap'], ['turn', 'Turn', 'The next turn'], ['minimal', 'Minimal', 'Gear and speed']];
 // no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
 const APP_ROWS = [];
 const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100, hudX: 0, hudY: 0 };
@@ -44,7 +44,7 @@ const TOPICS = [INFO.glass, INFO.layout, INFO.position];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */
-const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013 };
+const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014 };
 const tileKey = {};
 function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
     const key = JSON.stringify(f);

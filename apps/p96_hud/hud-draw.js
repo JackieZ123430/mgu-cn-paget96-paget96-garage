@@ -14,6 +14,7 @@
  *   drive  the gear with OS X's glow line, up to four readouts, the rev bar
  *   track  the shift lights as a segment bar, the gear, lap time and delta on glass tiles, the revs
  *   turn   the next turn's card (arrow, distance, street) with the gear and the rev bar under it
+ *   minimal  only the gear, the speed and a thin tick scale of the revs (owner's picture h-09)
  *
  * The rev bar follows Redline's drawBar (MIT, cauliflowermossgrape, apps/redline/hud-draw.js): 500 rpm slanted
  * segments, the red zone always tinted, a mark at the shift point and one at the redline, the segments in the
@@ -172,7 +173,27 @@ function fade(cv) {
     }
 }
 
-const LAYOUTS = { drive, track, turn };
+/** A thin tick scale for the minimal layout (owner's picture h-09): a tick each 250 rpm, taller each 1000, lit up to
+ * the revs in the low / mid / high colours, the numbers under the thousands. */
+function ticks(cv, x, y, w, f) {
+    const max = f.max || 8000, rpm = isNum(f.rpm) ? f.rpm : 0, n = max / 250;
+    for (let i = 0; i <= n; i++) {
+        const r = i * 250, tx = x + w * r / max, big = r % 1000 === 0, h = big ? 22 : 12;
+        const c = r <= rpm ? segCol(r, f) : r >= f.redline ? [255, 122, 108, 110] : P.off;
+        cv.fillRect(tx - 1.5, y + 22 - h, 3, h, c);
+        if (big) T(cv, r / 1000, tx, y + 48, 20, r >= f.redline ? P.high : r <= rpm ? P.text : P.sub, { align: 'center' });
+    }
+}
+function minimal(cv, f) {
+    const cx = 400;
+    T(cv, f.gear == null ? '-' : f.gear, cx - 130, 170, 110, P.text, { font: 'bold', align: 'center' });
+    glowLine(cv, cx - 160, 186, 60);
+    T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
+    T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
+    ticks(cv, cx - 280, 214, 560, f);
+}
+
+const LAYOUTS = { drive, track, turn, minimal };
 function draw(canvas, f) {
     canvas.clear([0, 0, 0, 255]);
     if (!canvas._p96s) { canvas._p96s = new ScaledCanvas(1, 1, K); canvas._p96s.w = DW; canvas._p96s.h = DH; canvas._p96s.canvas = canvas; }

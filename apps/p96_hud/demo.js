@@ -9,7 +9,7 @@ function frameAt(tMs, rev) {
     const near = pull > 0.86;
     const left = 600 - Math.floor((tMs / 1000 * 14) % 560);
     return {
-        gear: gear, rpm: rpm, shift: shift, redline: redline, max: max, peak: Math.round(Math.max(rpm, shift - 200)),
+        gear: gear, rpm: rpm, speed: Math.round(rpm / 1000 * [0, 0, 14, 22, 30, 37, 44, 52][gear]), shift: shift, redline: redline, max: max, peak: Math.round(Math.max(rpm, shift - 200)),
         blink: Math.floor(tMs / 100) % 2 === 0,
         cue: { from: shift - 1500, at: shift, shift: near, limiter: false },
         readouts: [{ label: 'Oil', value: '104', unit: '°C' }, { label: 'Boost', value: (0.4 + 0.8 * pull).toFixed(1), unit: 'bar' },
