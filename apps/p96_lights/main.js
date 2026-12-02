@@ -31,7 +31,8 @@ mgu.run({
         const now = () => Date.now();
         const t0 = now();
         const usingDemo = () => val('demo') === 'on';
-        const armed = () => val('arm') === 'on' && !usingDemo();
+        // no arming (owner 2026-12-02 01:52): everything goes to the car at once, only the demo stays on the drawing
+        const armed = () => !usingDemo();
 
         /* ---------- the car: speed, locked and left ---------- */
         let speed = null, left = false;
@@ -204,7 +205,7 @@ mgu.run({
             settings: () => { st.page = 'settings'; },
             back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; },
-            set: (k, v) => { settings.set(k, v, 'user'); if (k === 'arm' && v === 'on') link(); if (k === 'arm' && v !== 'on') stopAll('disarmed'); },
+            set: (k, v) => { settings.set(k, v, 'user'); if (k === 'demo' && v !== 'on') link(); if (k === 'demo' && v === 'on') stopAll('demo'); },
             stopAll: () => stopAll('Stop all'),
             region: (k) => { V.region = k; },
             // the controller's buttons on the Ambient page: a push round (dir -1 or 1), leaning back (dp 1) or straight above (-1)
@@ -446,7 +447,7 @@ mgu.run({
             spin(t);
             keys.forEach((k) => { st.settings[k] = val(k); });
             st.demo = usingDemo(); st.now = t;
-            st.status = armed() ? 'ARMED' : 'SIMULATED'; st.statusColor = armed() ? 'ok' : 'warm';
+            st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             if (lamps && !lamps.running && V.playAt != null && armed()) V.playAt = null;      // the car ended it (time, gate)
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
@@ -455,6 +456,6 @@ mgu.run({
         }
         ctx.loop('MAIN', 10, render);
         process.on('exit', () => { try { if (lamps && lamps.running) lamps.stop(); if (lights) lights.stop(); } catch (e) { /* leaving */ } });
-        log.info('Lights started, ' + (armed() ? 'armed' : 'simulated'));
+        log.info('Lights started' + (armed() ? '' : ', demo'));
     },
 });

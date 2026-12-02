@@ -1,7 +1,7 @@
 {
   "id": "p96_lights",
   "title": "Lights",
-  "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked, simulated until you arm it",
+  "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
   "version": "0.6.16",
   "vendor": "custom",
   "loggingId": "PGL1",
@@ -26,7 +26,7 @@
       "VehicleCondition": "s"
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
-      "_optional": "the body controller: the ambient colour, the light functions, only once armed in Settings",
+      "_optional": "the body controller: the ambient colour, the light functions",
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": [
         "sendTasuRequest"
@@ -158,22 +158,6 @@
         [
           "off",
           "Off"
-        ]
-      ]
-    },
-    {
-      "key": "arm",
-      "label": "Light control",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "off",
-          "Simulated (safe, sends nothing)"
-        ],
-        [
-          "on",
-          "Armed (switches the car's lights)"
         ]
       ]
     }

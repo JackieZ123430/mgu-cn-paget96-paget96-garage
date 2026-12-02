@@ -33,8 +33,6 @@ const TABS = ['Ambient', 'Shows', 'Outside'];
 const APP_ROWS = [
     { key: 'doorRed', label: 'Open door red', hint: 'The lights on an open door blink red, as the car\'s own warning does', type: 'choice', default: 'on',
         options: [['on', 'On'], ['off', 'Off']] },
-    { key: 'arm', label: 'Light control', hint: 'Simulated: shown on the drawing only, nothing is sent to the car', type: 'choice', default: 'off',
-        options: [['off', 'Simulated'], ['on', 'Armed']] },
 ];
 
 /*
@@ -119,10 +117,12 @@ function stopAll(cv, v, x, y, act) {
 }
 
 function gateLine(v, what) {
-    if (!v.armed) return ['Simulated: shown on the drawing only. Arm it in Settings.', C.amber];
+    // no arming (owner 2026-12-02 01:52: the app works at once): a line only when something holds it back (the demo
+    // has its DEMO pill, the car moving holds the shows), else nothing
+    if (!v.armed) return null;
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
     if (v.lamps && v.lamps.note) return [v.lamps.note, C.dim];
-    return [what === 'ambient' ? 'Armed: the colour goes to the car.' : 'Armed: the car\'s own lights, only while parked.', C.green];
+    return null;
 }
 
 /* ---------- Ambient ---------- */
@@ -158,12 +158,12 @@ function pageAmbient(cv, v, st, t, act) {
         // with the slanted cabin renders: from above at the rear left, turning round and up and down by finger
         // (owner 2026-12-01 23:20); without them the picture from straight above, turned in its plane
         // a little closer than the box (owner 2026-12-02 01:42: "malo zumiras"): the shadow round it fades out anyway
-        if (car3d().hasSet('cab45')) { const b = viewBox(), z = 1.22; car3d().drawCar(cv, { x: b.x - b.w * (z - 1) / 2, y: b.y - b.h * (z - 1) / 2, w: b.w * z, h: b.h * z }, cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true }); }
+        if (car3d().hasSet('cab45')) { const b = viewBox(), z = 1.38; car3d().drawCar(cv, { x: b.x - b.w * (z - 1) / 2, y: b.y - b.h * (z - 1) / 2, w: b.w * z, h: b.h * z }, cabinView(v.view), { cabin: true, lit: lit, floor: false, fit: true }); }
         else car3d().drawCar(cv, viewBox(), { yaw: 0, pitch: 0 }, { cabin: true, lit: lit, floor: false, fit: true, spin: cabinSpin(v.view) });
     } else drawCarView(cv, t, viewBox(), shown, colourOf, view);
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
-    cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
+    if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     // what the car's own menu says now, and which lights the body controller has (read from the car)
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
     if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
@@ -242,7 +242,7 @@ function pageParty(cv, v, st, t, act) {
     const bw = (lw - 40) / PF.BEATS;
     for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
     const g = gateLine(v, 'sequence');
-    cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
+    if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     stopAll(cv, v, L + lw - 20, T + 52, act);
     // right: the shows, ready made or yours, in two columns; a ready one is copied into Yours to be edited
     const x = L + lw + 14, w = R - x, mine = v.group === 'Yours';
@@ -348,7 +348,7 @@ function pageOutside(cv, v, st, t, act) {
     car3d().drawCar(cv, box, v.outView || { yaw: 35, pitch: 72 }, { lamps: lamps, oneRearFog: pick('rearFog', 'one') !== 'both' });
     cv.text('Turn it with a finger', L + 20, T + UI.hh() - 46, 14, C.dim, lit);
     const g = gateLine(v, 'outside');
-    cv.text(g[0], L + 20, T + UI.hh() - 20, 14, g[1], lit);
+    if (g) cv.text(g[0], L + 20, T + UI.hh() - 20, 14, g[1], lit);
     // right: the settings as the car's popup rows (title, what the car has now in mint, the choice), then the buttons
     const x = L + UI.pw(820) + 14, w = R - x;
     UI.textTabs(cv, x, T, w, ['Settings', 'Lamps now'], v.outTab || 0, act.outTab, 'louttab');
@@ -502,15 +502,15 @@ const TOPICS = [
         if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 100, pitch: 72 }, { lamps: on, fit: true });
         cv.text(p.name + ', beat ' + (Math.floor(t * 4) % PF.BEATS + 1) + ' of ' + PF.BEATS, x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'Shows: ready made light shows over the car\'s own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin\'s colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still, and only once you arm it in Settings.' },
+        text: 'Shows: ready made light shows over the car\'s own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin\'s colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.' },
     { title: 'Outside lights', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d();
         if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 35 + t * 20, pitch: 72 }, { lamps: { drl: [255, 250, 235, 1], parkL: [255, 245, 230, 1], parkR: [255, 245, 230, 1] }, fit: true });
         cv.text('the car\'s own light settings', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.' },
-    { title: 'Simulated until armed', draw: null,
-        text: 'Out of the box nothing is sent: the car on the page shows what would happen. Settings, Light control, Armed: from then on the app switches the car\'s lights the way a workshop tester does, and gives them back when it stops.' },
+    { title: 'It works at once', draw: null,
+        text: 'A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car\'s own colour, or leaving a show). Light shows and flashes only while the car stands still.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);

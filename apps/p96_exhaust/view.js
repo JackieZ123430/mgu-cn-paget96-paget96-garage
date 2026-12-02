@@ -730,7 +730,6 @@ function helpTopics() {
 }
 /** Exhaust's own Settings rows (after the Display block). */
 const APP_ROWS = [
-    { key: 'arm', group: 'Flap control', label: 'Flap control', hint: 'Simulated sends nothing; Armed commands the real flap', type: 'choice', default: 'off', options: [['off', 'Simulated'], ['on', 'Armed']] },
     { key: 'hold', group: 'Flap control', label: 'Hold OPEN and CLOSE', hint: 'Sent again every 15 s; off: the car takes it back after 20 s', type: 'bool', default: true },
     { key: 'closeLimit', group: 'Flap control', label: 'Keep CLOSED up to', hint: 'Above this engine speed the car gets the flap back and opens it under load (less back pressure). Never: stays closed', type: 'choice', default: '4000',
         options: [['3000', '3 000'], ['4000', '4 000'], ['5000', '5 000'], ['0', 'Never']] },

@@ -151,13 +151,8 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
         const ix = info.x + info.w - 20, iy = info.y + 20;
         assert.ok(/^p96info/.test(order.filter((q) => ix >= q.x && ix < q.x + q.w && iy >= q.y && iy < q.y + q.h)[0].key), 'the (i) does not open the info');
     }
-    // simulated: the buttons send nothing
+    // no arming any more (owner 2026-12-02 01:52): the buttons work at once
     await tap('p96tab0');
-    await tap('mode|AUTO');
-    for (let i = 0; i < 6; i++) { drive(3500); await sleep(100); }
-    await tap('mode|OPEN');
-    await sleep(300);
-    assert.deepStrictEqual(flapSent(), [], 'simulated, yet a flap command went to the car');
     // armed: AUTO, the rule "Above 3 000 rpm" holds: OPEN; it stops holding: handed back
     settings.set('arm', 'on');
     await tap('mode|AUTO');

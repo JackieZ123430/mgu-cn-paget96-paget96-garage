@@ -31,7 +31,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Better sound: tips checked live | ![](../../docs/media/p96_exhaust/better-sound.png) |
 | History: 8 weeks of the filter | ![](../../docs/media/p96_exhaust/history.png) |
 | Setup: what your exhaust has, a choice per part as in the car's own setup | ![](../../docs/media/p96_exhaust/setup.png) |
-| Arming the flap control | ![](../../docs/media/p96_exhaust/arm.png) |
+| How the app commands the flap | ![](../../docs/media/p96_exhaust/arm.png) |
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
 | How to use | ![](../../docs/media/p96_exhaust/help.png) |
 | Settings | ![](../../docs/media/p96_exhaust/settings.png) |
@@ -52,8 +52,8 @@ hands it back. With two flaps (a V8 with two engine units) each can be set on it
 The exhaust flap, the way upstream's
 [Engine Config](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/live_adjustments) does it:
 BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
-15 s because the engine unit lets a tester's command go after about 20 s. Out of the box it is **simulated**:
-nothing is sent until you arm it in Settings and confirm. Opening the app sends nothing by itself; a command
+15 s because the engine unit lets a tester's command go after about 20 s. It works at once, there is no arming
+step; CAR hands the flap back to the car. Opening the app sends nothing by itself; a command
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is
 never shown as done without the read-back. CLOSE is handed back to the car above an engine speed you set
@@ -94,7 +94,7 @@ car has no exhaust: the app says so on its one page and reads nothing. Settings,
 ## Settings
 
 The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
-Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own: Flap control (Simulated or Armed, with a confirmation),
+Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
 Hold OPEN and CLOSE (sent again every 15 s), Keep CLOSED up to (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
 
@@ -106,4 +106,4 @@ a filled-in GitHub issue, after a screen that shows every line it carries ([Send
 Exhaust is drawn 1.5 times bigger than the other apps' first layout, to be read from the seat, with fewer things on a
 page. The menu holds five groups (Home, Flap, the filter, Sound, More); the group shown lists its pages under it.
 Settings, When the app opens: Open, Open / auto or Close; save Exhaust on a favourite button of the car and one press
-opens the app and sets the flap (only with the flap control armed). After a minute away the app comes back on Home.
+opens the app and sets the flap. After a minute away the app comes back on Home.

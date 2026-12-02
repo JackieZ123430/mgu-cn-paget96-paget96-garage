@@ -42,8 +42,8 @@
 | **Ambient light** by region, and **light shows** over the outside lamps, ready made or your own | Lights |
 
 > **Status, November 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
-> (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. Lights is new: it runs
-> simulated until you arm it, and has not been tried on a car yet. Still a preview: report what you see with
+> (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. Lights is new: it works at once,
+> and has not been tried on a car yet. Still a preview: report what you see with
 > **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
 > resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
 
@@ -463,7 +463,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Better sound: tips checked live | ![](docs/media/p96_exhaust/better-sound.png) |
 | History: 8 weeks of the filter | ![](docs/media/p96_exhaust/history.png) |
 | Setup: what your exhaust has, a choice per part as in the car's own setup | ![](docs/media/p96_exhaust/setup.png) |
-| Arming the flap control | ![](docs/media/p96_exhaust/arm.png) |
+| How the app commands the flap | ![](docs/media/p96_exhaust/arm.png) |
 | Info popup (every card has an (i)) | ![](docs/media/p96_exhaust/popup.png) |
 | How to use | ![](docs/media/p96_exhaust/help.png) |
 | Settings | ![](docs/media/p96_exhaust/settings.png) |
@@ -478,8 +478,8 @@ condition), then the flap OPEN, CLOSE or CAR DECIDES". Every number has a margin
 hands it back. With two flaps (a V8 with two engine units) each can be set on its own.
 
 **What it writes, and only this.** The exhaust flap, through BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
-15 s because the engine unit lets a tester's command go after about 20 s. Out of the box it is **simulated**:
-nothing is sent until you arm it in Settings and confirm. Opening the app sends nothing by itself; a command
+15 s because the engine unit lets a tester's command go after about 20 s. It works at once, there is no arming
+step; CAR hands the flap back to the car. Opening the app sends nothing by itself; a command
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is
 never shown as done without the read-back. CLOSE is handed back to the car above an engine speed you set
@@ -516,7 +516,7 @@ car has no exhaust: the app says so on its one page and reads nothing. Settings,
 | Electric: no exhaust | ![](docs/media/cars/exhaust-electric.png) |
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (60 fps by default), Full screen (on by default),
-Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own: Flap control (Simulated or Armed, with a confirmation),
+Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
 Hold OPEN and CLOSE (sent again every 15 s), Close: hand back above (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
 
@@ -544,7 +544,7 @@ the car's own light settings and the lamp outputs read live.
 | Outside | ![](docs/media/p96_lights/outside.png) |
 | Settings | ![](docs/media/p96_lights/settings.png) |
 
-**Safety.** Everything is simulated until you arm it in Settings. The shows run only while the car stands still,
+**Safety.** Colours and shows go to the car at once (Demo data stays on the drawing). The shows run only while the car stands still,
 for a show on private ground: each flash lasts at most 150 ms and the car switches it off itself, a run stops by
 itself after 30 s, when the car moves, when you leave the app, and with Stop all on every page. The ambient goes
 back to the car's own colour when the app stops.
@@ -559,8 +559,7 @@ back to the car's own colour when the app stops.
 **Works with.** BMWs with the MGU Store on iDrive 7 and a body controller of the G series (BDC); the ambient
 lights the body controller lists decide the regions shown.
 
-**Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (on or off)
-and Light control (Simulated or Armed).
+**Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (on or off).
 
 ## How every app works
 

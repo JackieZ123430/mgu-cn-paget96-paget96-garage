@@ -10,7 +10,11 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const mgu = require('./kit/mgu');
+const fs = require('fs');
+const path = require('path');
 const Car = require('./kit/car');
+const { ReadOnlyDiag } = require('./kit/readonly-diag');
+const E = require('./garage_engine');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
@@ -25,17 +29,34 @@ mgu.run({
         const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear']);
         const usingDemo = () => UI.demoOn(val('demo'));
 
+        /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
+        const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
+        let detector = null, finding = false, shown = false;
+        const rev = () => E.revScale(detector ? detector.profile() : E.profile(engineStore.get()));
+        async function findEngine() {
+            if (finding || !shown || usingDemo() || !car.carPresent() || (detector && detector.known())) return;
+            finding = true;
+            try {
+                if (!detector) { const link = new ReadOnlyDiag(ctx.signals, log); await link.init(); detector = new E.Detector(link, engineStore, log); }
+                await detector.run();
+            } catch (e) { log.warn('engine: ' + (e && e.message ? e.message : e)); }
+            finally { finding = false; }
+        }
+        setInterval(findEngine, 5000);
+        ui.onVisible((name, on) => { if (name === 'MAIN') shown = on; });
+        if (ui.isVisible('MAIN')) shown = true;
+
         /** The frame the HUD shows now: the car's values, or the demo drive. */
         function frame(t) {
-            const s = { redline: val('redline'), shiftAt: val('shiftAt') };
-            const demo = D.frameAt(t - t0, s);
+            const r = rev();
+            const demo = D.frameAt(t - t0, usingDemo() ? E.revScale(E.demoCar(val('demoCar'))) : r);
             if (usingDemo() || !car.carPresent()) return Object.assign(demo, { example: !usingDemo() });
-            const d = car.data(), redline = Number(s.redline) || 6500, shift = Math.min(Number(s.shiftAt) || 6000, redline - 100);
+            const d = car.data(), redline = r.redline, shift = r.shift;
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
             const temp = (label, x) => ({ label: label, value: n(x) == null ? null : String(Math.round(x)), unit: '°C', tone: n(x) != null && x < 60 ? 'cold' : null });
             return {
                 gear: d.stage && d.stage !== 'D' ? d.stage : d.gear > 0 ? d.gear : d.gear === -1 ? 'R' : d.gear === 0 ? 'N' : null,
-                rpm: n(d.rpm), shift: shift, redline: redline, max: redline + 1000, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
+                rpm: n(d.rpm), shift: shift, redline: redline, max: r.max, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
                 cue: { from: shift - 1500, at: shift, shift: n(d.rpm) != null && d.rpm >= shift, limiter: n(d.rpm) != null && d.rpm >= redline },
                 readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: n(d.speed) == null ? null : String(Math.round(d.speed)), unit: 'km/h' }],
                 lap: { name: 'Lap', time: null, delta: null }, turn: { dir: null, dist: null, road: null },

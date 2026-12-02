@@ -192,78 +192,9 @@
       "label": "Up and down",
       "type": "number",
       "default": 0
-    },
-    {
-      "key": "redline",
-      "label": "Redline",
-      "type": "choice",
-      "default": 6500,
-      "options": [
-        [
-          5000,
-          "5 000"
-        ],
-        [
-          5500,
-          "5 500"
-        ],
-        [
-          6000,
-          "6 000"
-        ],
-        [
-          6500,
-          "6 500"
-        ],
-        [
-          7000,
-          "7 000"
-        ],
-        [
-          7500,
-          "7 500"
-        ],
-        [
-          8000,
-          "8 000"
-        ]
-      ]
-    },
-    {
-      "key": "shiftAt",
-      "label": "Shift point",
-      "type": "choice",
-      "default": 6000,
-      "options": [
-        [
-          4500,
-          "4 500"
-        ],
-        [
-          5000,
-          "5 000"
-        ],
-        [
-          5500,
-          "5 500"
-        ],
-        [
-          6000,
-          "6 000"
-        ],
-        [
-          6500,
-          "6 500"
-        ],
-        [
-          7000,
-          "7 000"
-        ],
-        [
-          7500,
-          "7 500"
-        ]
-      ]
     }
-  ]
+  ],
+  "config": {
+    "comment": "The engine is found once with the kit's read-only link (lib/engine.js Detector: fuel, SGBD index, cylinders), only while the app is shown and not in the demo; the rev scale follows from it (lib/engine.js revScale), the B48's until it is known."
+  }
 }

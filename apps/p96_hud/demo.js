@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /** A demo drive for the HUD: pulls through the gears, a lap with its delta, a turn coming closer. Never from a car. */
-function frameAt(tMs, s) {
-    const redline = Number(s.redline) || 6500, shift = Math.min(Number(s.shiftAt) || 6000, redline - 100), max = redline + 1000;
+function frameAt(tMs, rev) {
+    const r = rev && rev.redline ? rev : { redline: 6500, max: 8000, shift: 6200 }, redline = r.redline, shift = r.shift, max = r.max;
     const pull = (tMs % 4200) / 4200, gear = 2 + Math.floor(tMs / 4200) % 4;
     const rpm = Math.round(2600 + (shift + 250 - 2600) * pull * pull * (3 - 2 * pull));
     const near = pull > 0.86;

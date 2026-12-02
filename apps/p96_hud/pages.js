@@ -24,12 +24,8 @@ const TITLE = 'HUD';
 const TABS = ['HUD', 'Position'];
 
 const LAYOUTS = [['drive', 'Drive', 'Gear, four values, the revs'], ['track', 'Track', 'Shift lights, lap and delta'], ['turn', 'Turn', 'The next turn, gear and revs']];
-const APP_ROWS = [
-    { key: 'redline', label: 'Redline', hint: 'Where the red zone starts, in rpm', type: 'choice', default: 6500,
-        options: [[5000, '5 000'], [5500, '5 500'], [6000, '6 000'], [6500, '6 500'], [7000, '7 000'], [7500, '7 500'], [8000, '8 000']] },
-    { key: 'shiftAt', label: 'Shift point', hint: 'The yellow mark and where the shift lights end', type: 'choice', default: 6000,
-        options: [[4500, '4 500'], [5000, '5 000'], [5500, '5 500'], [6000, '6 000'], [6500, '6 500'], [7000, '7 000'], [7500, '7 500']] },
-];
+// no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
+const APP_ROWS = [];
 const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100, hudX: 0, hudY: 0 };
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 

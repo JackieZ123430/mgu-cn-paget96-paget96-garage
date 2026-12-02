@@ -7,8 +7,7 @@ rear fog) and the cabin's colour, on a turning 3D car: ready made ones in Flash,
 Strobe, and your own, edited beat by beat, each at the speed you set. Only while the car stands
 still, for a show on private ground.
 
-Out of the box everything is simulated: the drawing shows what would happen and nothing is sent.
-Settings, Light control, Armed: from then on the app switches the car's lights through the body
+The app works at once: it switches the car's lights through the body
 controller the way a workshop tester does, and the car takes them back by itself when the app
 stops.
 

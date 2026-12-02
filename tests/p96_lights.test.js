@@ -20,7 +20,7 @@ test('every page draws, simulated and armed, standing and moving', () => {
 test('How to use and Settings draw', () => {
     ['help', 'settings'].forEach((page) => { const rec = new Recorder(UI.W, UI.H); P.draw(rec, base, { page: page, tab: 0, topic: 1, settings: P.DEFAULTS }, 1, act); });
 });
-test('light control is simulated by default', () => { assert.strictEqual(P.DEFAULTS.arm, 'off'); });
+test('no arming: no Light control setting (owner 2026-12-02 01:52)', () => { assert.strictEqual(P.DEFAULTS.arm, undefined); });
 test('six sequences of 16 beats', () => { assert.strictEqual(PR.DEFAULTS.length, 6); PR.DEFAULTS.forEach((p) => assert.strictEqual(p.beats.length, PR.BEATS)); });
 const PF = require('../apps/p96_lights/profiles');
 test('light shows: every ready made one is 16 beats of known lamps, editing makes a copy, speed stays in range', () => {

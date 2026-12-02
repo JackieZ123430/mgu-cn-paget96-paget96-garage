@@ -282,7 +282,8 @@ mgu.run({
         }
 
         /* ---------- the flap ---------- */
-        const armed = () => settings.get('arm') === 'on';
+        // no arming (owner 2026-12-02 01:52: the app works at once); the demo never reaches the car (its own control)
+        const armed = () => true;
         const control = new F.FlapControl({ link: link, armed: armed, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off', log: log, onChange: changed });
         const demoControl = new F.FlapControl({ link: null, armed: () => false, log: { info() {}, warn() {} }, onChange: changed });
         let demoFlaps = 1;
