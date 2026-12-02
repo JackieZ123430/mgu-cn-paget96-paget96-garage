@@ -1001,7 +1001,7 @@ function pageWarmup(cv, m, t) {
     UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: st.max, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
         color: st.cold ? 'warm' : 'ok', scale: { step: 1000, decimals: 0 }, target: st.redline, info: INFO.warmLimit });
     if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
-    const why = st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
+    const why = st.known === false ? 'no temperature yet' : st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
     if (why) UI.fitText(cv, why, cx, cy + 76, 18, st.cold ? C.amber : C.green, { font: 'bold', align: 'center', literal: true }, 2 * rr - 30);
     cv.text('redline ' + rpmText(st.redline) + ' rpm', cx, Math.min(cy + rr + 46, T + hh - 6), 15, C.dim, { align: 'center', literal: true });
     /* one card for each part this car reports */
@@ -1033,9 +1033,10 @@ function pageWarmup(cv, m, t) {
     else { big = 'in about ' + Math.max.apply(null, left) + ' min'; bc = C.amber; }
     ltext(cv, big, x0 + 22, by + 82, 34, bc, 'bold', fw - 44);
     const sub = !st.cold ? 'Warm: the redline, ' + rpmText(st.redline) + ' rpm.'
+        : !gk.length ? 'No engine temperature read yet: the cold limit holds until one is.'
         : rpmText(st.redline) + ' rpm once ' + gk.map((k) => 'the ' + WARM_NAME[k].toLowerCase() + ' is at ' + Math.round(U.temp(W.WARM[k])) + ' ' + U.tempU).join(' and ') + '.';
     UI.wrap(cv, sub, 16, fw - 44).slice(0, 2).forEach((ln, i) => ltext(cv, ln, x0 + 22, by + 114 + i * 22, 16, C.soft));
-    if (st.cold) ltext(cv, 'A guess from the last two minutes of warming.', x0 + 22, by + bh - 14, 14, C.dim, 'label', fw - 44);
+    if (st.cold && gk.length) ltext(cv, 'A guess from the last two minutes of warming.', x0 + 22, by + bh - 14, 14, C.dim, 'label', fw - 44);
     /* the safe advice, as many as fit */
     const ax = x0 + fw + gap;
     UI.card(cv, ax, by, aw, bh, 'While it warms', { info: INFO.warmAdvice });

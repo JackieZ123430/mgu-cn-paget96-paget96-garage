@@ -449,6 +449,16 @@ test('Warm-up: the shared model (lib/warmup.js), its page only for a car that re
     P.draw(r2, only, 1);
     const said = drawn.join(' ');
     assert(said.indexOf('once .') < 0 && said.indexOf('the coolant is at') >= 0, 'coolant only: the part named');
+    // no temperature at all (the car not answering yet): the cold limit, never "everything warm" at the redline
+    const none = M.W.state({ redline: 6500, fuel: 'petrol' });
+    assert(none.known === false && none.cold && none.rpm === M.W.COLD_LIMIT.petrol, 'no values: the cold limit (' + none.rpm + ')');
+    assert.strictEqual(M.W.state({ fuel: 'diesel' }).rpm, M.W.COLD_LIMIT.diesel, 'no values, diesel: its cold limit');
+    only.v.coolant = null;
+    const r3 = new Recorder(1920, 720), said3 = [], text3 = r3.text;
+    r3.text = function (s) { said3.push(String(s)); return text3.apply(this, arguments); };
+    P.draw(r3, only, 1);
+    const all3 = said3.join(' ');
+    assert(all3.indexOf('allowed now') < 0 && all3.indexOf('everything warm') < 0 && all3.indexOf('once .') < 0, 'no values: never allowed now');
     const ev = new Model({ settings: { get: (k) => (k === 'demoCar' ? 'ev' : vals[k]), set: () => {} }, demo: () => true });
     ev.tick(1000);
     if (ev.car() && ev.car().engine === false) assert(P.tabsFor(ev).indexOf('Warm-up') < 0, 'no warm-up for an EV');
