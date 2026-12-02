@@ -79,6 +79,8 @@ in-test: build/$(OUT)/mgu-render
 	build/$(OUT)/test_dbr
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_touch test/test_touch.c
 	build/$(OUT)/test_touch
+	$(CC) $(CFLAGS) -o build/$(OUT)/test_damage test/test_damage.c src/damage.c -lm
+	build/$(OUT)/test_damage
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_share test/test_share.c src/log.c
 	build/$(OUT)/test_share
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_video test/test_video.c src/gfx.c src/log.c -lEGL -lGLESv2 -lm

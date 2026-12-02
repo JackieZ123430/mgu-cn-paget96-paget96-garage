@@ -8,7 +8,7 @@
 #include <stddef.h>
 
 /* per-client render state the GPU side needs (atlases and layers are per client) */
-typedef struct gfx_layer { uint32_t id; unsigned tex, fbo; int w, h; struct gfx_layer *next; } gfx_layer;
+typedef struct gfx_layer { uint32_t id; unsigned tex, fbo; int w, h; uint32_t ver; struct gfx_layer *next; } gfx_layer;
 
 /* images share one id space per client:
    IMG_PICTURE  iterio / native MI_IMAGE: premultiplied, linear (+ mipmaps), corner radius
@@ -20,6 +20,7 @@ typedef struct gfx_image {
     int format;                          /* pixmap: PIX_* */
     uint8_t *index;                      /* INDEX8 pixmap: the newest indices, w*h */
     uint8_t pal[768];                    /* INDEX8 pixmap: RGB */
+    uint32_t ver;                        /* its pixels' version: new on every write (damage.h) */
     struct gfx_image *next;
 } gfx_image;
 
@@ -98,6 +99,12 @@ int gfx_video_pending(gfx_client *c);     /* a video has a newer frame than the 
    first; GFX_TOP_DOWN draws it upside down in GL terms, so its rows lie top-down in memory (a buffer another process
    shows as it is, or reads back without turning it) */
 enum { GFX_CLEAR = 1, GFX_TOP_DOWN = 2 };
+/* the same, drawn only inside rect (x y w h, device px, y down: damage.h): what lies outside is left as the buffer
+   has it; a CLIP in the list is narrowed to rect, a NOCLIP goes back to it (partial redraw) */
+void gfx_draw_rect(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t nwords, int flags, const int rect[4]);
+/* a layer's or an image's version (0: no such one) and a layer's pixel size, for damage.h's dmg_env */
+uint32_t gfx_layer_ver(gfx_client *c, uint32_t id, int *w, int *h);
+uint32_t gfx_image_ver(gfx_client *c, uint32_t id);
 void gfx_draw(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t nwords, int flags);
 const char *gfx_error(void);
 int gfx_glyph_pages(void);               /* glyph texture pages in use (tests) */

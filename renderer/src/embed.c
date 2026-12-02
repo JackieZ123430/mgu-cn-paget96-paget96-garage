@@ -30,6 +30,8 @@
 #include "log.h"
 #include "wayland-drm-client-protocol.h"
 
+static unsigned gen;      /* the buffers' generation: up by one whenever they are made or dropped (partial redraw) */
+
 #define NSHM 4                    /* one shown, one the compositor has not released yet, one committed, one drawn */
 #define NGPU 3                    /* one shown, one committed, one drawn */
 #define NB (NSHM + NGPU)          /* buffers 0..NSHM-1 shared memory, then the GPU ones */
@@ -164,6 +166,7 @@ static int shm_buffers(void)
     }
     struct wl_shm_pool *pool = wl_shm_create_pool(E.shm, fd, (int32_t)E.map_size);
     for (int i = 0; i < NSHM; i++) {
+        gen++;
         E.buf[i] = wl_shm_pool_create_buffer(pool, (int32_t)(one * i), E.w, E.h, E.w * 4, WL_SHM_FORMAT_XRGB8888);
         wl_buffer_add_listener(E.buf[i], &buf_listener, (void *)(intptr_t)i);
         E.held[i] = 0;
@@ -188,6 +191,7 @@ static int gpu_buffers(void)
     else if (!E.drm_xrgb) snprintf(why, sizeof why, "the compositor's wl_drm lacks XRGB8888");
     else if (embed_gl_buffers(NGPU, E.w, E.h, fd, stride, why, sizeof why) == 0) {
         for (int i = 0; i < NGPU; i++) {
+            gen++;
             E.buf[NSHM + i] = wl_drm_create_prime_buffer(E.drm, fd[i], E.w, E.h, WL_DRM_FORMAT_XRGB8888,
                                                          0, (int32_t)stride[i], 0, 0, 0, 0);
             wl_buffer_add_listener(E.buf[NSHM + i], &buf_listener, (void *)(intptr_t)(NSHM + i));
@@ -301,7 +305,7 @@ void embed_disconnect(void)
     destroy_surface();
     if (E.sync) { wl_callback_destroy(E.sync); E.sync = NULL; }
     for (int i = 0; i < NB; i++)
-        if (E.buf[i]) { wl_buffer_destroy(E.buf[i]); E.buf[i] = NULL; }
+        if (E.buf[i]) { wl_buffer_destroy(E.buf[i]); E.buf[i] = NULL; gen++; }
     if (E.map) { munmap(E.map, E.map_size); E.map = NULL; }
     if (E.drm) wl_drm_destroy(E.drm);
     if (E.iapp) ivi_application_destroy(E.iapp);
@@ -397,15 +401,21 @@ static void frame_done(void *d, struct wl_callback *cb, uint32_t t)
 }
 static const struct wl_callback_listener frame_listener = { frame_done };
 
+static int dmg[4], dmg_set;
+void embed_set_damage(int x, int y, int w, int h) { dmg[0] = x; dmg[1] = y; dmg[2] = w; dmg[3] = h; dmg_set = w > 0 && h > 0; }
+unsigned embed_generation(void) { return gen; }
+
 void embed_commit(void)
 {
     if (!embed_can_commit())
         return;
     wl_surface_attach(E.surface, E.buf[E.ready], 0, 0);
+    int dx = 0, dy = 0, dw = E.w, dh = E.h;
+    if (dmg_set) { dx = dmg[0]; dy = dmg[1]; dw = dmg[2]; dh = dmg[3]; dmg_set = 0; }
     if (wl_proxy_get_version((struct wl_proxy *)E.surface) >= 4)
-        wl_surface_damage_buffer(E.surface, 0, 0, E.w, E.h);
+        wl_surface_damage_buffer(E.surface, dx, dy, dw, dh);
     else
-        wl_surface_damage(E.surface, 0, 0, E.w, E.h);
+        wl_surface_damage(E.surface, dx, dy, dw, dh);
     E.frame_cb = wl_surface_frame(E.surface);
     wl_callback_add_listener(E.frame_cb, &frame_listener, NULL);
     wl_surface_commit(E.surface);

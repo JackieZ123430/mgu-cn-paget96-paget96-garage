@@ -25,6 +25,7 @@ void cfg_defaults(struct cfg *c)
     c->embed = 1;
     c->embed_zero_copy = 1;
     c->tick_early = 1;
+    c->partial_redraw = 0;
     c->readback_pbo = 1;
     c->embed_finish = 0;
     snprintf(c->hmi_display, sizeof c->hmi_display, "wayland-1");
@@ -184,6 +185,7 @@ int cfg_set(struct cfg *c, const char *key, const char *value)
     else if (!strcmp(key, "embed_surface_id")) c->embed_surface_id = (uint32_t)n;
     else if (!strcmp(key, "embed_zero_copy")) c->embed_zero_copy = n != 0;
     else if (!strcmp(key, "tick_early")) c->tick_early = n != 0;
+    else if (!strcmp(key, "partial_redraw")) c->partial_redraw = n != 0;
     else if (!strcmp(key, "readback_pbo")) c->readback_pbo = n != 0;
     else if (!strcmp(key, "embed_finish")) c->embed_finish = n != 0;
     else if (!strcmp(key, "gate_legacy")) c->gate_legacy = n != 0;

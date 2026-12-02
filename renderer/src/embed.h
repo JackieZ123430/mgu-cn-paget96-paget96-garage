@@ -41,6 +41,11 @@ void embed_filled(void);
 int embed_can_commit(void);
 int embed_ready(void);               /* the drawn buffer not committed yet, or -1 */
 void embed_commit(void);
+/* the next commit's damage (buffer px, y down): what changed since the frame the compositor has; without one, all
+   of it (partial redraw, damage.h) */
+void embed_set_damage(int x, int y, int w, int h);
+/* changes whenever the buffers are made again: what a buffer held before is gone */
+unsigned embed_generation(void);
 void embed_discard(void);            /* the drawn frame is not to be shown (another app has the box) */
 int embed_waiting(void);             /* a frame callback is outstanding */
 /* the compositor's frame callbacks since the last call: their count and the time from commit to callback (us) */

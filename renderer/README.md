@@ -153,6 +153,21 @@ docker run --rm -u $(id -u):$(id -g) -v $PWD:/w -w /w -e LIBGL_ALWAYS_SOFTWARE=1
 
 `test/sessions/` has recorded sessions to try (`zcat` them first).
 
+## Partial redraw
+
+With `partial_redraw = 1` (off by default, and kept off until a car test) a frame redraws only what changed.
+`src/damage.c` hashes every 32 px tile from the ops that touch it (their words, the transform, opacity, clip
+and the version of any layer or image they draw) and compares it with the frame before. A video, a new size or
+an atlas or ramp message redraws the whole frame. The changed tiles become one rectangle; the renderer asks EGL
+how old the back buffer is (`EGL_EXT_buffer_age`), redraws the union of the last frames' rectangles under a
+scissor and swaps with that damage (`eglSwapBuffersWithDamageKHR`), and an embed buffer reports it through
+`wl_surface_damage_buffer`. Without buffer age, or with an unknown age, it draws whole frames as before. The start
+log says which of these the unit has, and the stats line adds how much of the screen was redrawn.
+
+`test/test_damage.c` checks the tile maths. `--replay session.bin --out frame.pam --partial` draws every frame of a
+session whole and partly into two buffers and compares every pixel (exit 1 on a difference), with the time of each.
+`node tools/gpu_session.js <app> session.bin [frames per page] [pages]` records a Garage app with its demo values.
+
 ## Files
 
 | | |

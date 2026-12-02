@@ -56,6 +56,9 @@ static int fb_top_down;                                  /* the framebuffer's ro
 static float g_alpha = 1;
 /* P9 rounded clip (OP_P9_RCLIP), device px: centre, half size, radius; off while rclip_on is 0 */
 static float rclip[5]; static int rclip_on;
+/* partial redraw (gfx_draw_rect): everything is drawn inside base[] (GL scissor box, bottom-left origin) */
+static int base_on, base[4];
+static uint32_t ver_seq;                                 /* layer and image versions */
 static GLint u_clip, u_clipr;
 
 const char *gfx_error(void) { return err; }
@@ -362,7 +365,7 @@ static int image_room(gfx_client *c, uint32_t id, size_t bytes, int picture) {
 static gfx_image *image_new(gfx_client *c, uint32_t id, int w, int h, int kind, const uint8_t *px) {
     gfx_image *m = calloc(1, sizeof *m);
     if (!m) { snprintf(err, sizeof err, "image %u: out of memory", id); return NULL; }
-    m->id = id; m->w = w; m->h = h; m->bytes = (size_t)w * h * 4; m->kind = kind;
+    m->id = id; m->w = w; m->h = h; m->bytes = (size_t)w * h * 4; m->kind = kind; m->ver = ++ver_seq;
     for (int k = 0; k < 8 && glGetError() != GL_NO_ERROR; k++) {}    /* an older error must not fail this upload */
     glGenTextures(1, &m->tex);
     glBindTexture(GL_TEXTURE_2D, m->tex);
@@ -409,6 +412,7 @@ int gfx_image_upstream(gfx_client *c, uint32_t id, int w, int h, const uint8_t *
     if (m && m->kind == IMG_UPSTREAM && m->w == w && m->h == h) {   /* a game's next frame: overwrite */
         glBindTexture(GL_TEXTURE_2D, m->tex);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        m->ver = ++ver_seq;
         return 0;
     }
     if (m) gfx_image_drop(c, id);
@@ -454,6 +458,7 @@ static void index8_upload(gfx_image *m, int x, int y, int w, int h) {
 
 /* region x,y,w,h of pixmap m from px (its format's bytes, rows packed); the region is inside m */
 static int pixmap_rect(gfx_image *m, int x, int y, int w, int h, const uint8_t *px) {
+    m->ver = ++ver_seq;
     if (m->format == PIX_INDEX8) {
         for (int j = 0; j < h; j++) memcpy(m->index + (size_t)(y + j) * m->w + x, px + (size_t)j * w, (size_t)w);
         index8_upload(m, x, y, w, h);
@@ -515,6 +520,7 @@ int gfx_pixmap_palette(gfx_client *c, uint32_t id, const uint8_t *rgb) {
     gfx_image *m = find_image(c, id);
     if (!m || m->kind != IMG_PIXMAP || m->format != PIX_INDEX8) { snprintf(err, sizeof err, "palette: no INDEX8 pixmap %u", id); return -1; }
     memcpy(m->pal, rgb, 768);
+    m->ver = ++ver_seq;
     index8_upload(m, 0, 0, m->w, m->h);
     return 0;
 }
@@ -1118,10 +1124,17 @@ static void run(gfx_client *c, const gfx_xf *xf0, const uint32_t *cmd, size_t n,
             glEnable(GL_SCISSOR_TEST);
             int sx = (int)floorf(x), sy = (int)floorf(y), sw = (int)ceilf(x + w) - sx, sh = (int)ceilf(y + h) - sy;
             if (sw < 0) sw = 0; if (sh < 0) sh = 0;
-            glScissor(sx, fb_top_down ? sy : fb_h - (sy + sh), sw, sh);   /* GL: origin bottom-left */
+            int gx = sx, gy = fb_top_down ? sy : fb_h - (sy + sh);   /* GL: origin bottom-left */
+            if (base_on) {                                      /* partial redraw: inside the damage too */
+                int x1 = gx + sw < base[0] + base[2] ? gx + sw : base[0] + base[2], y1 = gy + sh < base[1] + base[3] ? gy + sh : base[1] + base[3];
+                if (gx < base[0]) gx = base[0];
+                if (gy < base[1]) gy = base[1];
+                sw = x1 > gx ? x1 - gx : 0; sh = y1 > gy ? y1 - gy : 0;
+            }
+            glScissor(gx, gy, sw, sh);
             break;
         }
-        case OP_NOCLIP: flush(); glDisable(GL_SCISSOR_TEST); rclip_on = 0; break;
+        case OP_NOCLIP: flush(); if (base_on) glScissor(base[0], base[1], base[2], base[3]); else glDisable(GL_SCISSOR_TEST); rclip_on = 0; break;
         case OP_XF: {
             NEED(3);
             float ns = F(i), nx = F(i + 1), ny = F(i + 2);
@@ -1167,10 +1180,15 @@ static void run(gfx_client *c, const gfx_xf *xf0, const uint32_t *cmd, size_t n,
 #undef NEED
 }
 
-void gfx_draw(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t n, int flags) {
+static void draw_list(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t n, int flags, const int *rect) {
     fb_w = fbw; fb_h = fbh; fb_top_down = (flags & GFX_TOP_DOWN) != 0; g_alpha = 1; rclip_on = 0;
     glViewport(0, 0, fbw, fbh);
-    glDisable(GL_SCISSOR_TEST);
+    base_on = rect != NULL;
+    if (base_on) {
+        base[0] = rect[0]; base[1] = fb_top_down ? rect[1] : fbh - (rect[1] + rect[3]); base[2] = rect[2]; base[3] = rect[3];
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(base[0], base[1], base[2], base[3]);
+    } else glDisable(GL_SCISSOR_TEST);
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -1180,6 +1198,28 @@ void gfx_draw(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t 
     run(c, xf, cmd, n, 0);
     flush();
     glDisable(GL_SCISSOR_TEST);
+    base_on = 0;
+}
+
+void gfx_draw(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t n, int flags) {
+    draw_list(c, xf, fbw, fbh, cmd, n, flags, NULL);
+}
+
+void gfx_draw_rect(gfx_client *c, const gfx_xf *xf, int fbw, int fbh, const uint32_t *cmd, size_t n, int flags, const int rect[4]) {
+    if (!rect || (rect[0] <= 0 && rect[1] <= 0 && rect[2] >= fbw && rect[3] >= fbh)) { draw_list(c, xf, fbw, fbh, cmd, n, flags, NULL); return; }
+    if (rect[2] <= 0 || rect[3] <= 0) return;
+    draw_list(c, xf, fbw, fbh, cmd, n, flags, rect);
+}
+
+uint32_t gfx_layer_ver(gfx_client *c, uint32_t id, int *w, int *h) {
+    gfx_layer *l = find_layer(c, id);
+    if (!l) return 0;
+    *w = l->w; *h = l->h;
+    return l->ver;
+}
+uint32_t gfx_image_ver(gfx_client *c, uint32_t id) {
+    gfx_image *m = find_image(c, id);
+    return m ? m->ver : 0;
 }
 
 int gfx_layer_def(gfx_client *c, uint32_t id, float w, float h, float scale, const uint32_t *cmd, size_t n) {
@@ -1187,7 +1227,7 @@ int gfx_layer_def(gfx_client *c, uint32_t id, float w, float h, float scale, con
     int pw = (int)ceilf(w * scale), ph = (int)ceilf(h * scale);
     if (pw < 1 || ph < 1 || pw > 4096 || ph > 4096) { snprintf(err, sizeof err, "layer %u: bad size %dx%d", id, pw, ph); return -1; }
     gfx_layer *l = calloc(1, sizeof *l);
-    l->id = id; l->w = pw; l->h = ph;
+    l->id = id; l->w = pw; l->h = ph; l->ver = ++ver_seq;
     glGenTextures(1, &l->tex);
     glBindTexture(GL_TEXTURE_2D, l->tex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, pw, ph, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);

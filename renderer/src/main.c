@@ -57,6 +57,7 @@
 #include <wayland-client.h>
 #include <wayland-egl.h>
 #include "config.h"
+#include "damage.h"
 #include "dbr.h"
 #include "dialect.h"
 #include "embed.h"
@@ -189,6 +190,10 @@ typedef struct client {
         unsigned format, w, h; size_t bpp; float img[4]; uint8_t *px; uint32_t lut[256];
         int pending, prepared, committed; uint32_t pending_seq, prepared_seq, committed_seq;
     } dbr;
+    /* partial redraw (damage.h, partial_redraw): this app's frames' damage, which mode it was taken for, the number
+       of the frame taken last (embed buffers' age), a number of its own (embed buffers' owner) */
+    dmg_map dmg; int dmg_mode; uint64_t dmg_serial, id;
+    uint64_t dmg_px, dmg_all;           /* pixels redrawn and pixels drawn whole, for the stats line */
     /* stats */
     uint64_t stat_t0; uint32_t stat_frames; uint64_t stat_sum, stat_max;
 } client;
@@ -844,6 +849,11 @@ static void stats(client *c, uint64_t dt) {
                      c->app, p[0], p[1], p[2], path, n, avg, max);
         else
             log_info("stats %s: %u fps, render avg %u us max %u us, path %s", c->app, p[0], p[1], p[2], path);
+        if (c->dmg_all) {
+            /* partial redraw: how much of the frames was drawn again (the car test's number) */
+            log_info("stats %s: partial redraw %u %% of the pixels", c->app, (unsigned)(c->dmg_px * 100 / c->dmg_all));
+            c->dmg_px = c->dmg_all = 0;
+        }
         c->stat_t0 = now; c->stat_frames = 0; c->stat_sum = 0; c->stat_max = 0;
     }
 }
@@ -853,16 +863,73 @@ static uint64_t cap_wait(const client *c, uint64_t now) {
     return c->min_us && c->dirty && !c->frame_cb && now - c->last_draw < c->min_us ? c->min_us - (now - c->last_draw) : 0;
 }
 
+/* ---------------- partial redraw (damage.h; partial_redraw, off by default) ---------------- */
+
+static int has_buffer_age = -1;
+static EGLBoolean (*swap_damage)(EGLDisplay, EGLSurface, const EGLint *, EGLint);
+static void partial_init(void) {
+    if (has_buffer_age >= 0) return;
+    const char *x = eglQueryString(edpy, EGL_EXTENSIONS);
+    has_buffer_age = x && strstr(x, "EGL_EXT_buffer_age") != NULL;
+    if (x && strstr(x, "EGL_KHR_swap_buffers_with_damage"))
+        swap_damage = (EGLBoolean (*)(EGLDisplay, EGLSurface, const EGLint *, EGLint))eglGetProcAddress("eglSwapBuffersWithDamageKHR");
+    else if (x && strstr(x, "EGL_EXT_swap_buffers_with_damage"))
+        swap_damage = (EGLBoolean (*)(EGLDisplay, EGLSurface, const EGLint *, EGLint))eglGetProcAddress("eglSwapBuffersWithDamageEXT");
+    log_info("partial redraw: %s, buffer age %s, swap with damage %s", cfg.partial_redraw ? "on" : "off",
+             has_buffer_age ? "yes" : "no", swap_damage ? "yes" : "no");
+}
+static uint32_t env_layer(void *u, uint32_t id, int *w, int *h) { return gfx_layer_ver(&((client *)u)->g, id, w, h); }
+static uint32_t env_image(void *u, uint32_t id) { return gfx_image_ver(&((client *)u)->g, id); }
+
+/* the damage of c's frame against its frame drawn before (fd); 0 when partial redraw does not apply (fd: whole) */
+static int damage_of(client *c, int w, int h, int mode, dmg_rect *fd) {
+    *fd = (dmg_rect){ 0, 0, w, h };
+    if (!cfg.partial_redraw || c->dialect == DIALECT_DBR || c->g.videos) { dmg_reset(&c->dmg); return 0; }
+    if (c->dmg_mode != mode) { dmg_reset(&c->dmg); c->dmg_mode = mode; }
+    dmg_env env = { env_layer, env_image, c, c->g.upstream_ops };
+    dmg_scan(&c->dmg, w, h, c->xf.s, c->xf.ox, c->xf.oy, c->frame, c->frame_words, &env);
+    dmg_take(&c->dmg, fd);
+    c->dmg_serial++;
+    return 1;
+}
+/* what a buffer age frames old must have drawn again (rect: x y w h, y down); 0: all of it */
+static int redraw_rect(client *c, int age, int rect[4]) {
+    dmg_rect r;
+    if (!dmg_for_age(&c->dmg, age, &r)) return 0;
+    if (r.w <= 0 || r.h <= 0) r = (dmg_rect){ 0, 0, 1, 1 };   /* nothing changed: one pixel, so there is a damage to hand over */
+    rect[0] = r.x; rect[1] = r.y; rect[2] = r.w; rect[3] = r.h;
+    return 1;
+}
+static void count_damage(client *c, const int *rect, int w, int h) {
+    c->dmg_px += rect ? (uint64_t)rect[2] * rect[3] : (uint64_t)w * h;
+    c->dmg_all += (uint64_t)w * h;
+}
+
 static void render_layer(client *c) {
     if (!c->es || !c->dirty || c->frame_cb) return;
     uint64_t t0 = now_us();
     if (cap_wait(c, t0)) return;                          /* too early for its cap: stays dirty, drawn later */
     c->last_draw = t0;
     eglMakeCurrent(edpy, c->es, c->es, ectx);
-    gfx_draw(&c->g, &c->xf, c->w, c->h, c->frame, c->frame_words, 1);
+    dmg_rect fd;
+    int rect[4], part = 0, known = damage_of(c, c->w, c->h, MODE_LAYER, &fd);
+    if (known) {
+        partial_init();
+        EGLint age = 0;
+        if (has_buffer_age && !eglQuerySurface(edpy, c->es, EGL_BUFFER_AGE_EXT, &age)) age = 0;
+        part = redraw_rect(c, age, rect);
+    }
+    if (part) gfx_draw_rect(&c->g, &c->xf, c->w, c->h, c->frame, c->frame_words, 1, rect);
+    else gfx_draw(&c->g, &c->xf, c->w, c->h, c->frame, c->frame_words, 1);
+    if (known) count_damage(c, part ? rect : NULL, c->w, c->h);
     c->frame_cb = wl_surface_frame(c->ws);
     wl_callback_add_listener(c->frame_cb, &frame_listener, c);
-    eglSwapBuffers(edpy, c->es);
+    if (known && swap_damage) {
+        /* what changed since the frame shown before (GL: rows from the bottom); nothing: one pixel */
+        if (fd.w <= 0 || fd.h <= 0) fd = (dmg_rect){ 0, 0, 1, 1 };
+        EGLint r[4] = { fd.x, c->h - fd.y - fd.h, fd.w, fd.h };
+        swap_damage(edpy, c->es, r, 1);
+    } else eglSwapBuffers(edpy, c->es);
     c->dirty = 0;
     c->drawn_changes = c->changes;
     dbr_drawn(c);
@@ -882,6 +949,22 @@ static void render_layer(client *c) {
    waits for the compositor's frame callback; with tick_early it is drawn while the compositor still has the one
    before, when no drawn frame waits, and the app is asked for its next frame (TICK) once its last one is drawn and
    nothing drawn waits: it builds frame N+1 while the compositor shows frame N. */
+/* embed buffers: which frame of which app each holds (partial redraw: its age), and the damage of the frames drawn
+   since the last commit (handed to the compositor with it) */
+#define EBUF_MAX 16
+static struct { uint64_t serial, owner; unsigned gen; } ebuf[EBUF_MAX];
+static dmg_rect edmg; static int edmg_full = 1; static uint64_t edmg_owner, ecommitted;
+static int embed_age(const client *c, int b) {
+    if (b < 0 || b >= EBUF_MAX || ebuf[b].owner != c->id || ebuf[b].gen != embed_generation() || !ebuf[b].serial) return 0;
+    return (int)(c->dmg_serial - ebuf[b].serial);
+}
+static void embed_drawn(const client *c, int b, const dmg_rect *fd) {
+    if (b >= 0 && b < EBUF_MAX) { ebuf[b].serial = c->dmg_serial; ebuf[b].owner = c->id; ebuf[b].gen = embed_generation(); }
+    if (edmg_owner && edmg_owner != c->id) edmg_full = 1;
+    edmg_owner = c->id;
+    if (fd) edmg = dmg_union(edmg, *fd); else edmg_full = 1;
+}
+
 static void render_embed(void) {
     client *c = embed_owner;
     if (!c) return;
@@ -908,11 +991,19 @@ static void render_embed(void) {
             } else {
                 dbr_blit(embed_pixels(b), w, h, img, c->dbr.px, pw, ph, c->dbr.format, c->dbr.lut);
             }
+            embed_drawn(c, -1, NULL);
         } else {
             int gpu = embed_gpu_index(b), flags = embed_gl_begin(gpu, w, h);
             if (flags < 0) return;
-            gfx_draw(&c->g, &c->xf, w, h, c->frame, c->frame_words, flags);
+            dmg_rect fd;
+            int rect[4], part = 0, known = damage_of(c, w, h, MODE_EMBED, &fd);
+            /* a GPU buffer keeps what was drawn into it: only what it lacks is drawn again (a readback is read whole) */
+            if (known && gpu >= 0) part = redraw_rect(c, embed_age(c, b), rect);
+            if (part) gfx_draw_rect(&c->g, &c->xf, w, h, c->frame, c->frame_words, flags, rect);
+            else gfx_draw(&c->g, &c->xf, w, h, c->frame, c->frame_words, flags);
+            if (known) count_damage(c, part ? rect : NULL, w, h);
             embed_gl_end(gpu, embed_pixels(b), w, h);
+            embed_drawn(c, b, known ? &fd : NULL);
         }
         embed_filled();
         c->dirty = 0;
@@ -922,6 +1013,12 @@ static void render_embed(void) {
     }
     if (embed_can_commit()) {
         embed_gl_resolve();
+        /* the compositor is told what changed since the frame it has (another app's frame before: all of it) */
+        if (cfg.partial_redraw && !edmg_full && edmg_owner == ecommitted) {
+            if (edmg.w <= 0 || edmg.h <= 0) edmg = (dmg_rect){ 0, 0, 1, 1 };
+            embed_set_damage(edmg.x, edmg.y, edmg.w, edmg.h);
+        }
+        ecommitted = edmg_owner; edmg = (dmg_rect){ 0, 0, 0, 0 }; edmg_full = 0;
         embed_commit();
         dbr_committed(c);
         if (c->frames_shown++ == 0) send_state(c);
@@ -1127,6 +1224,7 @@ static void client_free(client *c) {
     if (c->rec) fclose(c->rec);
     close(c->fd);
     free(c->in); free(c->out); free(c->frame); free(c->dbr.px);
+    dmg_free(&c->dmg);
     clients[c->slot] = NULL;
     free(c);
     update_all();
@@ -1297,6 +1395,7 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         set_dialect(c, d);
     }
     if (!draws_nothing(c, type)) c->changes++;
+    if (type == M_ATLAS || type == M_RAMP) dmg_reset(&c->dmg);   /* glyphs or ramps may draw otherwise: whole */
     switch (type) {
     case M_HELLO:
         hello(c, p, len);
@@ -1680,12 +1779,18 @@ static void accept_client(void) {
     int sz = 4 << 20; setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &sz, sizeof sz);
     client *c = calloc(1, sizeof *c);
     c->fd = fd; c->slot = slot; c->xf.s = 1; c->es = EGL_NO_SURFACE; c->mode = MODE_LAYER; c->uid = UINT32_MAX; c->g.name = c->app;
+    { static uint64_t ids; c->id = ++ids; }
+    dmg_init(&c->dmg);
     struct ucred cr; socklen_t cl = sizeof cr;
     if (!getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &cr, &cl)) c->uid = cr.uid;
     clients[slot] = c;
 }
 
 /* ---------------- offscreen replay (testing on a PC) ---------------- */
+/* --partial: every frame is drawn whole (the reference) and, into a second framebuffer that keeps the frame before,
+   only its damage (damage.h); the two must be the same pixel for pixel. Prints how much was drawn again and how long
+   each took; exit 1 on a difference. */
+static int replay_partial;
 static int replay(const char *in, const char *out, const char *raw, uint32_t uid) {
     setenv("EGL_PLATFORM", "surfaceless", 0);
     if (egl_setup(EGL_DEFAULT_DISPLAY, 1) < 0) return 1;
@@ -1698,7 +1803,12 @@ static int replay(const char *in, const char *out, const char *raw, uint32_t uid
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
     uint8_t *buf = malloc(n + 4); if (fread(buf, 1, n, f) != (size_t)n) return 1; fclose(f);
     client c; memset(&c, 0, sizeof c); c.fd = -1; c.xf.s = 1; c.mode = MODE_LAYER; strcpy(c.app, "replay");
-    c.uid = uid; c.g.name = c.app;
+    c.uid = uid; c.g.name = c.app; c.id = 1;
+    dmg_init(&c.dmg);
+    if (replay_partial) cfg.partial_redraw = 1;
+    GLuint ptex = 0, pfbo = 0;
+    uint8_t *pxa = NULL, *pxb = NULL;
+    int bad = 0, pw0 = 0, ph0 = 0; uint64_t tpart = 0, area = 0, all = 0, maxbad = 0;
     GLuint tex = 0, fbo = 0;
     FILE *rf = raw ? fopen(raw, "wb") : NULL;
     uint8_t *rpx = NULL;
@@ -1716,10 +1826,43 @@ static int replay(const char *in, const char *out, const char *raw, uint32_t uid
                 glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
             }
             glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+            glFinish();
             uint64_t t0 = now_us();
             gfx_draw(&c.g, &c.xf, c.w, c.h, (uint32_t *)pl, len / 4, 1);
             glFinish();
             tsum += now_us() - t0; frames++;
+            if (replay_partial) {
+                if (!pfbo || pw0 != c.w || ph0 != c.h) {
+                    if (pfbo) { glDeleteFramebuffers(1, &pfbo); glDeleteTextures(1, &ptex); free(pxa); free(pxb); }
+                    pw0 = c.w; ph0 = c.h;
+                    glGenTextures(1, &ptex); glBindTexture(GL_TEXTURE_2D, ptex);
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, c.w, c.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+                    glGenFramebuffers(1, &pfbo); glBindFramebuffer(GL_FRAMEBUFFER, pfbo);
+                    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ptex, 0);
+                    pxa = malloc((size_t)c.w * c.h * 4); pxb = malloc((size_t)c.w * c.h * 4);
+                    dmg_reset(&c.dmg);
+                }
+                c.frame = (uint32_t *)pl; c.frame_words = len / 4;
+                dmg_rect fd; int rect[4], part = 0;
+                damage_of(&c, c.w, c.h, MODE_LAYER, &fd);
+                part = redraw_rect(&c, 1, rect);           /* this framebuffer holds the frame before: age 1 */
+                glBindFramebuffer(GL_FRAMEBUFFER, pfbo);
+                glFinish();
+                uint64_t t1 = now_us();
+                if (part) gfx_draw_rect(&c.g, &c.xf, c.w, c.h, c.frame, c.frame_words, 1, rect);
+                else gfx_draw(&c.g, &c.xf, c.w, c.h, c.frame, c.frame_words, 1);
+                glFinish();
+                tpart += now_us() - t1;
+                area += part ? (uint64_t)rect[2] * rect[3] : (uint64_t)c.w * c.h; all += (uint64_t)c.w * c.h;
+                glReadPixels(0, 0, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, pxb);
+                glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+                glReadPixels(0, 0, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, pxa);
+                uint64_t diff = 0;
+                for (size_t q = 0; q < (size_t)c.w * c.h * 4; q += 4) if (memcmp(pxa + q, pxb + q, 4)) diff++;
+                if (diff) { bad++; if (diff > maxbad) maxbad = diff;
+                    log_error("frame %d: %llu pixels differ (damage %d,%d %dx%d)", frames, (unsigned long long)diff, part ? rect[0] : 0, part ? rect[1] : 0, part ? rect[2] : c.w, part ? rect[3] : c.h); }
+                c.frame = NULL; c.frame_words = 0;
+            }
             if (rf) {
                 if (!rpx) rpx = malloc((size_t)c.w * c.h * 4);
                 glReadPixels(0, 0, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, rpx);
@@ -1731,6 +1874,12 @@ static int replay(const char *in, const char *out, const char *raw, uint32_t uid
     }
     if (rf) { fclose(rf); free(rpx); }
     if (!fbo) { log_error("no frame in %s", in); return 1; }
+    if (replay_partial) {
+        printf("partial: %d frames, %d differ (most %llu px), redrawn %.1f %% of the pixels, whole %.2f ms, partial %.2f ms a frame\n",
+               frames, bad, (unsigned long long)maxbad, all ? 100.0 * area / all : 0, tsum / 1000.0 / (frames ? frames : 1), tpart / 1000.0 / (frames ? frames : 1));
+        free(pxa); free(pxb); dmg_free(&c.dmg);
+        if (bad) return 1;
+    }
     uint8_t *px = malloc((size_t)c.w * c.h * 4);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glReadPixels(0, 0, c.w, c.h, GL_RGBA, GL_UNSIGNED_BYTE, px);
@@ -1872,7 +2021,7 @@ static void beside_binary(int gate_given) {
 }
 
 static void usage(const char *a0) {
-    fprintf(stderr, "usage: %s [-c FILE] [-s key=value]... [-v] [--share | --unshare] | --replay FILE --out FILE.pam [--raw FILE.rgba] [--uid N]\n", a0);
+    fprintf(stderr, "usage: %s [-c FILE] [-s key=value]... [-v] [--share | --unshare] | --replay FILE --out FILE.pam [--raw FILE.rgba] [--uid N] [--partial]\n", a0);
 }
 
 /* IterioDev's renderer (his App Manager's service package, also as the Store's "mgu-renderd" tool): it binds the same
@@ -1928,6 +2077,7 @@ int main(int argc, char **argv) {
             if (cfg_set_pair(&cfg, argv[++i])) return 2;
         }
         else if (!strcmp(argv[i], "--replay") && i + 1 < argc) rin = argv[++i];
+        else if (!strcmp(argv[i], "--partial")) replay_partial = 1;
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) rout = argv[++i];
         else if (!strcmp(argv[i], "--raw") && i + 1 < argc) rraw = argv[++i];
         else if (!strcmp(argv[i], "--uid") && i + 1 < argc) ruid = (uint32_t)strtoul(argv[++i], NULL, 10);
