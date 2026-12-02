@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+process.env.GARAGE_MENU = 'off';
+/**
+ * Electric's tests: the drive system, range learning and the estimate before it, the engine start point, health and
+ * energy, charge sessions and the log, drives split into electric and engine km, reading only while wanted, reply
+ * decoding, and that every page draws for a plug-in hybrid, an electric car, a 48 V mild hybrid, a car with neither
+ * and a car that answered nothing yet. Plain node, Node 8 compatible:
+ *
+ *   node tests/p96_electric.test.js
+ */
+const assert = require('assert');
+const path = require('path');
+const APP = path.join(__dirname, '..', 'apps', 'p96_electric');
+const M = require(path.join(APP, 'model'));
+const RT = path.join(__dirname, '..', 'kit', 'runtime');
+const { Recorder } = require(path.join(RT, 'record'));
+
+const tests = [];
+function test(name, fn) { tests.push([name, fn]); }
+const near = (a, b, d, msg) => assert.ok(Math.abs(a - b) <= (d || 0.01), (msg || '') + ': ' + a + ' not near ' + b);
+
+/* ---------- the drive system ---------- */
+test('kind: nothing answered and no hint is unknown, never a guess', () => {
+    assert.strictEqual(M.kindOf('auto', {}, null), 'unknown');
+    assert.strictEqual(M.kindOf('auto', {}, { fuel: 'petrol', hybrid: false }), 'unknown');
+});
+test('kind: the setting wins, then what answered, then the engine profile', () => {
+    assert.strictEqual(M.kindOf('bev', { hybrid: true }), 'bev');
+    assert.strictEqual(M.kindOf('48v', {}), 'mhev');
+    assert.strictEqual(M.kindOf('auto', { hybrid: true }), 'phev');
+    assert.strictEqual(M.kindOf('auto', { hybrid: true, bev: true }), 'bev');
+    assert.strictEqual(M.kindOf('auto', { noHybrid: true, mild48: true }), 'mhev');
+    assert.strictEqual(M.kindOf('auto', { noHybrid: true, no48: true }), 'none');
+    assert.strictEqual(M.kindOf('auto', {}, { fuel: 'electric' }), 'bev');
+    assert.strictEqual(M.kindOf('auto', {}, { fuel: 'petrol', hybrid: true }), 'phev');
+});
+test('detect: a refusal from the battery unit means a battery; silence 3 times with another unit answering means none', () => {
+    const saved = [];
+    const d = new M.Detect({ get: () => null, set: (f) => saved.push(Object.assign({}, f)) });
+    d.hv('none', true); d.hv('none', true);
+    assert.ok(!d.facts.noHybrid);
+    d.hv('none', true);
+    assert.strictEqual(d.facts.noHybrid, true);
+    const e = new M.Detect();
+    e.hv('refused', false);
+    assert.strictEqual(e.facts.hybrid, true);
+    for (let i = 0; i < 10; i++) e.hv('none', true);
+    assert.ok(!e.facts.noHybrid, 'a battery once seen is never switched off');
+    assert.ok(saved.length >= 1, 'the facts are kept');
+});
+test('detect: a battery with more than 45 kWh usable is a fully electric car', () => {
+    const d = new M.Detect();
+    d.hv('value'); d.energy(30);
+    assert.strictEqual(M.kindOf('auto', d.facts), 'phev');
+    d.energy(77.6);
+    assert.strictEqual(M.kindOf('auto', d.facts), 'bev');
+});
+test('detect: alone (no other unit answering) it takes 6 silences', () => {
+    const d = new M.Detect();
+    for (let i = 0; i < 5; i++) d.hv('none', false);
+    assert.ok(!d.facts.noHybrid);
+    d.hv('none', false);
+    assert.ok(d.facts.noHybrid);
+});
+
+/* ---------- where the engine starts ---------- */
+test('reserve: 11 % until two engine starts, then their median; the setting wins; an EV counts to its own', () => {
+    assert.strictEqual(M.reserveOf('phev', 'auto', 0, []), 11);
+    assert.strictEqual(M.reserveOf('phev', 'auto', 0, [14]), 11);
+    assert.strictEqual(M.reserveOf('phev', 'auto', 0, [14, 18, 16]), 16);
+    assert.strictEqual(M.reserveOf('phev', '5', 0, [14, 18]), 5);
+    assert.strictEqual(M.reserveOf('bev', 'auto', '10', [14, 18]), 10);
+    assert.strictEqual(M.reserveOf('bev', 'auto', '0', []), 0);
+});
+test('reserve: engine starts above 20 % or in the held zone are not points', () => {
+    let s = M.engineStart([], 25);
+    assert.deepStrictEqual(s, []);
+    s = M.engineStart(s, 9);
+    assert.deepStrictEqual(s, []);
+    s = M.engineStart(s, 15.24);
+    assert.deepStrictEqual(s, [15.2]);
+});
+
+/* ---------- range ---------- */
+const est = (model, soc, tC, climate, extra) => M.estimate(model, Object.assign({ kind: 'phev', soc: soc, tC: tC, climate: climate,
+    pace: null, comfortKw: 0, reserve: 11, kwhPerPct: 0.12 * 0.92, range20: 50 }, extra || {}));
+test('range: before learning, the temperature curve, colder is shorter', () => {
+    const m = new M.RangeModel({});
+    const warm = est(m, 100, 20, true), cold = est(m, 100, -10, true);
+    assert.strictEqual(warm.learned, false);
+    near(warm.full, 50, 0.5, 'a full battery at 20 °C');
+    assert.ok(cold.full < 30 && cold.full > 20, 'at -10 °C: ' + cold.full);
+    assert.ok(warm.lo <= warm.mid && warm.mid <= warm.hi);
+});
+test('range: the curve scales with the 20 °C range setting', () => {
+    const m = new M.RangeModel({});
+    near(est(m, 100, 20, true, { range20: 60 }).full, 60, 0.5);
+});
+test('range: climate off before learning gives range back, the A/C costs range', () => {
+    const m = new M.RangeModel({});
+    const on = est(m, 60, 5, true).mid, off = est(m, 60, 5, false).mid, ac = est(m, 60, 5, 'ac').mid;
+    assert.ok(off > on, 'off ' + off + ' > on ' + on);
+    assert.ok(ac < on, 'A/C ' + ac + ' < on ' + on);
+});
+test('range: the charge below the engine start point does not count', () => {
+    const m = new M.RangeModel({});
+    assert.strictEqual(est(m, 11, 15, true).mid, 0);
+    assert.ok(est(m, 30, 15, true).mid > 0);
+});
+test('range: learned from electric driving, per speed band (motorway costs more per km than town)', () => {
+    const m = new M.RangeModel({});
+    // 40 km of town driving at 30 km/h, 2 % per km plus a 1 %/h climate draw, in 1 km stretches
+    for (let i = 0; i < 40; i++) m.learn(2 + 1 / 30, 1 / 30, 1, 15, 0.11, false, 0);
+    // 20 km on the motorway at 120 km/h, 3 % per km
+    for (let i = 0; i < 20; i++) m.learn(3 + 1 / 120, 1 / 120, 1, 15, 0.11, false, 0);
+    const town = est(m, 61, 15, false, { pace: 30 }), fast = est(m, 61, 15, false, { pace: 120 });
+    assert.strictEqual(town.learned, true);
+    assert.ok(town.mid > fast.mid, 'town ' + town.mid + ' > motorway ' + fast.mid);
+    near(fast.perKm, 2.6, 0.5, 'the motorway band leans to its own 3 %/km');
+});
+test('range: standing with the engine off teaches the climate draw per hour', () => {
+    const m = new M.RangeModel({});
+    for (let i = 0; i < 12; i++) m.learn(0.5, 1 / 12, 0, 2, 0.11, true, 0);     // 6 %/h standing, heating at 2 °C
+    const a = m.auxRate(2, 0.11, true);
+    assert.strictEqual(a.learned, true);
+    near(a.rate, 6, 0.6, 'climate draw %/h');
+});
+test('range: an EV before learning uses its usable kWh over a typical use by temperature', () => {
+    const m = new M.RangeModel({});
+    const e = M.estimate(m, { kind: 'bev', soc: 100, tC: 20, climate: true, reserve: 0, kwhPerPct: 0.776, usable: 77.6 });
+    near(e.full, 77.6 / 0.175, 15, 'full range at 20 °C');
+});
+
+/* ---------- health and energy ---------- */
+test('health: an EV from usable kWh against new, implausible ones dropped; a PHEV from its battery unit', () => {
+    near(M.sohOf('bev', null, 77.6, 81), 95.8, 0.1);
+    assert.strictEqual(M.sohOf('bev', null, 20, 81), null);
+    assert.strictEqual(M.sohOf('phev', 92, null, null), 92);
+});
+test('energy: kWh per % and stored', () => {
+    near(M.kwhPerPct('phev', 12, 92), 0.1104, 0.0001);
+    near(M.kwhPerPct('bev', 81, null, 77.6), 0.776, 0.0001);
+    near(M.storedKwh('phev', 50, 12, 92), 5.52, 0.01);
+    near(M.storedKwh('bev', 50, 81, null, 77.6, 40.2), 40.2, 0.01);
+});
+test('power: volts x amps with the sign, and what the battery does', () => {
+    near(M.powerKw(350, -50, -1), 17.5, 0.01);
+    assert.strictEqual(M.flowOf(17.5, true), 'drive');
+    assert.strictEqual(M.flowOf(-8, true), 'regen');
+    assert.strictEqual(M.flowOf(-3.6, false), 'charge');
+    assert.strictEqual(M.flowOf(0.1, false), 'idle');
+    assert.strictEqual(M.powerKw(null, 3), null);
+});
+
+/* ---------- charges ---------- */
+const MIN = 60000;
+test('charge: rising while parked is a session; it is logged when the car drives off', () => {
+    const c = new M.Charges({});
+    let t = 0;
+    c.reading(30, t, { kwhPerPct: 0.11 });
+    for (let s = 31; s <= 80; s++) { t += MIN; c.reading(s, t, { kwhPerPct: 0.11 }); }
+    assert.ok(c.shown(t, 0.11).open, 'open while charging');
+    assert.strictEqual(c.log.length, 0);
+    t += MIN; c.reading(80, t, { moving: true, kwhPerPct: 0.11 });
+    assert.strictEqual(c.log.length, 1);
+    assert.strictEqual(c.log[0].from, 30); assert.strictEqual(c.log[0].to, 80);
+    near(c.log[0].kwh, 5.5, 0.01);
+});
+test('charge: a jump after the head unit slept counts, even when the car already moves', () => {
+    const c = new M.Charges({});
+    c.reading(22, 0, {});
+    c.reading(96, 8 * 3600000, { moving: true });
+    assert.strictEqual(c.log.length, 1);
+    assert.strictEqual(c.log[0].to - c.log[0].from, 74);
+});
+test('charge: regen while driving is never a charge; a 2 % rise is too small', () => {
+    const c = new M.Charges({});
+    c.reading(40, 0, { moving: true });
+    c.reading(41.5, 20000, { moving: true });
+    c.reading(41, 40000, { moving: false });
+    c.reading(43, 50 * MIN, { moving: false });
+    c.reading(43, 51 * MIN, { moving: true });
+    assert.strictEqual(c.log.length, 0);
+});
+test('charge: the log keeps 200, totals per month, all time and per day with the cost', () => {
+    const now = new Date(2026, 11, 20, 12, 0).getTime(), DAY = 86400000;
+    const log = [{ from: 20, to: 80, toT: now - DAY, kwh: 6 }, { from: 30, to: 90, toT: now - 3 * DAY, kwh: 6 }, { from: 10, to: 100, toT: new Date(2026, 9, 5).getTime(), kwh: 9 }];
+    const tot = M.logTotals(log, now, 0.25);
+    assert.strictEqual(tot.month.n, 2);
+    near(tot.month.kwh, 12, 0.001);
+    near(tot.month.cost, 12 * 1.1 * 0.25, 0.001);
+    assert.strictEqual(tot.all.n, 3);
+    near(tot.days[12], 6, 0.001); near(tot.days[10], 6, 0.001); near(tot.days[13], 0, 0.001);
+});
+
+/* ---------- drives, charging, health over time ---------- */
+test('drives: electric and engine km, engine starts while moving, a new drive after 3 minutes standing', () => {
+    const d = new M.Drives({});
+    let t = 0;
+    const run = (secs, speed, rpm, kw) => { for (let i = 0; i < secs * 10; i++) { t += 100; d.feed(t, { speed: speed, rpm: rpm, kw: kw }); } };
+    run(360, 50, 0, 15);         // 5 km electric
+    run(360, 100, 2000, 2);      // 10 km on the engine (one start)
+    const cur = d.latest();
+    near(cur.km, 15, 0.1); near(cur.evKm, 5, 0.1);
+    assert.strictEqual(cur.starts, 1);
+    near(M.shareOf(cur), 33.3, 0.5);
+    run(200, 0, 0, 0);            // stood 3 min 20 s
+    run(10, 30, 0, 5);
+    assert.strictEqual(d.st.list.length, 1, 'the first drive was kept');
+    assert.ok(d.latest().km < 1, 'a new drive started');
+    const w = d.since(0);
+    assert.strictEqual(w.n, 2);
+});
+test('drives: a petrol car, an EV', () => {
+    const d = new M.Drives({});
+    let t = 0;
+    for (let i = 0; i < 600; i++) { t += 100; d.feed(t, { speed: 60, rpm: 1800 }); }
+    assert.strictEqual(M.shareOf(d.latest()), 0);
+    const e = new M.Drives({});
+    t = 0;
+    for (let i = 0; i < 600; i++) { t += 100; e.feed(t, { speed: 60, rpm: null, bev: true }); }
+    assert.strictEqual(M.shareOf(e.latest()), 100);
+});
+test('drive cost: electricity with losses, fuel from the trip computer average', () => {
+    const c = M.driveCost({ km: 20, evKm: 10, kwh: 2 }, 0.25, 1.6, 5);
+    near(c.electric, 0.55, 0.001); near(c.fuelL, 1, 0.001); near(c.total, 0.55 + 1.6, 0.001);
+    assert.strictEqual(M.driveCost({ km: 5, kwh: 1 }, 0.25, 1.6, null).fuel, null);
+});
+test('charging: time to a target from the power now, slower above 80 %', () => {
+    near(M.chargeEta(40, 80, 7.2, 0.11), 40 * 0.11 / 7.2 * 60, 0.01);
+    assert.ok(M.chargeEta(40, 100, 7.2, 0.11) > M.chargeEta(40, 80, 7.2, 0.11) + 20 * 0.11 / 7.2 * 60);
+    assert.strictEqual(M.chargeEta(85, 80, 7.2, 0.11), 0);
+    assert.strictEqual(M.chargeEta(40, 80, 0, 0.11), null);
+});
+test('regen: kWh back as km of range', () => { near(M.regenKm(1.2, 0.2), 6, 0.001); assert.strictEqual(M.regenKm(1, 0), null); });
+test('health history: one value per month, newest kept', () => {
+    let h = M.sohMonth([], new Date(2026, 10, 3).getTime(), 93.04);
+    h = M.sohMonth(h, new Date(2026, 10, 20).getTime(), 92.9);
+    h = M.sohMonth(h, new Date(2026, 11, 1).getTime(), 92.6);
+    assert.deepStrictEqual(h, [[202611, 92.9], [202612, 92.6]]);
+});
+test('drive mode: the plug-in hybrid modes by name and number', () => {
+    assert.strictEqual(M.driveModeOf(20).name, 'Electric');
+    assert.ok(M.driveModeOf('PHEV_ELECTRIC_STANDARD').electric);
+    assert.ok(M.driveModeOf(17).hybrid);
+    assert.ok(M.driveModeOf('BOOST').sport);
+    assert.strictEqual(M.driveModeOf(63), null);
+});
+
+/* ---------- reading only while wanted ---------- */
+test('reads: never with the car left; parked 3 min and unused 10 min stops them', () => {
+    const now = 1e9;
+    assert.strictEqual(M.readsAllowed({ left: true, now: now, lastMove: now, lastUser: now }), false);
+    assert.strictEqual(M.readsAllowed({ now: now, lastMove: now - 60000, lastUser: 0 }), true);
+    assert.strictEqual(M.readsAllowed({ now: now, lastMove: now - 4 * 60000, lastUser: now - 11 * 60000 }), false);
+    assert.strictEqual(M.readsAllowed({ now: now, lastMove: now - 4 * 60000, lastUser: now - 60000 }), true);
+});
+test('backoff: three failures, then every 5 minutes', () => {
+    const b = new M.Backoff();
+    b.note('x', false, 0); b.note('x', false, 0); assert.ok(b.due('x', 1));
+    b.note('x', false, 0); assert.ok(!b.due('x', 1000)); assert.ok(b.due('x', 301000));
+    b.note('x', true); assert.ok(b.due('x', 1));
+});
+
+/* ---------- decoding ---------- */
+test('decode: fields of one reply, signed, scaled, out of range dropped', () => {
+    const c = { did: 'DDC0', fields: { min: { at: 0, bytes: 2, factor: 0.01, signed: true, min: -40, max: 80 }, max: { at: 2, bytes: 2, factor: 0.01, signed: true, min: -40, max: 80 } } };
+    const r = M.decodeFields([0x62, 0xDD, 0xC0, 0xFF, 0x38, 0x07, 0xD0], c);
+    near(r.min, -2, 0.001); near(r.max, 20, 0.001);
+    assert.strictEqual(M.decodeFields([0x7F, 0x22, 0x31], c), null);
+    assert.strictEqual(M.decodeFields([0x62, 0xDD, 0xC1, 0, 0], c), null, 'another DID');
+});
+test('decode: an array of cells ends at 7FFF', () => {
+    const c = { did: 'E554', array: { bytes: 2, factor: 0.001, min: 2.5, max: 4.4 } };
+    const r = M.decodeArray([0x62, 0xE5, 0x54, 0x0E, 0x88, 0x0E, 0x92, 0x7F, 0xFF, 0, 0], c);
+    assert.deepStrictEqual(r.map((x) => Math.round(x * 1000)), [3720, 3730]);
+    assert.strictEqual(M.outcomeOf(null), 'none'); assert.strictEqual(M.outcomeOf([0x7F, 0x22, 0x31]), 'refused');
+});
+test('cells: lowest, highest, spread', () => {
+    const c = M.cellsOf([3.72, 3.71, 3.735, 0, 9]);
+    assert.strictEqual(c.n, 3); assert.strictEqual(c.minAt, 2); assert.strictEqual(c.spread, 25);
+    assert.strictEqual(M.spreadLevel(25), 'ok'); assert.strictEqual(M.spreadLevel(80), 'bad');
+});
+
+/* ---------- the pages draw ---------- */
+let P = null;
+try { P = require(path.join(APP, 'pages')); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
+if (P) {
+    test('pages: every page draws for each drive system, with the demo and with nothing from the car', () => {
+        const now = new Date(2026, 11, 2, 18, 30).getTime();
+        ['phev', 'bev', 'mhev', 'none', 'unknown'].forEach((kind) => {
+            [true, false].forEach((demo) => {
+                const S = P.sample(now, kind, demo);
+                const tabs = P.tabsFor(S);
+                assert.ok(tabs.length >= 1);
+                tabs.concat(['help', 'settings']).forEach((tab, i) => {
+                    const rec = new Recorder(1600, 600);
+                    const V = { page: tab === 'help' || tab === 'settings' ? tab : 'main', tab: Math.min(i, tabs.length - 1), topic: 0 };
+                    P.draw(rec, S, V, 1.5, P.NOOP);
+                    assert.ok(rec.words().length > 10, kind + ' ' + tab + ' drew');
+                });
+            });
+        });
+    });
+}
+
+let fails = 0;
+tests.forEach((t) => {
+    try { t[1](); console.log('ok   ' + t[0]); } catch (e) { fails++; console.log('FAIL ' + t[0] + '\n     ' + (e && e.stack || e).split('\n').slice(0, 3).join('\n     ')); }
+});
+console.log(tests.length + ' tests, ' + (fails ? fails + ' failed' : 'all passed'));
+if (fails) process.exit(1);

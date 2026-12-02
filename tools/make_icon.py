@@ -171,8 +171,18 @@ def _hud(d, c, s, w, col, acc):
     poly(d, [(c - s * 0.1, c - s * 0.42), (c + s * 0.12, c - s * 0.42), (c - s * 0.02, c - s * 0.08)], int(w * 0.8), col)
 
 
+def _electric(d, c, s, w, col, acc):
+    # Electric: a battery on its side with its terminal, a lightning bolt inside it
+    x0, x1, y0, y1 = c - s * 0.95, c + s * 0.8, c - s * 0.55, c + s * 0.55
+    d.rounded_rectangle([x0, y0, x1, y1], radius=s * 0.16, outline=col, width=w)
+    d.rounded_rectangle([x1 + w * 0.4, c - s * 0.2, x1 + w * 0.4 + s * 0.16, c + s * 0.2], radius=s * 0.05, fill=col)
+    bx = (x0 + x1) / 2
+    d.polygon([(bx + s * 0.12, y0 + s * 0.16), (bx - s * 0.3, c + s * 0.06), (bx - s * 0.02, c + s * 0.06),
+               (bx - s * 0.14, y1 - s * 0.16), (bx + s * 0.3, c - s * 0.06), (bx + s * 0.02, c - s * 0.06)], fill=acc)
+
+
 # name -> draw(d, centre, radius, stroke, ink, detail); add new apps' glyphs here
-GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud}
+GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric}
 
 
 def _draw(fn, s):
