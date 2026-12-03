@@ -17,7 +17,7 @@ const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), msg + ' (g
 
 // ---- the car's replies -------------------------------------------------------------------------------------------
 const FIX = path.join(__dirname, 'fixtures', 'redline-nav-carplay-2026-11-09.txt');
-const rows = fs.readFileSync(FIX, 'utf8').trim().split('\n').map((l) => {
+const rows = fs.readFileSync(FIX, 'utf8').trim().split(/\r?\n/).map((l) => {   // CRLF in a Windows checkout
     const m = l.match(/^(\S+) nav: (\S+) (?:(\S+) )?= (.*)$/);
     return m ? { t: Date.parse(m[1]), src: m[2], field: m[3] || '', v: JSON.parse(m[4]) } : null;
 }).filter((r) => r);
