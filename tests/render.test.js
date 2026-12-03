@@ -182,6 +182,20 @@ function whoGets(servers, ms) {
         legacy.p96drawWant = true;
         assert.strictEqual(legacy._hello().toString(), 'x', 'a legacy HELLO never carries it');
     });
+    await check('Draw only what changed never set (no app.json declares it): the default, no reconnect after the first frame (F76)', () => {
+        const at = (v) => ({ get: (k) => (k === 'partialDraw' ? v : undefined) });
+        assert.strictEqual(R.partialDrawOn(at(undefined)), true, 'never set: On, as the Display card shows it');
+        assert.strictEqual(R.partialDrawOn(at(null)), true);
+        assert.strictEqual(R.partialDrawOn(at('off')), false);
+        assert.strictEqual(R.partialDrawOn(at('on')), true);
+        const c = new renderd.RenderClient('p96_test', log, { native: true });
+        c._hello();
+        let reconnects = 0;
+        c.reconnect = () => { reconnects++; return true; };
+        c.ready = true;
+        for (let i = 0; i < 5; i++) R.partialDraw(c, R.partialDrawOn(at(undefined)));
+        assert.strictEqual(reconnects, 0, 'a new install reconnected after its first frame');
+    });
     await check('performance overlay text: frames sent, the renderer\'s stats, which renderer', () => {
         const d = { gpuStats: { fps: 60, avgUs: 2100, maxUs: 4000 }, gpu: { p96: { caps: 7 } } };
         R.perfText(d, 1000); R.perfText(d, 1500);
