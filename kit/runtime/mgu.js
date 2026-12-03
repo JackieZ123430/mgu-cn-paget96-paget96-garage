@@ -40,6 +40,33 @@ const APP_ROOT = path.resolve(__dirname, '..', '..', '..');
 const DATA_DIR = fs.existsSync(path.join(APP_ROOT, 'data')) ? path.join(APP_ROOT, 'data') : process.cwd();
 const RHMI_RES = path.join(APP_ROOT, 'rhmiData', 'resources');
 
+/*
+ * The other Paget96 Garage apps' logs: each OAP app has its own oap_<uid> folder beside this one, its log in data/<id>.log.
+ * Found by name (p96_*), the newest file first; an app whose folder or log cannot be read here is listed with the reason
+ * (the head unit may run each app as its own user).
+ */
+function garageLogs() {
+    const out = [], parent = path.dirname(APP_ROOT);
+    let dirs = [];
+    try { dirs = fs.readdirSync(parent); } catch (e) { return [{ app: 'other apps', why: (e && e.code) || String(e), dir: parent }]; }
+    dirs.forEach((d) => {
+        const dir = path.join(parent, d);
+        if (dir === APP_ROOT) return;
+        let names = [];
+        try { names = fs.readdirSync(path.join(dir, 'data')); } catch (e) {
+            // a folder we cannot look into: name it only when it is one of ours (its source says so)
+            try { const id = JSON.parse(fs.readFileSync(path.join(dir, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8')).id; if (/^p96_/.test(id)) out.push({ app: id, why: (e && e.code) || String(e), dir: dir }); } catch (e2) { /* not ours or not readable */ }
+            return;
+        }
+        names.filter((n) => /^p96_[a-z0-9_]+\.log$/.test(n)).forEach((n) => {
+            const file = path.join(dir, 'data', n), app = n.replace(/\.log$/, '');
+            try { fs.accessSync(file, fs.constants.R_OK); out.push({ app: app, file: file }); }
+            catch (e) { out.push({ app: app, why: (e && e.code) || String(e), dir: dir }); }
+        });
+    });
+    return out.sort((a, b) => (a.app < b.app ? -1 : 1));
+}
+
 /* ---------------- logging: SDK logger (DLT) + small rotating file ---------------- */
 const LOG_FILE = path.join(DATA_DIR, SPEC.id + '.log');
 const RUN_TAG = Date.now().toString(36);
@@ -654,9 +681,14 @@ function wireSettings(ctx) {
             if (d.sheet && d.sheet.settings) { d.closeSheet(); return null; }
             // every app's last row: its log as QR codes (qrlog.js), for an issue sent without SSH
             const qrRow = { label: 'QR log', value: 'The app\'s log as codes to photograph', open: () => qrLogSheet({ file: LOG_FILE, app: SPEC.id, version: SPEC.version }) };
+            // and every other Paget96 Garage app's log, read from its own folder beside this one (owner 2026-12-03 01:49:
+            // one app that opens gives the logs of all, also of an app that does not start)
+            const otherRows = garageLogs().map((g) => (g.file
+                ? { label: 'QR log: ' + g.app, value: 'That app\'s log as codes to photograph', open: () => qrLogSheet({ file: g.file, app: g.app, version: 'read by ' + SPEC.id }) }
+                : { label: 'QR log: ' + g.app, value: 'Not readable here: ' + g.why, open: () => qrLogSheet({ text: () => g.app + ': ' + g.why + ' (' + g.dir + ')', app: g.app, plain: true }) }));
             // (the kit's own rows: Stop all at the top, Settings history before the QR log; ctx.kitFirstRows / kitRows)
             const sh = listSheet(settings, null, { version: SPEC.version, first: ctx.kitFirstRows,
-                extra: () => settingsRows.concat(ctx.kitRows ? ctx.kitRows() : [], [qrRow]) });
+                extra: () => settingsRows.concat(ctx.kitRows ? ctx.kitRows() : [], [qrRow], otherRows) });
             sh.settings = true;
             sh.onClose = () => refresh();
             if (d.openSheet(sh)) return null;
