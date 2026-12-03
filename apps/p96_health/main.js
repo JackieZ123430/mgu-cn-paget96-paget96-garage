@@ -841,7 +841,8 @@ mgu.run({
             const S0 = build(), sw = ctx.spec.startWidget || {}, size = sw.size || [384, 256];
             const due = reminders(S0);
             if (inst) {
-                const cells = { Title: [inst.big ? '' : 'Health', 'Text'],
+                // while the demo is on the small widget says so in its title, the big one carries the amber DEMO (D26, F80)
+                const cells = { Title: [inst.big ? '' : S0.demo ? 'Health (demo)' : 'Health', 'Text'],
                     TextRecordings: [inst.big ? '' : 'Score ' + (S0.score.value == null ? '--' : S0.score.value) + (S0.units ? '  .  ' + M.listOf(S0.units, 'fault').length + ' faults' : ''), 'Text'],
                     TextCam: [inst.big ? '' : due[0] || 'Nothing due', 'Text'], ProgressbarVisible: [!inst.big, 'Bool'],
                     Progress: [!inst.big && S0.score.value != null ? S0.score.value / 100 : 0, 'Float'] };
@@ -851,6 +852,7 @@ mgu.run({
             const x0 = Math.round(size[0] * 0.14), y0 = Math.round(size[1] * 0.2), x1 = size[0] - x0;
             const c = { ok: UI.C.green, warm: UI.C.amber, bad: UI.C.red, dim: UI.C.dim }[S0.score.color];
             cv.text('HEALTH', x0, y0 + 14, 16, UI.C.orange, { font: 'bold', spacing: 1.5 });
+            if (S0.demo) cv.text(UI.DEMO_MARK, x1, y0 + 14, 16, UI.C.amber, { font: 'bold', align: 'right', spacing: 1, literal: true });
             cv.text(S0.score.value == null ? '--' : String(S0.score.value), x0, y0 + 76, 56, UI.C.text, { font: 'num' });
             cv.text(S0.score.word, x0 + 92, y0 + 74, 18, c, { font: 'bold' });
             cv.roundRect(x0, y0 + 90, x1 - x0, 8, 4, UI.C.track);
