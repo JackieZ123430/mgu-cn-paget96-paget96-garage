@@ -1,6 +1,6 @@
 # HUD
 
-A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. Calls, notifications and the lists you open on the steering wheel always win: the HUD gives way to them and comes back after. The app shows the same picture on the central screen, as the driver sees it. HUD is new and not yet tried on a car: start with Show on the HUD Off or Test.
+A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. While the oil is cold, the red zone, the shift cue and the limiter flash start at the safe rev limit for now (the same number as Datalog's Warm-up page) and climb to the redline as the oil warms; the redline keeps a dim mark. Calls, notifications and the lists you open on the steering wheel always win: the HUD gives way to them and comes back after. The app shows the same picture on the central screen, as the driver sees it. HUD is new and not yet tried on a car: start with Show on the HUD Off or Test.
 
 ![HUD working](../../docs/media/p96_hud/hud.gif)
 

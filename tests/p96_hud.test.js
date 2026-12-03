@@ -51,3 +51,27 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(G.changedBoxes(a.d, a.d, H.IW, H.IH).length, 0);
     console.log('ok   p96_hud changed boxes: ' + px + ' px of ' + H.IW * H.IH);
 }
+// cold oil: the red zone and the cues start at the one warm-up model's safe limit (D34), warm the scale is untouched
+{
+    const C = require('../apps/p96_hud/cold');
+    const Wm = require('../lib/warmup');
+    const rev = { redline: 6500, shift: 6200, max: 7000 };
+    const warm = C.guard(rev, { oil: 95, coolant: 88 }, 'petrol');
+    assert.deepStrictEqual(warm, { redline: 6500, shift: 6200, max: 7000, cold: null });
+    const cold = C.guard(rev, { oil: 20, coolant: 15 }, 'petrol');
+    assert.strictEqual(cold.redline, 4500, 'cold petrol: 4500');
+    assert.strictEqual(cold.shift, 4500 - C.SHIFT_GAP);
+    assert.strictEqual(cold.cold.redline, 6500, 'the engine redline kept for its mark');
+    const mid = C.guard(rev, { oil: 60, coolant: 80 }, 'petrol');
+    assert.strictEqual(mid.redline, Wm.state({ oil: 60, coolant: 80, redline: 6500, fuel: 'petrol' }).rpm, 'the same number as Datalog');
+    assert.ok(mid.redline > 4500 && mid.redline < 6500);
+    assert.strictEqual(C.guard({ redline: 4800, shift: 4500, max: 5000 }, { oil: 20 }, 'diesel').redline, 3000, 'cold diesel: 3000');
+    assert.strictEqual(C.guard(rev, {}, 'petrol').redline, 4500, 'no temperature yet: the cold limit, never the redline');
+    assert.strictEqual(C.guard(rev, {}, 'electric').cold, null, 'an electric car: no oil, no guard');
+    // the picture draws with a cold frame in every layout
+    H.LAYOUTS.forEach((layout) => {
+        const cv = new Canvas(H.IW, H.IH);
+        H.draw(cv, Object.assign({ layout }, f, { redline: cold.redline, shift: cold.shift, cold: cold.cold, rpm: 3000 }));
+    });
+    console.log('ok   p96_hud cold guard');
+}

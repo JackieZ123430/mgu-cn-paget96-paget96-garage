@@ -22,6 +22,7 @@ const D = require('./demo');
 const { Glass } = require('./glass');
 const Nav = require('./nav');
 const Limiter = require('./limiter');
+const Cold = require('./cold');
 
 mgu.run({
     async start(ctx) {
@@ -70,12 +71,16 @@ mgu.run({
             // no car and no demo: one still example (the page rests, D36); the demo drives it
             if (!usingDemo() && !car.carPresent()) return Object.assign(D.frameAt(3600, r), { example: true });
             if (usingDemo()) return demo;
-            const d = car.data(), redline = r.redline, shift = r.shift;
+            const d = car.data();
+            // cold oil: the red zone and the cues start at the warm-up model's safe limit (D34, same as Datalog's Warm-up)
+            const p = detector ? detector.profile() : E.profile(engineStore.get());
+            const g = Cold.guard(r, { oil: d.oil, coolant: d.coolant }, p && p.engine === false ? 'electric' : p && p.diesel ? 'diesel' : 'petrol');
+            const redline = g.redline, shift = g.shift;
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
             const temp = (label, x) => ({ label: label, value: n(x) == null ? null : String(Math.round(x)), unit: '°C', tone: n(x) != null && x < 60 ? 'cold' : null });
             return {
                 gear: d.stage && d.stage !== 'D' ? d.stage : d.gear > 0 ? d.gear : d.gear === -1 ? 'R' : d.gear === 0 ? 'N' : null,
-                rpm: n(d.rpm), speed: n(d.speed), shift: shift, redline: redline, max: r.max, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
+                rpm: n(d.rpm), speed: n(d.speed), shift: shift, redline: redline, max: r.max, cold: g.cold, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
                 cue: { from: shift - 1500, at: shift, shift: n(d.rpm) != null && d.rpm >= shift, limiter: n(d.rpm) != null && d.rpm >= redline },
                 readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: n(d.speed) == null ? null : String(Math.round(d.speed)), unit: 'km/h' }],
                 lap: { name: 'Lap', time: null, delta: null }, turn: nav.view() || { dir: null, dist: null, road: null },

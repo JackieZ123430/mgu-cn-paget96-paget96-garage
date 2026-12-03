@@ -23,7 +23,7 @@
  *
  * f = { layout, gear, rpm, shift, redline, max, peak, readouts: [{ label, value, unit, tone }],
  *       lap: { name, time, delta }, cue: { from, at, shift, limiter }, blink, turn: { dir, dist, unit, road, eta },
- *       mode }
+ *       mode, cold: null | { rpm, by, redline } (cold.js: redline is then the safe limit, cold.redline the engine's) }
  */
 const { ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
@@ -75,6 +75,8 @@ function tach(cv, x, y, w, h, f) {
     }
     if (isNum(f.shift) && f.shift < f.redline) cv.roundRect(X(f.shift) + slant - 1.5, y - 10, 3, 8, 1.5, P.mid);
     cv.roundRect(X(f.redline) + slant - 1.5, y - 10, 3, 8, 1.5, P.high);
+    // cold oil (cold.js): the red zone starts at the safe limit; the engine's own redline keeps a dim mark
+    if (f.cold && isNum(f.cold.redline) && f.cold.redline > f.redline) cv.roundRect(X(f.cold.redline) + slant - 1.5, y - 10, 3, 8, 1.5, P.sub);
     for (let k = 0; k * 1000 <= max; k++) {
         const r = k * 1000, on = r <= rpm;
         T(cv, k, X(r) + slant, y - 16, 20, r >= f.redline ? P.high : on ? P.text : P.sub, { align: 'center', font: on ? 'bold' : 'label' });
