@@ -24,7 +24,17 @@ function family(name) {
     return fam;
 }
 
-/** Smallest baked size >= requested (downscaling looks better), else largest. */
+/** True when every character of text has a glyph in this baked size (the biggest sizes hold only numbers). */
+function covers(f, text) {
+    for (const ch of text) if (!f.glyphs[ch.codePointAt(0)]) return false;
+    return true;
+}
+
+/**
+ * Smallest baked size >= requested (downscaling looks better), else largest. With text: only sizes that have all of
+ * its glyphs (iDrive 8 draws the page about 1.4 times bigger, and a word at 42 px then asked for the 110 px size,
+ * which has digits only: "Open" came out as "Op"); none has them all, then as before.
+ */
 function get(name, size, text) {
     // Shared supplemental atlases avoid duplicating glyphs in every numeric size.
     if (text && /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/.test(text)) name = 'korean';
@@ -35,6 +45,15 @@ function get(name, size, text) {
     let best = null;
     for (const f of fam) if (f.size >= size && (!best || f.size < best.size)) best = f;
     if (!best) best = fam[fam.length - 1];
+    if (text && !covers(best, String(text))) {
+        let up = null, down = null;
+        for (const f of fam) {
+            if (!covers(f, String(text))) continue;
+            if (f.size >= size && (!up || f.size < up.size)) up = f;
+            if (!down || f.size > down.size) down = f;
+        }
+        best = up || down || best;
+    }
     if (!best.alpha) best.alpha = zlib.inflateSync(Buffer.from(best._alpha, 'base64'));
     return best;
 }

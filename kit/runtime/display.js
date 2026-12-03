@@ -76,6 +76,21 @@ const HMI8 = Object.assign({}, HMI7, {
     colEnd: 0,
     status: { x: 2880, h: 0 },
 });
+/**
+ * Paget96 Garage's side menu layout (FULL.bare): where the page goes in an app area w x h (the surface's px, from the
+ * area's corner), as wide as the area allows with the rail (B.rail logical px) left of it. iDrive 7: under the HMI's
+ * status strip, from its back arrow column or (B.column, the app draws its own strip there) the screen's edge, so the
+ * logical y B.top sits at the strip's bottom. iDrive 8 (2880 x 764 under its status bar, nothing of the HMI in it): the
+ * same from the area's top, and the scale is also held where the page keeps its 520 logical px below B.top (the room
+ * below it, extra, never under 0: the pages are laid out for at least that). { scale, ox, oy, extra }
+ */
+function barePlace(w, h, hmi, B) {
+    const left = B.column ? 0 : hmi.left, top = hmi.status.h, rail = B.rail || 0, aw = w - left;
+    let s = Math.floor(aw / (PAGE.w + rail) * 1000) / 1000;
+    if (!top) s = Math.min(s, Math.floor((h - 2 * PAGE_GAP) / (PAGE.h - (B.top || 0)) * 1000) / 1000);
+    const oy = Math.round(top + PAGE_GAP - (B.top || 0) * s);
+    return { scale: s, ox: left + Math.round(rail * s), oy, extra: Math.max(0, Math.floor((h - PAGE_GAP - oy) / s - PAGE.h)) };
+}
 /* the geometry for the screen the renderer reports; the current one in HMI (set by Display._place) */
 const geometryFor = (scr) => (scr && scr.w === HMI8.screen.w && scr.h === HMI8.screen.h ? HMI8 : HMI7);
 let HMI = HMI7;
@@ -534,8 +549,9 @@ class Display {
             this.gpu.claim([{ x: 0, y: 0, w: pl.w, h: pl.h }].map(logical));
             return;
         }
-        if (this.own() && FULL.bare && HMI.status.h) {
-            // no header: the page under the status strip; the strip and the back column stay the HMI's
+        if (this.own() && FULL.bare) {
+            // no header: the page under the status strip; the strip and the back column stay the HMI's (iDrive 8:
+            // none of either in the app's area, so the whole area)
             const cx = FULL.bare.column ? 0 : hx;
             this.gpu.claim([{ x: cx, y: HMI.status.h, w: W - cx, h: pl.h - HMI.status.h }].map(logical));
             return;
@@ -638,15 +654,8 @@ class Display {
             pl = { x: eb.x, y: eb.y, w: eb.w, h: eb.h, full: true, embed: true, scale: s,
                 ox: Math.round((B.rail || 0) * s), oy: Math.round(PAGE_GAP - (B.top || 0) * s) };
             pl.extra = Math.max(0, Math.floor((eb.h - PAGE_GAP - pl.oy) / s - PAGE.h));
-        } else if (B && pl.full && HMI.status.h) {
-            // the page fills the area under the status strip: as wide as the screen allows with the rail beside it
-            // B.column: the back arrow column is the app's too (it draws its own strip there): from the screen's edge
-            const left = B.column ? 0 : HMI.left, top = HMI.status.h, aw = pl.w - left;
-            const s = Math.floor(aw / (PAGE.w + (B.rail || 0)) * 1000) / 1000;
-            pl.scale = s;
-            pl.ox = left + Math.round((B.rail || 0) * s);
-            pl.oy = Math.round(top + PAGE_GAP - (B.top || 0) * s);
-            pl.extra = Math.max(0, Math.floor((pl.h - PAGE_GAP - pl.oy) / s - PAGE.h));
+        } else if (B && pl.full) {
+            Object.assign(pl, barePlace(pl.w, pl.h, HMI, B));
             delete pl.oyTop; delete pl.oyMid;
         }
         this.place = pl;
@@ -875,7 +884,7 @@ class Display {
         const pl = this.place, t = this.theme(), W = pl.w, H = pl.h;
         const c = this.chromeRec || (this.chromeRec = new Recorder(W, H));
         c.reset();
-        if (FULL.bare && HMI.status.h) { this._drawBare(c, r, t); return; }
+        if (FULL.bare) { this._drawBare(c, r, t); return; }
         const tb = this.own() ? this._tabList() : r.chrome.tabs || { tabs: [], sel: -1, badges: [] };
         // compact header in the HMI strip's own black, only as wide as its name, tabs and badges:
         // right of it the HMI's strip shows through (radio station, phone signal, status icons)
@@ -945,7 +954,7 @@ class Display {
             c.strokeRoundRect(fx - 4, fy - 4, fw + 8, fh + 8, fr + 4, 2.5, '#ffffff');
         }
         if (!pl.embed) {
-            c.clip(0, 0, W, HMI.status.h).clear(0).noclip();
+            if (HMI.status.h) c.clip(0, 0, W, HMI.status.h).clear(0).noclip();
             // the back column shows the HMI's arrow, unless the app draws its own strip there (FULL.bare.column)
             if (hx > 0 && !FULL.bare.column) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
         }
@@ -1019,4 +1028,4 @@ class Display {
     onLayout(fn) { this.layoutHandlers.push(fn); }
 }
 
-module.exports = { Display, HMI: HMI7, HMI7, HMI8, FULL };
+module.exports = { Display, HMI: HMI7, HMI7, HMI8, FULL, PAGE, barePlace };

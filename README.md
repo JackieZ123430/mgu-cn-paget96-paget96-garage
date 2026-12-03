@@ -49,7 +49,7 @@
 
 > **Status, December 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
 > (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. They are offered for iDrive 8
-> too, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Still a preview: report what you see with
+> too, laid out for its 2880 x 960 screen and drawn at that size here, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Still a preview: report what you see with
 > **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
 > resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
 
