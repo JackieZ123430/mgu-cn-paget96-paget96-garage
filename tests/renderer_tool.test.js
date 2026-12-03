@@ -40,7 +40,11 @@ check('component.json: a needed, removable tool for iDrive 7 (owner 2026-11-26 2
     assert.deepStrictEqual(comp.mguHmi, ['ID7', 'ID8']);
     comp.files.forEach((f) => assert.ok(fs.existsSync(path.join(PRE, f.path)), f.path));
     comp.units.forEach((u) => assert.ok(fs.existsSync(path.join(PRE, u.name)), u.name));
-    assert.strictEqual((fs.statSync(path.join(PRE, 'p96-renderd')).mode & 0o111) !== 0, true, 'binary executable in git');
+    // Windows has no executable bit on files: there git's own mode for the file says it
+    const exe = process.platform === 'win32'
+        ? /^100755 /.test(cp.execFileSync('git', ['ls-files', '-s', 'renderer/prebuilt/p96-renderd'], { cwd: ROOT, encoding: 'utf8' }))
+        : (fs.statSync(path.join(PRE, 'p96-renderd')).mode & 0o111) !== 0;
+    assert.strictEqual(exe, true, 'binary executable in git');
 });
 check('it changes nothing that is not its own: no drop-ins, no install scripts, no HMI template, no preload', () => {
     ['dropins', 'postInstall', 'activate', 'deactivate', 'preload'].forEach((k) => assert.ok(!(k in comp), k));

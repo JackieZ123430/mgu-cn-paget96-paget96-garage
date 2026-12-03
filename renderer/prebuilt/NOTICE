@@ -34,6 +34,13 @@ diaglink.js, auto.js) and the gear decoding of its kit (kit/runtime/car.js): the
 probe of the engine units, the hold and the safety model. Those parts are used under the MIT license
 below (Copyright (c) 2026 cauliflowermossgrape); the files say which parts they are.
 
+Electric (apps/p96_electric: range.js, and parts of model.js and main.js) adapts eDrive of
+idrive7-apps (apps/edrive: range.js, main.js, live.js): the range model as it is, the charge session
+rules, the reading plan and the battery units' identifiers in app.json. The fully electric cars'
+identifiers come from the OBDb captures of the iX3 and iX (CC BY-SA 4.0). HUD (apps/p96_hud: nav.js,
+limiter.js) adapts Redline's directions and limiter. Those parts are used under the MIT license below
+(Copyright (c) 2026 cauliflowermossgrape); the files say which parts they are.
+
 The kit in kit/ (runtime, platform, localization, build tools) started as a copy of the kit from
 idrive7-apps and is maintained here as part of Paget96 Garage:
   https://github.com/cauliflowermossgrape/idrive7-apps
