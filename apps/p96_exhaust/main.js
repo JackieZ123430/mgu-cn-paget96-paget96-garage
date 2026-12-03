@@ -12,8 +12,9 @@
  *   broadcast (always, nothing is sent to the car): CDS statusEngineSpeed2, statusEngineTemperature (coolant);
  *     Vehicle2 statusCarSpeed2 (the km Exhaust counts itself); VehicleInformation statusGearboxDrive / DataPowerTrain2
  *     (gear); FES statusFESVehicleDynamicSwitchHMI (drive mode); EnvironmentalInformation ExteriorTemperature
- *   the engine unit, 22 <DID> through the kit's read-only link, only while the screen is shown (exlink.js):
- *     soot, ash, filter load and temperature, exhaust after the catalyst, exhaust camshaft, load (model.js CATALOG)
+ *   the engine unit, 22 <DID> through the kit's read-only link, while the screen is shown (exlink.js):
+ *     soot, ash, filter load and temperature, exhaust after the catalyst, exhaust camshaft, load (model.js CATALOG);
+ *     with the screen closed only load and exhaust temperature, once a second, while a rule on them can decide a flap
  *
  * The one write (D21): the exhaust flap, 2F 60 FD on the engine unit (exlink.js check() lets nothing else through),
  * only when the flap control is armed in Settings (Simulated by default), on a button press, a change of what the
@@ -179,7 +180,7 @@ mgu.run({
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 
-        /* ---------- the engine unit's values, only while the screen is shown ---------- */
+        /* ---------- the engine unit's values while the screen is shown (the rules' few in the background: bgTick) ---------- */
         let shown = false, reading = false;
         const pick = {};                 // value -> the catalog entry that answered
         async function readValue(key) {
@@ -360,6 +361,30 @@ mgu.run({
             });
         }
         setInterval(flapTick, 250);
+
+        /**
+         * With the screen closed, AUTO keeps working (D25): the values a switched-on rule needs from the engine unit (load,
+         * exhaust temperature; F34) are read about once a second, only while a real flap is in AUTO and the engine runs
+         * (the rpm broadcast): a parked car is never asked, so it can sleep (F82).
+         */
+        let bgBusy = false;
+        async function bgTick() {
+            if (shown || reading || bgBusy) return;
+            const auto = !useDemo() && caps().flap && fresh('rpm') > 0 && control.sides().some((s) => modeOf(s) === 'AUTO');
+            const keys = auto ? rules.diagKeys() : [];
+            link.setBackground(keys.length > 0);
+            if (!keys.length) return;
+            bgBusy = true;
+            try {
+                await getLink();
+                for (let i = 0; i < keys.length && link.available && !shown; i++) {
+                    const x = await readValue(keys[i]);
+                    if (x !== null) put(keys[i], x);
+                }
+            } catch (e) { log.warn('background values: ' + e); }
+            bgBusy = false;
+        }
+        setInterval(bgTick, 1000);
 
         /* ---------- the state the pages draw ---------- */
         const hist = { egt: [], load: [], rpm: [], seq: 0 };

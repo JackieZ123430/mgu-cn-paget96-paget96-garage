@@ -73,7 +73,9 @@ engine unit's model), the exhaust camshaft and the engine load; and the flap's s
 - The regeneration mark (about 80 %), the point where a filter counts as full of ash (45 g) and the catalyst's
   working temperature (300 °C) are estimates; the car does not report them.
 - The km are the ones Exhaust counted from the speed, not the odometer.
-- Rules on load and exhaust temperature work only while the app is open; the others work in the background too.
+- Every rule works with the app closed. Rules on load and exhaust temperature then ask the engine unit about once a
+  second (only while a flap is in AUTO and such a rule is on), so they react a little slower than with the app open.
+  The cold start warm-up curve is still recorded only while the app is open.
 - The sound percentages illustrate each part; they are not a measurement. The app records your setup and never
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.

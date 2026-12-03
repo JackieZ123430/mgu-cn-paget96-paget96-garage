@@ -8,7 +8,8 @@
  *
  * Reads (22 <DID>, the kit's readonly-diag.js, untouched):
  *   the exhaust values (soot, ash, filter load and temperature, exhaust temperature after the catalyst, exhaust VANOS,
- *   engine load), only while Exhaust's screen is shown;
+ *   engine load), while Exhaust's screen is shown; with the screen closed only the values a switched-on flap rule
+ *   needs (load, exhaust temperature), about once a second, while a flap is in AUTO (setBackground, D25, F34);
  *   the flap probe (22 F1 50, 62 FD, 64 FD, 63 1E) and the flap read-back (22 62 FD), when the screen is shown or
  *   the flap control is armed.
  *
@@ -60,6 +61,7 @@ class ExLink {
     constructor(signals, log) {
         this.log = log;
         this.shown = false;
+        this.background = false;    // the rules' values read with the screen closed (main.js bgTick)
         this.units = null;          // the flap probe: [{ addr, el, ger }]
         const { Diag } = kit('diag');
         const { ReadOnlyDiag } = kit('readonly-diag');
@@ -82,9 +84,12 @@ class ExLink {
         if (!on) PRIVATE.get(this).ro.cancel();
     }
 
-    /** One exhaust value (22 <did>) from the engine unit: the reply bytes, or null. Only while the screen shows. */
+    /** The flap rules need engine unit values with the screen closed (true) or not; main.js asks only for those then. */
+    setBackground(on) { this.background = !!on; }
+
+    /** One exhaust value (22 <did>) from the engine unit: the reply bytes, or null. While the screen shows or background. */
     value(did, addr) {
-        if (!this.shown) return Promise.resolve(null);
+        if (!this.shown && !this.background) return Promise.resolve(null);
         return PRIVATE.get(this).ro.read(addr || DME, did);
     }
     /**

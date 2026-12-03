@@ -32,7 +32,7 @@ const INFO = {
         text: 'AUTO: your rules decide; when none holds, the car decides. OPEN and CLOSE: the flap stays so, sent again every 15 s because the engine unit lets go of it after about 20 s. A rule set to Car decides hands it back to the car\'s own strategy.\n\nThe app shows what it asked, whether the engine unit took it, and what it read back.',
         note: 'Close is handed back to the car above the engine speed set in Settings.' },
     rules: { art: 'rules', label: 'Automation', title: 'Rules: the top one wins',
-        text: 'The rules are checked from the top, many times a second. The first one that is switched on and holds decides the flap; the rest wait. Move a rule up to make it win.\n\nEvery number has a margin: "above 3 000 rpm" opens above 3 000 and closes only below 2 500, so the flap does not click on and off at the edge.\n\nLoad and exhaust temperature are read only while this app is open; the others work in the background too.',
+        text: 'The rules are checked from the top, many times a second. The first one that is switched on and holds decides the flap; the rest wait. Move a rule up to make it win.\n\nEvery number has a margin: "above 3 000 rpm" opens above 3 000 and closes only below 2 500, so the flap does not click on and off at the edge.\n\nEvery rule also works with this app closed. Load and exhaust temperature are then asked from the engine unit about once a second, only while a flap is in AUTO and a rule on them is switched on.',
         note: 'No rule holds: the car decides.' },
     week: { art: 'week', label: 'This week', title: 'How the flap spent the week',
         text: 'The time the flap was open, closed or left to the car over the last 7 days, while the app ran, and which rule held it how long.',

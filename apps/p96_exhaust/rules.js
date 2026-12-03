@@ -192,7 +192,17 @@ class Rules {
         this.list.forEach((r) => { if (r.on) { k[r.when.kind] = true; if (r.and) k[r.and.kind] = true; } });
         return k;
     }
+    /**
+     * The engine unit's values (main.js keys) the switched-on rules need that no broadcast carries: load and exhaust
+     * temperature. Read in the background too while a flap is in AUTO (D25, F34); the rest come from broadcasts.
+     */
+    diagKeys() {
+        const k = this.kinds();
+        return Object.keys(DIAG_KEY).filter((x) => k[x]).map((x) => DIAG_KEY[x]);
+    }
 }
+/** A rule kind -> the engine unit value that feeds it (main.js reads these 22 <DID>, everything else is a broadcast). */
+const DIAG_KEY = { load: 'engLoad', egt: 'egt' };
 
 /** A rule as the dialog edits it: a copy, with defaults filled in. */
 function draft(r) {
@@ -221,5 +231,5 @@ function stepCond(c, dir, part) {
     return c;
 }
 
-module.exports = { KINDS, KIND_ORDER, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
+module.exports = { KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
     autoName, defaults, Rules, draft, condFor, stepCond, hystOf, thousands, hhmm };

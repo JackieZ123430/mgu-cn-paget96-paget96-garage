@@ -204,6 +204,23 @@ test('the link refuses to send when not armed', async () => {
     try { await l.send({ addr: 0x12, el: true }, 'open', false); } catch (e) { threw = !!e.blocked; }
     assert.ok(threw);
 });
+test('the rules\' engine unit values: only load and exhaust temperature, only from switched-on rules (F34)', () => {
+    const r = new R.Rules(R.defaults());                   // Full throttle (load) is on by default, no exhaust rule
+    assert.deepStrictEqual(r.diagKeys(), ['engLoad']);
+    r.list.forEach((x) => { if (x.when.kind === 'load') x.on = false; });
+    assert.deepStrictEqual(r.diagKeys(), []);
+    r.list.push({ id: 9, name: 'Hot', on: true, action: 'OPEN', when: { kind: 'rpm', op: 'above', value: 3000 }, and: { kind: 'egt', op: 'above', value: 400 } });
+    assert.deepStrictEqual(r.diagKeys(), ['egt']);
+});
+test('the link: hidden and not needed, nothing is read; the engine\'s facts stay screen-only', async () => {
+    const { ExLink } = require(path.join(APP, 'exlink'));
+    const l = Object.create(ExLink.prototype);
+    l.shown = false; l.background = false;
+    assert.strictEqual(await l.value(0x5813), null);       // never reaches the link (none is behind this one)
+    l.setBackground(true);
+    assert.strictEqual(l.background, true);
+    assert.strictEqual(l.engineLink(), null);
+});
 
 /* ---------- the engine unit's values ---------- */
 test('values from the engine unit, and fillers not believed', () => {

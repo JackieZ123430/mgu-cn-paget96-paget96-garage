@@ -47,11 +47,12 @@ const sent = [];              // every UDS request: 'addr sid data...'
 const watchers = {};
 const tasuHandlers = [];
 let flapPct = 50;
+let loadRaw = 96;             // 22 58 13, 0.75 % a step: 72 %
 const hx = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 const s16 = (v) => { const r = Math.round(v) & 0xFFFF; return [r >> 8, r & 0xFF]; };
 const DME_VALUES = {
     0x5774: () => s16(9.1 / 0.001), 0x558B: () => s16(14 / 0.001), 0x558C: () => s16(380), 0x579B: () => s16((560 + 273.14) / 0.1),
-    0x5896: () => s16((640 + 273.14) / 0.1), 0x452C: () => s16(125), 0x5813: () => [96], 0x5433: () => s16(4000),
+    0x5896: () => s16((640 + 273.14) / 0.1), 0x452C: () => s16(125), 0x5813: () => [loadRaw], 0x5433: () => s16(4000),
     0xF150: () => [0x0F, 0x26, 0xE8], 0x62FD: () => s16(flapPct * 100), 0x64FD: () => [0x01],
 };
 function reply(target, sid, data) {
@@ -172,6 +173,16 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     const n = sent.filter((s) => /^12 22 57 74/.test(s)).length;
     for (let i = 0; i < 10; i++) { drive(2400); await sleep(100); }
     assert.strictEqual(sent.filter((s) => /^12 22 57 74/.test(s)).length, n, 'read with the screen hidden');
+    // but AUTO keeps working (D25, F34): the load the "Full throttle" rule needs is still asked, and it opens the flap
+    const loads = sent.filter((s) => s === '12 22 58 13').length, sentHidden = flapSent().length;
+    loadRaw = 128;                // 96 %
+    for (let i = 0; i < 25; i++) { drive(2400); await sleep(100); }
+    assert.ok(sent.filter((s) => s === '12 22 58 13').length > loads, 'load not read with the screen hidden');
+    assert.ok(flapSent().slice(sentHidden).indexOf('12 2F 60 FD 03 03 E8') >= 0, 'Full throttle did not open the flap with the screen hidden: ' + flapSent().slice(sentHidden).join(' | '));
+    assert.strictEqual(sent.filter((s) => /^12 22 57 74/.test(s)).length, n, 'soot read with the screen hidden');
+    loadRaw = 40;                 // 30 %: the rule lets go, the car decides again
+    for (let i = 0; i < 25; i++) { drive(2400); await sleep(100); }
+    assert.strictEqual(flapSent()[flapSent().length - 1], '12 2F 60 FD 00', 'not handed back once the load fell');
     // a favourite button as the flap's button (owner 2026-11-27 22:20): opening the app opens the flap
     settings.set('openAction', 'open');
     const opened = flapSent().length;
