@@ -93,6 +93,9 @@ mgu.run({
 
         /* ---------- broadcast signals, always ---------- */
         let lastSpeedT = 0;
+        // one drive across a hybrid's engine stops and start-stop (T47): the Drive check and the warm-up go on with
+        // the same drive; it ends once the engine is off and the car has stood still (E.DriveJoin)
+        const join = new E.DriveJoin();
         const bg = [
             [CDS, {
                 statusEngineSpeed2: (v) => {
@@ -101,8 +104,12 @@ mgu.run({
                     const rpm = r * 0.25 < ENGINE_STOPPED_RPM ? 0 : r * 0.25, was = live.rpm;
                     live.rpm = rpm; live.rpmAt = Date.now();
                     if (rpm > 0) { P.lastDriveEnd = null; }
-                    if (rpm === 0 && was > 0) { P.lastDriveEnd = Date.now(); endDrive(); save(); }
-                    if (rpm > 0 && was === 0) engineStarted();
+                    if (rpm === 0 && was > 0) { P.lastDriveEnd = Date.now(); join.stopped(P.lastDriveEnd); keepDrive(P.lastDriveEnd); save(); }
+                    if (rpm > 0 && was === 0) {
+                        const goOn = join.started(Date.now());
+                        if (!goOn) newDrive();
+                        engineStarted(goOn);
+                    }
                 },
                 statusEngineTemperature: (v) => {
                     const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
@@ -124,7 +131,7 @@ mgu.run({
                     if (typeof s !== 'number' || s === 65535) return;
                     const kmh = s * 0.015625, now = Date.now();
                     if (lastSpeedT && now - lastSpeedT < 5000 && kmh > 0.5) { P.km += kmh * (now - lastSpeedT) / HOUR; if (Math.random() < 0.02) save(); }
-                    lastSpeedT = now; live.speed = kmh; live.speedAt = now;
+                    lastSpeedT = now; live.speed = kmh; live.speedAt = now; join.speed(now, kmh);
                     if (!caps().speed) found('speed', true);
                 },
             }],
@@ -193,7 +200,9 @@ mgu.run({
 
         /** The warm-up of this drive (oil, coolant every 30 s for 10 min) and the start dip, when the screen shows. */
         let warmTimer = null;
-        function engineStarted() {
+        function engineStarted(goOn) {
+            if (startProbe) startProbe.started = Date.now();
+            if (goOn) return;          // the same drive: its warm-up stays
             const w = P.warm = { when: 'today', at: Date.now(), oil: [], coolant: [], minutes: 10 };
             clearInterval(warmTimer);
             const take = () => {
@@ -203,7 +212,6 @@ mgu.run({
             };
             take();
             warmTimer = setInterval(take, 30000);
-            if (startProbe) startProbe.started = Date.now();
         }
 
         /* ---------- while the screen is shown ---------- */
@@ -479,19 +487,25 @@ mgu.run({
                 dc.feed(x);
             } catch (e) { log.warn('drive check: ' + e); } finally { readingDrive = false; changed(); }
         }
-        /** The engine stopped: the drive's findings into the list (newest first, ten kept), what was learned kept. */
-        function endDrive() {
-            if (dc.n >= 20) {
-                const f = dc.findings();
-                P.dcDrives.unshift({ at: Date.now(), minutes: Math.round((Date.now() - (dcStart || Date.now())) / 60000), readings: dc.n,
-                    findings: f.map((q) => ({ check: q.check, words: q.words, evidence: q.evidence })) });
-                P.dcDrives = P.dcDrives.slice(0, 10);
-                P.dcLearned = dc.learned();
-                f.forEach((q) => change('warm', q.words));
-                log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
-            }
-            dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null;
+        /**
+         * The engine stopped (at): the drive's findings into the list (newest first, ten kept), what was learned kept.
+         * While the same drive goes on (a hybrid, start-stop, T47) its entry is updated, each finding told once.
+         */
+        let dcSaid = {};
+        function keepDrive(at) {
+            if (dc.n < 20) return;
+            const f = dc.findings();
+            const entry = { start: dcStart, at: at, minutes: Math.round((at - (dcStart || at)) / 60000), readings: dc.n,
+                findings: f.map((q) => ({ check: q.check, words: q.words, evidence: q.evidence })) };
+            if (P.dcDrives[0] && dcStart != null && P.dcDrives[0].start === dcStart) P.dcDrives[0] = entry;
+            else P.dcDrives.unshift(entry);
+            P.dcDrives = P.dcDrives.slice(0, 10);
+            P.dcLearned = dc.learned();
+            f.forEach((q) => { if (!dcSaid[q.words]) { dcSaid[q.words] = true; change('warm', q.words); } });
+            log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
         }
+        /** A new drive: a fresh Drive check from what was learned. */
+        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; }
         setInterval(sampleDrive, 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */

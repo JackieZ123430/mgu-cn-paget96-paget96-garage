@@ -213,6 +213,20 @@ function lightOff(curve, temp) {
 /** A cold start: the engine started with the coolant below this. */
 const COLD_COOLANT = 40;
 /** The cold starts of the last 7 days (starts: [{ t, coolant, mins }]): { count, short (drives under 5 min) }. */
+/**
+ * A drive kept in P.drives and P.starts (T47): d = { start, coolant, runMs }, the engine's running time over the drive.
+ * The same drive going on after an engine stop (a hybrid, start-stop) updates its record instead of adding one.
+ */
+function keepDrive(P, d) {
+    const mins = Math.round(d.runMs / MIN * 10) / 10;
+    if (!(mins > 0.5)) return false;
+    const rec = { start: d.start, mins: mins }, st = { t: d.start, coolant: d.coolant, mins: mins };
+    if (P.drives[0] && P.drives[0].start === d.start) P.drives[0] = rec; else P.drives.unshift(rec);
+    if (P.starts[0] && P.starts[0].t === d.start) P.starts[0] = st; else P.starts.unshift(st);
+    P.drives = P.drives.slice(0, 60); P.starts = P.starts.slice(0, 40);
+    return true;
+}
+
 function coldWeek(starts, now) {
     const w = (starts || []).filter((s) => now - s.t <= WEEK && s.coolant != null && s.coolant < COLD_COOLANT);
     return { count: w.length, short: w.filter((s) => s.mins != null && s.mins < 5).length };
@@ -438,5 +452,5 @@ function kindsFor(caps) {
 
 module.exports = {
     levelAt, migrateSetup, CT, CATALOG, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, ashFuture, ASH_FULL, lightOff,
-    LIGHT_OFF, COLD_COOLANT, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
+    LIGHT_OFF, COLD_COOLANT, keepDrive, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
     CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN };

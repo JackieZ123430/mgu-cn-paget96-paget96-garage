@@ -297,6 +297,20 @@ test('catalyst warm-up: the time to 300 °C', () => {
     const now = Date.UTC(2026, 10, 26, 18);
     assert.deepStrictEqual(M.coldWeek([{ t: now - 3600000, coolant: 10, mins: 4 }, { t: now - 7200000, coolant: 80, mins: 4 }, { t: now - 1e5, coolant: 30, mins: 20 }], now), { count: 2, short: 1 });
 });
+test('a hybrid\'s engine stops make one drive with the engine\'s running time, not many short ones (T47)', () => {
+    const P = { drives: [{ start: 1, mins: 30 }], starts: [{ t: 1, coolant: 80, mins: 30 }] };
+    const d = { start: 1000, coolant: 12, runMs: 20000 };
+    assert.strictEqual(M.keepDrive(P, d), false, 'under half a minute is not kept');
+    d.runMs = 4 * 60000;
+    assert.strictEqual(M.keepDrive(P, d), true);
+    d.runMs += 3 * 60000;                         // the engine ran again in the same drive
+    M.keepDrive(P, d);
+    d.runMs += 5 * 60000;
+    M.keepDrive(P, d);
+    assert.deepStrictEqual(P.drives, [{ start: 1000, mins: 12 }, { start: 1, mins: 30 }]);
+    assert.deepStrictEqual(P.starts, [{ t: 1000, coolant: 12, mins: 12 }, { t: 1, coolant: 80, mins: 30 }]);
+    assert.strictEqual(M.drives(P.drives, 2000).short, 0, 'not counted as short drives for the filter');
+});
 
 /* ---------- sound, tips, the flap log ---------- */
 test('sound: each part damps; the flap is the rear silencer\'s way out, closed through it, open past it', () => {

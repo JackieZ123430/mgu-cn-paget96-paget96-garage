@@ -102,10 +102,14 @@ mgu.run({
         const useDemo = () => UI.demoOn(settings.get('demo'));
 
         /* ---------- drives, cold starts and the km (always, from the broadcasts) ---------- */
+        // one drive across a hybrid's engine stops and start-stop (T47): the record is saved at every stop and
+        // updated while the same drive goes on; its minutes are the engine's running time
         let drive = null, lastSpeedT = 0, warmRec = null;
+        const join = new E.DriveJoin();
         function engineStarted() {
             const now = Date.now(), cl = fresh('coolant', 60000);
-            drive = { start: now, coolant: cl };
+            if (join.started(now) && drive) drive.runFrom = now;
+            else drive = { start: now, coolant: cl, runMs: 0, runFrom: now };
             if (cl != null && cl < M.COLD_COOLANT) {
                 warmRec = { start: now, curve: [], outside: fresh('outside', 600000) };
                 log.info('cold start, coolant ' + cl + ' °C');
@@ -113,17 +117,12 @@ mgu.run({
         }
         function engineStopped() {
             const now = Date.now();
-            if (drive) {
-                const mins = (now - drive.start) / MIN;
-                if (mins > 0.5) {
-                    P.drives.unshift({ start: drive.start, mins: Math.round(mins * 10) / 10 });
-                    P.drives = P.drives.slice(0, 60);
-                    P.starts.unshift({ t: drive.start, coolant: drive.coolant, mins: Math.round(mins * 10) / 10 });
-                    P.starts = P.starts.slice(0, 40);
-                    save();
-                }
+            join.stopped(now);
+            if (drive && drive.runFrom != null) {
+                drive.runMs += now - drive.runFrom; drive.runFrom = null;
+                if (M.keepDrive(P, drive)) save();
             }
-            drive = null; warmRec = null;
+            warmRec = null;
         }
         const bg = [
             [CDS, {
@@ -147,7 +146,7 @@ mgu.run({
                     if (typeof s !== 'number' || s === 65535) return;
                     const kmh = s * 0.015625, now = Date.now();
                     if (lastSpeedT && now - lastSpeedT < 5000 && kmh > 0.5) P.km += kmh * (now - lastSpeedT) / HOUR;
-                    lastSpeedT = now; put('speed', kmh);
+                    lastSpeedT = now; put('speed', kmh); join.speed(now, kmh);
                     if (!caps().speed) found('speed', true);
                 },
             }],

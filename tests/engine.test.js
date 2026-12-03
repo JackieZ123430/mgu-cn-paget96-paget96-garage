@@ -26,6 +26,41 @@ function cylReply(n) {
     return [0x62, 0xF6, 0xA0].concat(b);
 }
 
+test('one drive across a hybrid\'s engine stops and start-stop; over after standing still (T47)', () => {
+    const MIN = 60000, G = E.DRIVE_GAP_MS;
+    // a plug-in hybrid: the engine stops at 60 km/h, the car drives on electric 20 minutes, the engine starts again
+    let j = new E.DriveJoin();
+    assert.strictEqual(j.started(0), false, 'the first start is a new drive');
+    j.speed(10 * MIN, 60); j.stopped(10 * MIN);
+    for (let t = 10 * MIN; t <= 30 * MIN; t += 1000) j.speed(t, 60);
+    assert.strictEqual(j.ended(30 * MIN), false);
+    assert.strictEqual(j.started(30 * MIN), true, 'driving on electric keeps the drive');
+    // start-stop: one minute at a light
+    j.speed(40 * MIN, 0); j.stopped(40 * MIN);
+    for (let t = 40 * MIN; t <= 41 * MIN; t += 1000) j.speed(t, 0);
+    assert.strictEqual(j.started(41 * MIN), true, 'a light keeps the drive');
+    // parked: standing still longer than the gap ends it, also with speed readings going on
+    j.speed(50 * MIN, 0); j.stopped(50 * MIN);
+    for (let t = 50 * MIN; t <= 50 * MIN + G; t += 1000) j.speed(t, 0);
+    assert.strictEqual(j.ended(50 * MIN + G), true);
+    assert.strictEqual(j.started(50 * MIN + G + 1000), false, 'standing still ends the drive');
+    // standing in a long jam with the engine off, then driving on electric: a new drive at the next engine start
+    j.speed(60 * MIN, 0); j.stopped(60 * MIN);
+    for (let t = 60 * MIN; t <= 60 * MIN + G; t += 1000) j.speed(t, 0);
+    for (let t = 60 * MIN + G; t <= 70 * MIN; t += 1000) j.speed(t, 40);
+    assert.strictEqual(j.started(70 * MIN), false);
+    // the car switched off: no speed readings any more, the next start hours later is a new drive
+    j.speed(80 * MIN, 0); j.stopped(80 * MIN);
+    assert.strictEqual(j.ended(80 * MIN + G - 1000), false);
+    assert.strictEqual(j.started(600 * MIN), false);
+    // no speed signal at all: the engine off for the gap ends it, a short stop does not
+    j = new E.DriveJoin();
+    j.started(0); j.stopped(MIN);
+    assert.strictEqual(j.started(2 * MIN), true);
+    j.stopped(3 * MIN);
+    assert.strictEqual(j.started(3 * MIN + G), false);
+});
+
 test('cylinder count from the misfire monitor list, never assumed', () => {
     [3, 4, 6, 8, 12].forEach((n) => assert.strictEqual(E.parseCylinders(cylReply(n)), n));
     assert.strictEqual(E.parseCylinders([0x7F, 0x22, 0x31]), 0);
