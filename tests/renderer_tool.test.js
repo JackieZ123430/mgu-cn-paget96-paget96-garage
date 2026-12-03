@@ -38,7 +38,9 @@ check('component.json: a needed, removable tool for iDrive 7 (owner 2026-11-26 2
     assert.strictEqual(comp.optional, false);
     assert.strictEqual(comp.uninstallable, true);
     assert.deepStrictEqual(comp.mguHmi, ['ID7', 'ID8']);
-    comp.files.forEach((f) => assert.ok(fs.existsSync(path.join(PRE, f.path)), f.path));
+    // garage_car.bin is copied in from assets/car by tools/publish_catalog.py (gitignored there, one 57 MB copy in git)
+    comp.files.forEach((f) => assert.ok(fs.existsSync(path.join(PRE, f.path))
+        || (f.path === 'garage_car.bin' && fs.existsSync(path.join(ROOT, 'assets', 'car', 'garage_car.bin'))), f.path));
     comp.units.forEach((u) => assert.ok(fs.existsSync(path.join(PRE, u.name)), u.name));
     // Windows has no executable bit on files: there git's own mode for the file says it
     const exe = process.platform === 'win32'

@@ -92,6 +92,11 @@ def build_app(app, out):
 
 
 def build_renderer(mgu_store, out):
+    # the rendered car goes with the renderer, one copy for every app (component.json lists it; gitignored there)
+    car = os.path.join(ROOT, 'assets', 'car', 'garage_car.bin')
+    if not os.path.isfile(car):
+        sys.exit('assets/car/garage_car.bin missing: the renderer carries the car for every app')
+    shutil.copy(car, os.path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin'))
     r = subprocess.run(['node', os.path.join(mgu_store, 'deploy', 'hu'), 'artifact', os.path.join(ROOT, 'renderer', 'prebuilt'),
                         '--out', out], check=True, capture_output=True, text=True, cwd=mgu_store)
     comp = json.load(open(os.path.join(ROOT, 'renderer', 'prebuilt', 'component.json'), encoding='utf-8'))

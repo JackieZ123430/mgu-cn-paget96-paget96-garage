@@ -57,10 +57,8 @@ def stage(ids):
         shutil.copytree(src, dst, ignore=shutil.ignore_patterns('README.md'))
         for name, as_name in LIB.items():
             shutil.copy(os.path.join(ROOT, 'lib', name), os.path.join(dst, as_name))
-        # the rendered car (lib/car3d.js reads it beside itself; tools/pack_car.py makes it)
-        car = os.path.join(ROOT, 'assets', 'car', 'garage_car.bin')
-        if os.path.isfile(car):
-            shutil.copy(car, os.path.join(dst, 'garage_car.bin'))
+        # the rendered car is not in the app: p96-renderd installs one copy for every app (owner 2026-12-03 10:52;
+        # the 57 MB file in each app package never reached the car, ENOENT). lib/car3d.js reads it from there.
 
 
 def main(argv):
