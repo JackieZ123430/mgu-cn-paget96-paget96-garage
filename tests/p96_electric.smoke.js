@@ -56,7 +56,12 @@ function reply(target, sid, data) {
     return f ? [0x62, data[0], data[1]].concat(f()) : [0x7F, 0x22, 0x31];
 }
 const signals = {
-    watch(iface, inst, handlers) { watchers[iface] = Object.assign(watchers[iface] || {}, handlers); return Promise.resolve({ iface: iface, available: true }); },
+    // every watch keeps its own handlers, as on the head unit (the app and lib/ui.js both watch VehicleCondition)
+    watch(iface, inst, handlers) {
+        const w = watchers[iface] = watchers[iface] || {};
+        Object.keys(handlers).forEach((f) => { (w[f] = w[f] || []).push(handlers[f]); });
+        return Promise.resolve({ iface: iface, available: true });
+    },
     proxy() { return Promise.resolve({ fake: true }); },
     on(p, name, fn) { tasu.push(fn); return Promise.resolve(); },
     onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
@@ -80,7 +85,7 @@ const ctx = {
     onTab() {}, hideButton() {},
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field](v); };
+const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field].forEach((f) => f(v)); };
 const car = (speed, rpm) => {
     send('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: rpm * 4 });
     send('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: speed / 0.015625 });
@@ -119,10 +124,10 @@ async function tap(key) {
     // the car locked and left: nothing more is asked
     send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 2 });
     await sleep(300);
-    const ours = () => sent.filter((s) => /^07 /.test(s));
-    const n = ours().length;
+    // (nothing at all: the paint code read of lib/ui.js stops there too, F82)
+    const n = sent.length;
     await sleep(1500);
-    assert.strictEqual(ours().length, n, 'asked the battery unit while the car was locked and left: ' + ours().slice(n).join(' | '));
+    assert.strictEqual(sent.length, n, 'asked the car while it was locked and left: ' + sent.slice(n).join(' | '));
     // demo: every page draws
     settings.set('demo', 'on');
     for (let p = 0; p < 6; p++) { await tap('p96tab' + p); await frame(); }

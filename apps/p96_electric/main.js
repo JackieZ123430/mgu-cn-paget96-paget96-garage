@@ -192,6 +192,7 @@ mgu.run({
             const start = st.pick[name] || 0;
             let outcome = 'none';
             for (let k = 0; k < list.length; k++) {
+                if (live.left) break;           // locked and left during a round: the rest of it is not asked
                 const i = (start + k) % list.length, c = list[i];
                 if (!back.due(name + i, now())) continue;
                 const r = await ask(name, c), o = M.outcomeOf(r);
