@@ -10,6 +10,11 @@ temperatures from the mirror to the throttle, the tyres from cold to hot, the fl
 side by side. After a cold start, Warm-up shows how far you may rev while the oil warms, which fluid holds the
 limit, when full revs are allowed and what to do meanwhile.
 
+**Home-screen widget.** Datalog's widget shows the Warm-up page's safe rev limit now, what holds it and when full revs
+come (a guess from how fast the oils warmed in the last two minutes), with a bar up to the redline; once everything is
+warm it shows the redline in green until the next cold start. With no car or no engine temperature yet it shows no
+number, and on a car without an engine it says so. A tap opens Datalog on its Warm-up page (not tried on a car yet).
+
 Datalog shows only what your car reports: a page, card, chart line or setting appears once your car has sent that
 value (remembered for this car). Demo data shows everything a car of the chosen Demo car has.
 

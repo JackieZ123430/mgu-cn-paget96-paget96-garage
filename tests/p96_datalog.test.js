@@ -484,6 +484,62 @@ test('Warm-up: the shared model (lib/warmup.js), its page only for a car that re
     if (ev.car() && ev.car().engine === false) assert(P.tabsFor(ev).indexOf('Warm-up') < 0, 'no warm-up for an EV');
 });
 
+test('Warm-up widget (T45): the page\'s numbers, no number without a car or a temperature', () => {
+    const { Model } = require(path.join(APP, 'model'));
+    const WG = require(path.join(APP, 'widget'));
+    const { ScaledCanvas } = require(path.join(ROOT, 'kit', 'runtime', 'canvas'));
+    const spec = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')).startWidget;
+    assert(spec && spec.size[0] === 384 && spec.size[1] === 256, 'one widget, Health\'s size');
+    const said = (cv) => { const out = [], text = cv.text; cv.text = function (s) { out.push(String(s)); return text.apply(this, arguments); }; return out; };
+    // no car, demo off: waiting, no number
+    const vals = { demo: 'off' }, settings = { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } };
+    let live = false;
+    const m = new Model({ settings, demo: () => false, live: () => live });
+    m.tick(1000);
+    let s = WG.state(m);
+    assert(s.kind === 'wait' && s.rpm == null && s.progress === 0 && s.title === 'Warm-up', 'no car: ' + JSON.stringify(s));
+    let cv = new ScaledCanvas(384, 256, 1), words = said(cv);
+    WG.draw(cv, m, [384, 256]);
+    assert(words.indexOf('--') >= 0 && !words.some((w) => /rpm/.test(w)), 'no car: -- and no rpm (' + words + ')');
+    // the car answers, no temperature yet
+    live = true; m.tick(2000);
+    s = WG.state(m);
+    assert(s.kind === 'unknown' && s.rpm == null, 'no temperature: ' + s.kind);
+    // cold: the page's limit, held by the engine oil
+    m.live.oil = 30; m.live.gearbox = 40; m.live.coolant = 50; m.tick(3000);
+    const st = m.warmup();
+    s = WG.state(m);
+    assert(s.kind === 'cold' && s.rpm === st.rpm && s.rpm < st.redline, 'cold: the page\'s limit ' + s.rpm);
+    assert(/^Safe now [\d ]+ rpm$/.test(s.line) && /Held by the engine oil\./.test(s.sub) && /not known yet/.test(s.sub), s.line + ' / ' + s.sub);
+    near(s.progress, st.rpm / st.redline, 1e-9, 'progress');
+    const small = WG.cells(m, false), big = WG.cells(m, true);
+    assert(small.Title[0] === 'Warm-up' && small.TextRecordings[0] === s.line && small.ProgressbarVisible[0] === true, 'small cells');
+    assert(big.Title[0] === '' && big.ProgressbarVisible[0] === false, 'big: the picture only');
+    cv = new ScaledCanvas(384, 256, 2); words = said(cv);
+    WG.draw(cv, m, [384, 256]);
+    assert(words.indexOf(s.line.replace(/^Safe now | rpm$/g, '')) >= 0, 'the limit drawn (' + words + ')');
+    assert(cv.canvas.png().length > 100, 'a picture');
+    // warming at a known pace: minutes to full revs
+    for (let t = 4000, c = 30; t <= 120000; t += 1000, c += 0.25) { m.live.oil = c; m.live.gearbox = 40 + c / 4; m.tick(t); }
+    s = WG.state(m);
+    assert(/Full revs in about \d+ min/.test(s.sub), 'a pace: ' + s.sub);
+    // warm: the redline, full
+    m.live.oil = 95; m.live.gearbox = 70; m.live.coolant = 90; m.tick(130000);
+    s = WG.state(m);
+    assert(s.kind === 'warm' && s.progress === 1 && s.sub === 'Everything warm' && s.rpm === s.redline, 'warm');
+    // the demo says so
+    const dvals = { demo: 'on' }, d = new Model({ settings: { get: (k) => dvals[k], set: () => {} }, demo: () => true });
+    d.tick(1000);
+    assert.strictEqual(WG.state(d).title, 'Warm-up (demo)');
+    cv = new ScaledCanvas(384, 256, 1); words = said(cv);
+    WG.draw(cv, d, [384, 256]);
+    assert(words.indexOf('DEMO') >= 0, 'the amber DEMO on the picture');
+    // an electric car: no engine, it says so
+    const ev = new Model({ settings: { get: (k) => (k === 'demoCar' ? 'ev' : dvals[k]), set: () => {} }, demo: () => true });
+    ev.tick(1000);
+    if (ev.car() && ev.car().engine === false) assert.strictEqual(WG.state(ev).kind, 'none', 'an EV: no engine warm-up');
+});
+
 test('Log: a tap on a run row opens the run, not the card\'s info', () => {
     const { Model } = require(path.join(APP, 'model'));
     const P = require(path.join(APP, 'pages'));

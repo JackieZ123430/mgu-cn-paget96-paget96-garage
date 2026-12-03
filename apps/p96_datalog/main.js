@@ -26,6 +26,8 @@ const CT = require('./garage_time');   // the car's time (the head unit keeps UT
 const UI = require('./garage_ui');
 const P = require('./pages');
 const Report = require('./garage_report');
+const WG = require('./widget');
+const { ScaledCanvas } = require('./kit/canvas');
 
 const SCREEN = 'MAIN';
 
@@ -244,6 +246,24 @@ mgu.run({
         const render0 = render;
         render = async function () { holdCheck(); return render0(); };
         ctx.loop(SCREEN, 60, render);   // the most; render() paces itself (UI.frameFps)
+
+        /* ---------- the home-screen widget (T45): the safe rev limit now, from m.warmup() ---------- */
+        if (ctx.widget) {
+            const wcan = {};
+            ctx.widget.loop(1, (inst) => {
+                const sw = ctx.spec.startWidget || {}, size = sw.size || [384, 256];
+                const cells = WG.cells(m, inst.big);
+                Object.keys(cells).forEach((k) => ctx.widget.set(inst.spawnId, k, cells[k][0], cells[k][1]));
+                const key = size.join('x'), cv = (wcan[key] = wcan[key] || new ScaledCanvas(size[0], size[1], sw.scale || 1)).clear([0, 0, 0, 0]);
+                return WG.draw(cv, m, size).canvas;
+            });
+            // a tap: the kit opens Datalog; it opens on the Warm-up page when this car has one
+            ctx.widget.onTap(() => {
+                if (P.tabsFor(m).indexOf('Warm-up') < 0) return;
+                m.ui.view = 'main'; m.ui.page = 'Warm-up';
+                UI.frameWake();
+            });
+        }
         log.info('Datalog started (' + (ctx.spec.version || '') + ')');
     },
 });
